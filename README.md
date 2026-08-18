@@ -21,15 +21,17 @@ runs/       训练结果和实验报告
 tools/      数据转换、训练和模型分析工具
 ```
 
-以下内容不放入 GitHub：
+
+## 常用工具
 
 ```text
-.venv/      Python 虚拟环境
-.uv-cache/  uv 下载缓存
-datasets/   数据集
-videos/     原始视频
-__pycache__/ Python 缓存
+tools/convert_aau_coco_to_yolo.py   将 COCO 标注转换为 YOLO 格式
+tools/extract_weather_frames.py     从视频提取天气场景帧
+tools/preview_yolo_labels.py        预览 YOLO 标签
+tools/compare_models.py              对比不同模型结果
+tools/train_auu_weather.py           训练天气车辆模型
 ```
+
 
 ## 环境要求
 
@@ -45,12 +47,6 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install ultralytics opencv-python pillow
-```
-
-如果 PowerShell 禁止激活脚本，可以直接使用虚拟环境中的 Python：
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install ultralytics opencv-python pillow
 ```
 
 ## 运行图形界面
@@ -91,53 +87,4 @@ datasets/aau_weather_vehicle/data.yaml
 runs/
 ```
 
-训练需要较多显存和磁盘空间。没有 NVIDIA GPU 时，需要根据本机环境调整脚本中的 `device` 参数。
-
-## 常用工具
-
-```text
-tools/convert_aau_coco_to_yolo.py   将 COCO 标注转换为 YOLO 格式
-tools/extract_weather_frames.py     从视频提取天气场景帧
-tools/preview_yolo_labels.py        预览 YOLO 标签
-tools/compare_models.py              对比不同模型结果
-tools/train_auu_weather.py           训练天气车辆模型
-```
-
-## GitHub 同步
-
-首次上传指定目录：
-
-```powershell
-git add app docs model runs tools
-git commit -m "上传车辆检测项目"
-git push
-```
-
-另一台电脑第一次下载：
-
-```powershell
-git clone https://github.com/seekyouself/-.git
-```
-
-日常同步：
-
-```powershell
-git pull
-```
-
-修改后上传：
-
-```powershell
-git add app docs model runs tools
-git commit -m "说明本次修改"
-git push
-```
-
-## 注意事项
-
-- 不要上传 `.venv`、`.uv-cache`、视频和数据集，它们体积较大。
-- 不要把密码、Token 或其他隐私信息写入代码。
-- GitHub 仓库建议设置为 Private。
-- GitHub 用于代码版本管理，不是实时文件夹同步工具。
-- 重要数据请另做备份。
 
