@@ -55,7 +55,7 @@ export const ROOMS = {
     doors: [{ id: 's1', at: [0, 2.85], style: 'metal', to: { room: 'hall', pos: [0, -0.45], yaw: 0 } }],
     items: [{ id: 's_shot', item: 'shotgun', n: 6, pos: [-2.62, 1.46, -2.88], ry: H, at: [-2.35, -2.5], scale: 1 }, { id: 's_shell', item: 'shells', n: 8, pos: [1.0, 0.82, -2.55], at: [1.0, -2.1] }, { id: 's_fuse', item: 'fuse', pos: [0.45, 0.82, -2.5], at: [0.4, -2.1], scale: 1.6 }, { id: 's_red', item: 'herbR', pos: [-1.15, 0, 2.65], at: [-1.1, 2.4] }],
     spots: [{ id: 'crate', at: [1.95, -0.7], r: 0.5, run: say('木箱钉得死死的，侧面印着“绿道制药——易碎”。') }],
-    enemies: [{ id: 'e1', kind: 'crawler', pos: [-2.4, 0.4], yaw: 0.4 }, { id: 'e2', kind: 'crawler', pos: [2.6, 0.2], yaw: PI }],
+    enemies: [{ id: 'e1', kind: 'crawler', pos: [-2.4, 0.4], yaw: 0.4 }, { id: 'e2', kind: 'crawler', pos: [1.0, -1.3], yaw: -H }],
   },
   street: {
     name: '坎纳里街', amb: 'street', surface: 'wet', map: [11, 1.8, 8, 4.6], bounds: [-19.4, -21, 6.4, -6],
@@ -69,6 +69,9 @@ export const ROOMS = {
       box(-2.3, 11.15, 4.4, 0.1, 0.9, 19.5);                                                            // police tape
       box(-4.45, 10.4, 0.3, 0.3, 3); box(4.6, 14.6, 0.35, 0.35, 3); box(4.75, 7.6, 0.4, 0.4, 0.7); box(6.2, 12.4, 0.5, 0.75, 1.1); box(-5.6, 9.9, 0.9, 1.4, 0.7); box(-5.25, 8.9, 0.55, 0.6, 0.5); box(5.8, 5.9, 0.6, 0.6, 0.9);
       box(-14.9, 14.85, 2.05, 1.3, 1.25); box(-13, 12.5, 0.65, 0.65, 0.9); box(-17.9, 12.5, 0.7, 0.65, 0.9); box(-15.35, 12.45, 1.0, 0.5, 0.6); box(-16.5, 15.1, 1.0, 0.7, 0.6); box(-11.6, 12.45, 1.1, 0.7, 0.6); box(-9.6, 15.15, 1.0, 0.5, 0.5); box(-14.1, 14.1, 0.85, 0.12, 0.9);
+      box(6.05, 9.0, 0.7, 0.6, 0.8); box(-6.2, 8.9, 0.7, 0.6, 0.8); box(-12.35, 15.3, 0.6, 0.6, 0.8);              // those who sat down and stayed
+      box(-5.6, 7.05, 1.7, 2.0, 0.35); box(5.7, 15.95, 0.95, 1.8, 0.35); box(-17.0, 15.15, 0.5, 0.7, 0.35);      // body bags
+      box(3.15, 9.45, 0.45, 1.3, 0.3, 28); box(-3.1, 11.9, 0.7, 0.7, 0.6);                                       // the officer, the wheelchair
       // lights standing in for the ones baked into the plates
       k.ambient('#6c7e98', '#3a322c', 1.35);
       for (const [x, y, z, c, i, d] of [[-2.2, 7.3, -5.4, '#ff9c4a', 75, 16], [2.2, 7.3, -14.6, '#ff9c4a', 75, 16], [2.9, 1.6, -18.7, '#ff7a2a', 34, 13], [-2.4, 1.2, -23.6, '#ff7a2a', 26, 12], [5.6, 6, -16, '#ff2a28', 26, 14], [-5.4, 5.5, -10.6, '#2aff86', 16, 11], [5.6, 2.2, -9.5, '#5a8cff', 7, 7], [-18.6, 2.3, -15.0, '#ffb066', 9, 7], [-19, 3.9, -12.6, '#a8ccff', 14, 9], [-7.5, 3.5, -13.8, '#ff5a3a', 12, 9]]) k.lamp(x, y, z, c, i, { dist: d });
@@ -89,6 +92,10 @@ export const ROOMS = {
       { id: 'trunk', at: [0.0, -13.4], r: 0.95, run: async (g) => { if (g.flag('trunk')) return g.ui.say(['后备箱已经空了。']); await g.ui.say(['17 号警车。后备箱没有关严。']); if (await g.ui.choice('打开看看？', ['打开', '算了']) !== 0) return; g.audio.play('unlock'); if (!(await g.give('storageKey', 1))) return; g.setFlag('trunk'); await g.readFile('policeLog'); g.addFile('policeLog'); await g.ui.say(['身后传来玻璃碎裂的声音……']); g.audio.play('scream'); g.spawn('t_runner'); } },
       { id: 'fuse', at: [5.75, -12.4], r: 0.75, run: async (g) => { if (g.flag('power')) return g.ui.say(['配电箱嗡嗡作响，运转正常。']); if (!g.has('fuse')) return g.ui.say(['街道配电箱。', '保险丝烧断了，插槽是空的。需要一个 60A 的工业保险丝。']); if (await g.ui.choice('装上工业保险丝？', ['装上', '算了']) !== 0) return; g.take('fuse'); g.setFlag('power'); g.audio.play('power'); await g.ui.say(['配电箱重新启动了。', '旅馆的门锁“咔哒”响了一声。']); } },
       { id: 'tan', at: [-4.0, -16.4], r: 0.7, run: say('车门开着，钥匙还插在上面。发动机已经凉透了。') }, { id: 'fire', at: [1.4, -18.2], r: 0.7, run: say('火势很猛，不能再靠近了。') }, { id: 'tape', at: [-2.2, -11.6], r: 0.7, run: say('警戒线。拉线的人已经不在了。') },
+      { id: 'cop', at: [2.5, -9.0], r: 0.7, run: say('一名巡警。手枪不见了，周围全是弹壳。', '他是背对着公交车倒下的——他在挡住街这一头，让别人先走。') },
+      { id: 'bags', at: [-4.6, -7.2], r: 0.7, run: say('三只裹尸袋，码得很整齐。', '最靠里的一只，拉链是从里面撑开的。') },
+      { id: 'cases', at: [-1.7, -8.0], r: 0.7, run: say('摔开的行李箱。大人的外套下面压着一双很小的鞋。', '广播说撤离巴士十点发车，每人限带一件行李。') },
+      { id: 'shrine', at: [4.55, -13.6], r: 0.6, run: say('路灯下摆着蜡烛和照片。蜡烛还没有烧完。', '点蜡烛的人，应该刚离开不久。') },
     ],
     enemies: [{ id: 'd1', kind: 'dog', pos: [-9.5, -13.6], yaw: H, mode: 'eat' }, { id: 'd2', kind: 'dog', pos: [-1.0, -19.6], yaw: 0 }, { id: 'z1', kind: 'shambler', pos: [3.4, -8.0], yaw: PI }, { id: 't_runner', kind: 'runner', pos: [-5.5, -19.5], yaw: 0, hidden: true }],
   },

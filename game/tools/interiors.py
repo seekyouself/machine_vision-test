@@ -1050,9 +1050,14 @@ def camera(name):
 
 
 def setup(assets, prints):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    palette(assets, prints)
+
+
+def palette(assets, prints):
+    """Materials and printed matter, added to whatever file is open."""
     global PRINTS
     kit.ASSETS, PRINTS = Path(assets).resolve(), Path(prints).resolve()
-    bpy.ops.wm.read_factory_settings(use_empty=True)
     materials()
     for k in ("panelwood", "mahogany"):
         if k + "H" not in MATS:

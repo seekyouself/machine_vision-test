@@ -11,6 +11,8 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector
 
+import street_story
+
 T, RZ = Matrix.Translation, lambda deg: Matrix.Rotation(math.radians(deg), 4, "Z")
 FONT = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"
 ROAD, WALL = 4.0, 6.5          # half-widths: kerb line and building line
@@ -835,6 +837,7 @@ def main():
     set_street()
     set_alley()
     lighting()
+    street_story.dress(ASSETS)
     if a.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=str((a.out / "street.blend").resolve()))
     for cam in a.cam:
