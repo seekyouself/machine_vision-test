@@ -237,18 +237,44 @@ def ribbon():
     mesh("strip", v, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(len(pts) - 1)], I4, MATS["inkribbon"], True)
 
 
-def storageKey():
+def keyring(metal, cn, en, tag, ink):
     M = T((0, 0, 0.3))
     pts = [Vector((-6.2 + 2.0 * math.cos(t), 0, 2.35 * math.sin(t))) for t in (math.pi * 2 * i / 40 for i in range(41))]
-    tube(pts, 0.42, MATS["keybrass"])
-    turned(T((-4.0, 0, 0)) @ RY(90), [(0, -0.3), (0.55, -0.3), (0.85, 0), (0.55, 0.35), (0.85, 0.7), (0.5, 1.1), (0.46, 9.6), (0.6, 9.8), (0.46, 10.0), (0.40, 10.6), (0, 10.6)], "keybrass", 28)
-    extrude([(3.4, 0), (3.4, -2.8), (4.1, -2.8), (4.1, -1.9), (4.6, -1.9), (4.6, -2.9), (5.8, -2.9), (5.8, -1.6), (5.3, -1.6), (5.3, -1.0), (5.8, -1.0), (5.8, 0)], 0.42, "keybrass", bevel=0.05)
+    tube(pts, 0.42, MATS[metal])
+    turned(T((-4.0, 0, 0)) @ RY(90), [(0, -0.3), (0.55, -0.3), (0.85, 0), (0.55, 0.35), (0.85, 0.7), (0.5, 1.1), (0.46, 9.6), (0.6, 9.8), (0.46, 10.0), (0.40, 10.6), (0, 10.6)], metal, 28)
+    extrude([(3.4, 0), (3.4, -2.8), (4.1, -2.8), (4.1, -1.9), (4.6, -1.9), (4.6, -2.9), (5.8, -2.9), (5.8, -1.6), (5.3, -1.6), (5.3, -1.0), (5.8, -1.0), (5.8, 0)], 0.42, metal, bevel=0.05)
     def art(d):
-        d.rectangle([0, 0, 400, 240], fill=(196, 176, 128)), d.rectangle([14, 14, 386, 226], outline=(96, 40, 26), width=5), d.text((215, 92), "仓库", font=F("serif_sc", 92), fill=(50, 34, 24), anchor="mm"), d.text((215, 178), "STORAGE", font=F("type", 42), fill=(50, 34, 24), anchor="mm")
+        d.rectangle([0, 0, 400, 240], fill=tag), d.rectangle([14, 14, 386, 226], outline=(96, 40, 26), width=5), d.text((215, 92), cn, font=F("serif_sc", 92 if len(cn) < 3 else 80), fill=ink, anchor="mm"), d.text((215, 178), en, font=F("type", 42), fill=ink, anchor="mm")
     lab = label("tag", 400, 240, art, 0.8)
     G = T((-10.4, -0.4, -3.4)) @ RY(18)
     box(G, (-3.3, 0.0, -2.0), (3.3, 0.14, 2.0), MATS["wax"], 0.03), quad(G @ T((0, -0.02, 0)), 6.5, 3.95, lab), quad(G @ RZ(180) @ T((0, -0.17, 0)), 6.5, 3.95, lab)
-    tube([G @ Vector((2.6, 0.05, 1.2)), Vector((-8.4, -0.3, -0.6)), Vector((-7.9, 0.3, 0.7)), Vector((-8.6, 0.3, -0.7)), G @ Vector((2.6, 0.2, 1.2))], 0.07, MATS["rubber"])
+    tube([G @ Vector((2.6, 0.05, 1.2)), Vector((-8.4, -0.3, -0.6)), Vector((-7.9, 0.3, 0.7)), Vector((-8.6, 0.3, -0.7)), G @ Vector((2.6, 0.2, 1.2))], 0.07, MATS["tin" if cn == "公园" else "rubber"])
+
+
+def storageKey():
+    keyring("keybrass", "仓库", "STORAGE", (196, 176, 128), (50, 34, 24))
+
+
+def parkKey():
+    keyring("gun", "公园", "EVIDENCE C", (188, 184, 160), (44, 40, 36))
+
+
+def theatreKey():
+    keyring("steelclean", "手术室", "O.R.", (204, 212, 206), (24, 54, 48))
+
+
+def serum():
+    """A loaded syringe, needle to the right."""
+    turned(T((-5, 0, 0)) @ RY(90), [(1.42, 0), (1.42, 10.2), (0.7, 10.8), (0.42, 11.2), (0.42, 12.0), (0.12, 12.1), (0.09, 17.0), (0, 17.1)], "vial", 40)
+    turned(T((-5, 0, 0)) @ RY(90), [(0, 2.6), (1.24, 2.6), (1.24, 10.0), (0.5, 10.6), (0, 10.6)], "milk", 40), turned(T((-5, 0, 0)) @ RY(90), [(0, 2.0), (1.30, 2.0), (1.30, 2.6), (0, 2.6)], "rubber", 40)
+    turned(T((-5, 0, 0)) @ RY(90), [(0, -4.0), (1.35, -4.0), (1.45, -3.8), (1.35, -3.5), (0.34, -3.4), (0.34, 2.0), (0, 2.0)], "nickel", 32), box(T((-5, 0, 0)), (-0.25, -0.9, -2.9), (0.15, 0.9, 2.9), MATS["nickel"], 0.12)
+    def art(d):
+        d.rectangle([0, 0, 512, 256], fill=(214, 208, 188)), d.rectangle([0, 0, 512, 44], fill=(130, 30, 22)), d.text((256, 140), "04", font=F("serif", 130), fill=(40, 34, 30), anchor="mm"), d.text((256, 226), "GREENWAY  1 DOSE", font=F("type", 34), fill=(40, 34, 30), anchor="mm")
+    lab, n = label("serumlabel", 512, 256, art, 0.3), 24
+    o = mesh("band", [(x, -1.46 * math.cos(a), 1.46 * math.sin(a)) for a in (math.radians(-62 + 124 * i / n) for i in range(n + 1)) for x in (-2.0, 3.4)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], I4, MATS[lab], True)
+    uv = o.data.uv_layers.new(name="UVMap")
+    for lp in o.data.loops:
+        uv.data[lp.index].uv = (lp.vertex_index % 2, (lp.vertex_index // 2) / n)
 
 
 def fuse():
@@ -305,7 +331,7 @@ def staffCard():
 ITEMS = {"knife": (18, 16, knife), "handgun": (0, 8, handgun), "shotgun": (14, 10, shotgun), "magnum": (12, 8, magnum), "ammo9": (28, 28, ammo9), "shells": (28, 28, shells), "ammo44": (28, 28, ammo44),
          "herbG": (10, 24, lambda: plant(0, 0, "leafG")), "herbR": (10, 24, lambda: plant(0, 0, "leafR", 1, 2)), "herbB": (10, 24, lambda: plant(0, 0, "leafB", 1, 3)),
          "herbGG": (20, 34, lambda: powder(I4, ("leafG", "leafG2"))), "herbGR": (20, 34, lambda: powder(I4, ("leafG", "leafR"))), "herbGB": (20, 34, lambda: powder(I4, ("leafG", "leafB"))), "herbGRB": (20, 34, lambda: powder(I4, ("leafG", "leafR", "leafB"))),
-         "spray": (12, 12, spray), "ribbon": (16, 42, ribbon), "storageKey": (14, 12, storageKey), "fuse": (24, 22, fuse), "radio": (24, 14, radio), "boltCutter": (12, 10, boltCutter), "staffCard": (14, 8, staffCard)}
+         "spray": (12, 12, spray), "ribbon": (16, 42, ribbon), "storageKey": (14, 12, storageKey), "fuse": (24, 22, fuse), "radio": (24, 14, radio), "boltCutter": (12, 10, boltCutter), "staffCard": (14, 8, staffCard), "parkKey": (14, 12, parkKey), "theatreKey": (14, 12, theatreKey), "serum": (20, 14, serum)}
 
 
 def materials():
@@ -323,6 +349,9 @@ def materials():
     tough("gun", (0.055, 0.058, 0.066), 0.36, 0.95), tough("gundark", (0.018, 0.018, 0.02), 0.45, 0.7), tough("nickel", (0.42, 0.41, 0.39), 0.24, 1.0), tough("steelw", (0.32, 0.32, 0.31), 0.30, 1.0), tough("steelclean", (0.50, 0.50, 0.49), 0.24, 1.0)
     tough("blade", (0.17, 0.175, 0.18), 0.34, 1.0), tough("edge", (0.55, 0.55, 0.55), 0.16, 1.0), tough("keybrass", (0.44, 0.27, 0.09), 0.30, 1.0, 0.9, 0.35), tough("coppercap", (0.46, 0.20, 0.09), 0.28, 1.0, 0.7, 0.35), tough("tin", (0.20, 0.045, 0.03), 0.35, 0.6)
     tough("terracotta", (0.30, 0.105, 0.05), 0.85, 0.0, 0.5), tough("soil", (0.022, 0.013, 0.008), 0.95, 0.0), tough("wax", (0.50, 0.42, 0.28), 0.6, 0.0, 0.3), tough("leatherwrap", (0.055, 0.030, 0.016), 0.6, 0.0, 0.8), tough("inkribbon", (0.010, 0.010, 0.012), 0.6, 0.0), tough("hull", (0.30, 0.018, 0.012), 0.35, 0.0), tough("radioshell", (0.030, 0.036, 0.032), 0.55, 0.0)
+    m, n = new_mat("vial")
+    n.surface(n.new("ShaderNodeBsdfPrincipled", {"Base Color": (0.86, 0.94, 0.90, 1), "Roughness": 0.04, "Transmission Weight": 0.95, "IOR": 1.18}))
+    plain("milk", (0.78, 0.72, 0.52), 0.35, emit=0.12)
     plain("lcd", (0.20, 0.30, 0.14), 0.3, emit=0.5), plain("stem", (0.06, 0.10, 0.03), 0.7)
     for name, a, b in (("leafG", (0.050, 0.150, 0.022), (0.16, 0.30, 0.05)), ("leafG2", (0.09, 0.17, 0.03), (0.22, 0.30, 0.08)), ("leafR", (0.23, 0.014, 0.010), (0.42, 0.07, 0.03)), ("leafB", (0.022, 0.062, 0.21), (0.10, 0.18, 0.38))):
         m, n = new_mat(name)

@@ -8,7 +8,8 @@ import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { Fx } from './fx.js';
 import { ITEMS, WEAPONS, COMBINE, combineKey, condition, FILES, PLAYER } from './data.js';
-import { character, CHARACTER_KINDS, M } from './models.js';
+import { built, character, CHARACTER_KINDS, M } from './models.js';
+import { FIRST_WORDS, LAST_WORDS } from './story.js';
 
 const KEY = 'hollinbay.', clone = (o) => JSON.parse(JSON.stringify(o));
 const store = { mem: {}, get(k) { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return this.mem[k] ?? null; } }, set(k, v) { this.mem[k] = v; try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } } };
@@ -24,7 +25,8 @@ class Game {
   resize() { const W = innerWidth, H = innerHeight, w = Math.min(W, H * 16 / 9) | 0, h = (w * 9 / 16) | 0; Object.assign(this.root.style, { width: w + 'px', height: h + 'px', fontSize: h / 45 + 'px' }); const k = [0.6, 1, Math.min(2, devicePixelRatio || 1)][this.opt.q]; this.r.setSize(w, h, false); this.r.domElement.style.width = '100%'; this.post.size(Math.max(2, w * k) | 0, Math.max(2, h * k) | 0); }
   async boot() {
     this.applyOptions(); const bar = document.querySelector('#load i'); await this.world.preload((p) => (bar.style.width = p * 50 + '%'));
-    for (const [i, k] of CHARACTER_KINDS.entries()) { character(k); bar.style.width = 50 + (i + 1) / CHARACTER_KINDS.length * 50 + '%'; await new Promise((r) => setTimeout(r)); }
+    const now = ['player', 'shambler', 'worker', 'dog', 'runner', 'crawler']; for (const [i, k] of now.entries()) { character(k); bar.style.width = 50 + (i + 1) / now.length * 50 + '%'; await new Promise((r) => setTimeout(r)); }
+    this.later = CHARACTER_KINDS.filter((k) => !built(k)); const more = () => { if (!this.later.length) return; if (this.state === 'title' || this.cut || this.ui.busy) character(this.later.shift()); setTimeout(more, 350); }; setTimeout(more, 1500);   // the rest while a menu is up
     this.player = new Player(this); document.querySelector('#load').remove(); let last = performance.now();
     const loop = (n) => { const dt = Math.min(0.05, (n - last) / 1000); last = n; if (!this.manual) this.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); this.title();
   }
@@ -33,25 +35,27 @@ class Game {
     for (;;) { const c = await this.ui.title(); if (c === 0) return this.begin(fresh()); if (c === 1) { const s = await this.pickSave('load'); if (s) return this.begin(s); } if (c === 2) await this.ui.controls(); if (c === 3) await this.ui.settings(); }
   }
   async pickSave() { if (!this.saveList().some(Boolean)) return null; const i = await this.ui.slots('load'); return i < 0 ? null : store.get('save' + i); }
-  async begin(s) { this.lock++; await this.ui.fadeTo(1, 500); this.s = clone(s); this.player.reset(); this.player.rig.root.visible = true; this.player.equipModel(); this.enter(s.room, s.pos, s.yaw); this.state = 'play'; await this.ui.fadeTo(0, 700); this.lock--; if (!s.time) { await this.ui.say(['十月十三日，凌晨。', '电话断了，街上也没有声音了。', '得想办法离开这栋楼。']); } }
+  async begin(s) { this.lock++; await this.ui.fadeTo(1, 500); this.s = clone(s); this.player.reset(); this.player.rig.root.visible = true; this.player.equipModel(); this.enter(s.room, s.pos, s.yaw); this.state = 'play'; await this.ui.fadeTo(0, 700); this.lock--; if (!s.time) await this.ui.say(FIRST_WORDS); }
 
   // ---- rooms
   enter(id, pos, yaw, title) {
     this.s.room = id; if (!title) this.s.visited[id] = 1; const R = (this.s.rooms[id] ??= { taken: {}, en: {} }), def = ROOMS[id]; this.world.scene?.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose?.(); });
     this.world.load(id, this.s); const sc = this.world.scene; this.fx.reset(sc); this.hazards = []; this.shots = []; sc.add(this.player.rig.root); this.enemies = [];
     if (!title) { for (const e of def.enemies ?? []) if (!e.hidden || R.en[e.id]) this.enemies.push(new Enemy(this, e, R.en[e.id])); for (const it of def.items ?? []) if (!R.taken[it.id]) this.world.addItem(it); }
-    this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
+    this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.calm?.(this) ?? def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
   }
   leave() { const R = this.s.rooms[this.s.room]; for (const e of this.enemies) R.en[e.id] = e.save(); }
   spawn(id) { const sp = this.world.def.enemies.find((e) => e.id === id); if (this.enemies.some((e) => e.id === id)) return; const e = new Enemy(this, sp); e.awake = true; e.set('chase'); this.enemies.push(e); }
   async useDoor(d) {
     if (d.flag && !this.flag(d.flag)) { this.audio.play('locked'); return this.ui.say([d.lockMsg]); }
     if (d.end) return this.ending();
+    if (d.run) return d.run(this);
     if (d.key && !this.flag('door_' + d.id)) {
       if (!this.has(d.key)) { this.audio.play('locked'); return this.ui.say([d.keyMsg ?? d.lockMsg ?? '门锁着。']); }
-      this.audio.play('unlock'); this.setFlag('door_' + d.id); await this.ui.say([d.useMsg ?? `用${ITEMS[d.key].name}打开了门锁。`]); if ((await this.ui.choice(`${ITEMS[d.key].name}不再需要了，丢掉吗？`, ['丢掉', '留着'])) === 0) this.take(d.key); return;
+      this.audio.play('unlock'); this.setFlag('door_' + d.id); await this.ui.say([d.useMsg ?? `用${ITEMS[d.key].name}打开了门锁。`]); await d.onUnlock?.(this);
+      const still = Object.values(ROOMS).some((R) => R.doors.some((q) => q.key === d.key && !this.flag('door_' + q.id))); if (!still && (await this.ui.choice(`${ITEMS[d.key].name}不再需要了，丢掉吗？`, ['丢掉', '留着'])) === 0) this.take(d.key); return;
     }
-    this.lock++; this.leave(); await this.ui.fadeTo(1, 220); await this.doorCut(d.style ?? 'wood'); this.enter(d.to.room, d.to.pos, d.to.yaw); this.player.inv = 1; await this.ui.fadeTo(0, 350); this.lock--;
+    this.lock++; this.leave(); await this.ui.fadeTo(1, 220); await this.doorCut(d.style ?? 'wood'); this.enter(d.to.room, d.to.pos, d.to.yaw); this.player.inv = 1; await this.ui.fadeTo(0, 350); try { await this.world.def.onEnter?.(this); } finally { this.lock--; }
   }
   /** The classic loading door: a pre-rendered door swinging open in the dark. */
   async doorCut(style) {
@@ -96,11 +100,17 @@ class Game {
   useHeal(i) { const s = this.s.inv[i], I = ITEMS[s.id]; if (!(I.heal && this.s.hp < PLAYER.hp) && !(I.cure && this.s.poison)) return false; this.s.hp = Math.min(PLAYER.hp, this.s.hp + (I.heal ?? 0)); if (I.cure) this.s.poison = false; this.s.inv[i] = null; return true; }
 
   // ---- combat helpers
+  /** A pressure bottle goes off: everything near it is hurt, the player included. */
+  explode(id) {
+    const q = this.world.props[id]; if (!q) return; const [x, z] = q.pos, y = this.world.floorY(x, z), R = this.s.rooms[this.s.room]; (R.props ??= {})[id] = 1; this.world.removeProp(id); this.audio.play('blast'); this.shake(1); this.fx.blast(new THREE.Vector3(x, y, z)); this.hurtFx = Math.max(this.hurtFx, 0.12);
+    for (const e of [...this.enemies]) { if (e.dead) continue; const dx = e.pos.x - x, dz = e.pos.z - z, d = Math.hypot(dx, dz); if (d < 3.0) e.hurt(230 * (1 - d / 4.2), { zone: 'body', dir: { x: dx / (d || 1), z: dz / (d || 1) }, weapon: 'blast', poise: 400, dist: d }); else if (e.def.blind) e.wake({ x, z }); }
+    const P = this.player, d = Math.hypot(P.pos.x - x, P.pos.z - z); if (d < 2.3) P.damage(Math.round(34 * (1 - d / 3.2))); for (const [k, p] of Object.entries(this.world.props)) if (Math.hypot(p.pos[0] - x, p.pos[1] - z) < 1.6) setTimeout(() => this.world.props[k] && this.explode(k), this.fast ? 0 : 160);
+  }
   noise(p, r) { for (const e of this.enemies) if (Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < r) e.wake(); }
   shake(a) { this.shakeV = Math.min(1, this.shakeV + a); }
   spit(e, to) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M('#8a9a30', 0.2, 0, '#2c3408')), a = e.pos.clone().setY(e.pos.y + 1.45), T = 0.62; m.position.copy(a); this.world.scene.add(m); this.shots.push({ m, t: 0, T, v: new THREE.Vector3((to.x - a.x) / T, (to.y + 0.9 - a.y) / T + 4.9 * T, (to.z - a.z) / T) }); }
   async gameOver() { this.lock++; await this.wait(2.6); await this.ui.fadeTo(1, 1400); for (;;) { const c = await this.ui.dead(); if (c === 0) { const s = await this.pickSave(); if (!s) continue; this.lock--; return this.begin(s); } this.lock--; return this.title(); } }
-  async ending() { this.lock++; this.audio.play('unlock'); await this.ui.say(['电梯门关上了。', '楼层数字一格一格往上跳：B4、B3、B2……', '门开的时候，外面是海，天快亮了。']); await this.ui.fadeTo(1, 1200); const s = this.s; await this.ui.ended(`用时 ${this.clock(s.time)}　　击倒 ${s.kills}　　命中率 ${s.shots ? Math.round(Math.min(1, s.hits / s.shots) * 100) : 0}%　　记录 ${s.saves} 次`); this.lock--; this.title(); }
+  async ending() { this.lock++; this.audio.play('unlock'); await this.ui.say(LAST_WORDS(this)); await this.ui.fadeTo(1, 1200); const s = this.s; await this.ui.ended(`用时 ${this.clock(s.time)}　　击倒 ${s.kills}　　命中率 ${s.shots ? Math.round(Math.min(1, s.hits / s.shots) * 100) : 0}%　　记录 ${s.saves} 次`); this.lock--; this.title(); }
   async pauseMenu() { for (;;) { const c = await this.ui.pause(); if (c <= 0) return; if (c === 1) await this.ui.controls(); if (c === 2) await this.ui.settings(); if (c === 3) { this.lock++; await this.ui.fadeTo(1, 400); this.lock--; return this.title(); } } }
 
   // ---- frame
@@ -116,6 +126,7 @@ class Game {
         this.shots = this.shots.filter((s) => { s.t += dt; s.v.y -= 9.8 * dt; s.m.position.addScaledVector(s.v, dt); const y = this.world.floorY(s.m.position.x, s.m.position.z), hit = s.m.position.distanceTo(P.pos.clone().setY(P.pos.y + 1)) < 0.5; if (hit || s.m.position.y < y + 0.05) { this.audio.play('splash'); this.fx.blood(s.m.position, { x: 0, z: 0 }, 14, '#6a7a1c'); if (hit) P.damage(13, { poison: true }); else { this.fx.pool(s.m.position.x, y, s.m.position.z, 0.8, '#5a6a18', false); this.hazards.push({ x: s.m.position.x, z: s.m.position.z, r: 0.5, t: 3, dps: 6 }); } s.m.removeFromParent(); return false; } return true; });
       }
       const c = condition(this.s.hp); if (c.k === 1 && !P.deadT && (this.hb = (this.hb ?? 0) - dt) < 0) { this.hb = 1.05; this.audio.play('heart'); }
+      this.volt = Math.max(0, (this.volt ?? 0) - dt); if (!idle && !P.deadT) this.world.def.onStep?.(this);
       this.ui.updateHud(); this.fx.tick(dt); this.world.updateCamera(this.player.pos);
     }
     this.world.tick(dt, this.t); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.4); this.shakeV *= Math.exp(-dt * 7); if (!this.ui.busy) this.input.flush();
@@ -124,9 +135,9 @@ class Game {
   draw() {
     const u = this.post.mat.uniforms; u.t.value = (this.t * 60 % 97) | 0; u.hurt.value = Math.min(1, this.hurtFx + (this.state === 'play' && condition(this.s.hp).k === 1 ? 0.22 + Math.sin(this.t * 6) * 0.08 : 0));
     if (this.cut) return; const c = this.world.camera, plate = !!this.world.plate, q = c.quaternion.clone();
-    if (this.shakeV > 0.01 && !plate) { c.rotateX((Math.random() - 0.5) * this.shakeV * 0.05); c.rotateZ((Math.random() - 0.5) * this.shakeV * 0.05); } this.r.domElement.style.transform = plate && this.shakeV > 0.01 ? `translate(${(Math.random() - 0.5) * this.shakeV * 14}px,${(Math.random() - 0.5) * this.shakeV * 14}px) scale(1.01)` : ''; this.post.render(this.world.scene, c); c.quaternion.copy(q);
+    if (this.shakeV > 0.01 && !plate) { c.rotateX((Math.random() - 0.5) * this.shakeV * 0.05); c.rotateZ((Math.random() - 0.5) * this.shakeV * 0.05); } this.r.domElement.style.transform = plate && this.shakeV > 0.01 ? `translate(${(Math.random() - 0.5) * this.shakeV * 14}px,${(Math.random() - 0.5) * this.shakeV * 14}px) scale(1.01)` : ''; this.post.render(this.world.scene, c, plate ? this.world.look : null); c.quaternion.copy(q);
   }
   debug() { const W = this.world; if (this.dbg) { this.dbg.removeFromParent(); this.dbg = null; return; } const g = (this.dbg = new THREE.Group()), L = new THREE.LineBasicMaterial({ color: '#0f0', depthTest: false }), Y = new THREE.LineBasicMaterial({ color: '#ff0', depthTest: false }); for (const c of W.cols) { const m = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(c.hw * 2, Math.min(c.h, 2), c.hd * 2)), L); m.position.set(c.x, Math.min(c.h, 2) / 2, c.z); m.rotation.y = Math.atan2(c.s, c.c); g.add(m); } const ring = (a, r) => { const m = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 24 }, (_, i) => new THREE.Vector3(Math.cos(i / 3.82) * r, 0.05, Math.sin(i / 3.82) * r))), Y); m.position.set(a[0], W.floorY(...a), a[1]); g.add(m); }; for (const d of W.def.doors) ring(d.at, d.r ?? 0.75); for (const s of W.def.spots ?? []) ring(s.at, s.r); for (const i of W.def.items ?? []) ring(i.at ?? [i.pos[0], i.pos[2]], 0.62); W.scene.add(g); }
 }
 Game.prototype.enemyClass = Enemy;
-const g = new Game(document.querySelector('#stage')); window.__g = g; g.boot().catch((e) => { document.querySelector('#load')?.append(' 出错了：' + e.message); throw e; });
+const g = new Game(document.querySelector('#stage')); window.__g = g; g.rooms = ROOMS; g.boot().catch((e) => { document.querySelector('#load')?.append(' 出错了：' + e.message); throw e; });

@@ -240,8 +240,39 @@ def sign(name, w, h, bg, items, wear=0.5, seed=0, border=None):
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(out / f"{name}.jpg", quality=91)
 
 
+def clock():
+    """Station clock dial; the hands are modelled in the set."""
+    w = 700
+    im = Image.new("RGB", (w, w), (196, 186, 158))
+    d, c = ImageDraw.Draw(im), w / 2
+    d.ellipse([14, 14, w - 14, w - 14], outline=(26, 22, 20), width=8)
+    for i in range(60):
+        a, r = math.radians(i * 6), 318
+        k = 34 if i % 5 == 0 else 14
+        d.line([(c + r * math.sin(a), c - r * math.cos(a)), (c + (r - k) * math.sin(a), c - (r - k) * math.cos(a))], fill=(26, 22, 20), width=9 if i % 5 == 0 else 3)
+    for i in range(12):
+        a = math.radians((i + 1) * 30)
+        d.text((c + 238 * math.sin(a), c - 238 * math.cos(a)), str(i + 1), font=F("serif", 74), fill=(26, 22, 20), anchor="mm")
+    d.text((c, c + 110), "HARBOR PRECINCT 1911", font=F("serif", 22), fill=(70, 52, 40), anchor="mm")
+    a = np.asarray(im, np.float32) * (0.62 + 0.55 * field(w, w, 46, 77))[..., None]
+    Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(out / "clockface.jpg", quality=91)
+
+
 def signs():
     ink, cream, red, green = (24, 22, 22), (208, 200, 178), (142, 26, 20), (22, 96, 62)
+    sign("sg_agnes", 1500, 260, (30, 74, 74), [("CROSS", 130, 130, 84, cream, ""), ("ST. AGNES HOSPITAL", 860, 130, 100, cream, "sans")], .5, 21)
+    sign("sg_ambul", 900, 170, cream, [("AMBULANCE", 450, 85, 120, red, "sans")], .3, 22)
+    sign("sg_morgue", 700, 240, (30, 34, 36), [("B1  MORGUE", 350, 120, 92, cream, "sans")], .5, 23)
+    sign("sg_pharmacy", 900, 240, (24, 78, 60), [("CROSS", 110, 120, 64, cream, ""), ("DISPENSARY", 530, 120, 96, cream, "sans")], .45, 24)
+    sign("sg_theatre", 1100, 280, cream, [("OPERATING THEATRE", 550, 95, 80, ink, "sans"), ("SILENCE PLEASE", 550, 205, 58, red, "sans")], .5, 25, ink)
+    sign("sg_floors", 640, 860, (28, 50, 52), [("ST. AGNES", 320, 80, 72, cream, "serif"), ("3   ISOLATION WARD C\n     OPERATING THEATRE\n\n2   CLOSED\n\n1   EMERGENCY\n\nB1  MORGUE", 330, 470, 42, cream, "type")], .45, 26, cream)
+    sign("sg_wanted", 620, 860, cream, [("MISSING", 310, 90, 120, red, "sans"), ("DISC", 310, 350, 150, (112, 100, 84), ""), ("DISC", 310, 320, 62, (60, 50, 42), ""), ("LAST SEEN AT\nST. AGNES HOSPITAL", 310, 640, 44, ink, "type"), ("CALL HARBOR PRECINCT", 310, 780, 36, ink, "type")], .3, 27, ink)
+    sign("sg_duty", 900, 640, (224, 216, 194), [("NIGHT WATCH  12 OCT", 450, 70, 58, ink, "type"), ("HALE      FRONT DESK\nORTIZ     CELLS\nBRANDT    CAR 17\nMIRO      EVIDENCE\nKOVACS    HOSPITAL\n", 440, 330, 48, ink, "type"), ("NOBODY RELIEVED", 450, 575, 54, red, "type")], .25, 28)
+    sign("sg_pier", 1300, 340, (24, 48, 78), [("PIER 3", 290, 170, 136, cream, "sans"), ("HOLLIN BAY\nFERRY COMPANY", 910, 170, 66, cream, "serif")], .6, 29, cream)
+    sign("sg_volt", 520, 620, (190, 148, 36), [("HAZARD", 260, 210, 150, ink, ""), ("HIGH\nVOLTAGE", 260, 480, 84, ink, "sans")], .5, 30, ink)
+    sign("sg_basin", 1000, 260, (170, 164, 146), [("SETTLING BASIN", 500, 90, 96, ink, "sans"), ("NO SWIMMING  NO SMOKING", 500, 200, 46, red, "sans")], .7, 31, ink)
+    sign("sg_records", 800, 200, (34, 30, 28), [("DETECTIVES - CELLS", 400, 100, 72, cream, "serif")], .4, 32)
+    sign("sg_parking", 900, 260, (26, 52, 96), [("DISC", 130, 130, 88, cream, ""), ("P", 130, 128, 130, (26, 52, 96), "sans"), ("GARAGE", 560, 128, 130, cream, "sans")], .55, 33)
     sign("sg_emergency", 1100, 220, red, [("EMERGENCY", 480, 110, 120, cream, "sans"), ("ARROWR", 960, 110, 70, cream, "")], .5, 1)
     sign("sg_ward", 900, 260, (50, 92, 92), [("WARD C", 450, 90, 110, cream, "sans"), ("ISOLATION - NO VISITORS", 450, 200, 46, cream, "sans")], .5, 2)
     sign("sg_triage", 520, 700, cream, [("TRIAGE", 260, 80, 84, ink, "sans"), ("RED     BEDS FULL\nYELLOW  HALLWAY\nGREEN   GO HOME\nBLACK   CHAPEL", 260, 320, 38, ink, "type"), ("CHAPEL FULL", 260, 580, 62, red, "sans")], .3, 3, ink)
@@ -281,11 +312,12 @@ def signs():
     Image.fromarray(np.stack([n * .8, n * .92, n], -1).astype(np.uint8)).resize((640, 480)).save(out / "static.jpg", quality=90)
 
 
-hands(), blood(), tally(), drawings(), photos(), signs()
+hands(), blood(), tally(), drawings(), photos(), signs(), clock()
 SPRAY, WHITE = (120, 16, 12), (168, 164, 152)
 for args in (("w_dontopen", "DON'T OPEN\nDEAD INSIDE", BLOOD), ("w_help", "HELP\n6 ALIVE", BLOOD), ("w_nobeds", "NO MORE BEDS", SPRAY), ("w_god", "GOD LEFT\nBY FERRY", SPRAY), ("w_theyhear", "THEY HEAR YOU", BLOOD),
              ("w_sorry", "I'M SORRY\nANNA", BLOOD), ("w_lied", "GREENWAY LIED", SPRAY), ("w_down", "DON'T GO\nDOWN", SPRAY), ("w_notsleep", "THEY DO NOT\nSLEEP", (24, 20, 18)), ("w_bitten", "BITTEN ->", SPRAY),
-             ("w_clear", "17/10\nCLEAR\n0 FOUND", WHITE), ("w_x", "X", SPRAY), ("w_let", "LET ME OUT", BLOOD), ("w_mom", "MOM WE WENT\nTO THE PARK", WHITE), ("w_ran", "THEY LOCKED US IN", BLOOD)):
+             ("w_clear", "17/10\nCLEAR\n0 FOUND", WHITE), ("w_x", "X", SPRAY), ("w_let", "LET ME OUT", BLOOD), ("w_mom", "MOM WE WENT\nTO THE PARK", WHITE), ("w_ran", "THEY LOCKED US IN", BLOOD),
+             ("w_quiet", "BE QUIET\nSHE LISTENS", BLOOD), ("w_hold", "HOLD THE\nDOOR", SPRAY), ("w_boat", "BOAT AT DAWN", WHITE), ("w_voss", "VOSS KNEW", BLOOD), ("w_nohelp", "NO HELP\nIS COMING", SPRAY), ("w_water", "IT IS IN\nTHE WATER", BLOOD), ("w_forgive", "FORGIVE US", (24, 20, 18))):
     name, s, col = args
     write(name, s, col, 170, spray=col != BLOOD, seed=sum(map(ord, name)))
 print(len(list(out.glob("*"))), "prints")

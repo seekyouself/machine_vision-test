@@ -3,8 +3,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 export async function launch() { return chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); }
-export async function game(browser, { w = 640, h = 360, start = true } = {}) {
-  const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage(), errors = [];
+export async function game(browser, { w = 640, h = 360, start = true, dpr = 1 } = {}) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('file://' + fileURLToPath(new URL('../dist/hollin-bay.html', import.meta.url)));
   await page.waitForFunction(() => window.__g?.state === 'title' && window.__g.ui.busy, null, { timeout: 45000 });

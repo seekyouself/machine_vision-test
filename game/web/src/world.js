@@ -1,39 +1,11 @@
 // Room loading, collision, navigation, fixed cameras, pre-rendered plates and the final post pass.
 import * as THREE from 'three';
 import { ROOMS } from './rooms.js';
-import { itemModel } from './models.js';
-import streetC from '../assets/street.jpg'; import streetD from '../assets/street_depth.png'; import streetJ from '../assets/street.json';
-import alleyC from '../assets/alley.jpg'; import alleyD from '../assets/alley_depth.png'; import alleyJ from '../assets/alley.json';
-import cornerC from '../assets/corner.jpg'; import cornerD from '../assets/corner_depth.png'; import cornerJ from '../assets/corner.json';
+import { itemModel, propModel, trunkModel } from './models.js';
+import { contact, overlay } from './fx.js';
+export { overlay };
+import { PLATES } from './plates.js';
 
-import office1C from '../assets/office1.jpg'; import office1D from '../assets/office1_depth.png'; import office1J from '../assets/office1.json';
-import office2C from '../assets/office2.jpg'; import office2D from '../assets/office2_depth.png'; import office2J from '../assets/office2.json';
-import hall1C from '../assets/hall1.jpg'; import hall1D from '../assets/hall1_depth.png'; import hall1J from '../assets/hall1.json';
-import hall2C from '../assets/hall2.jpg'; import hall2D from '../assets/hall2_depth.png'; import hall2J from '../assets/hall2.json';
-import hall3C from '../assets/hall3.jpg'; import hall3D from '../assets/hall3_depth.png'; import hall3J from '../assets/hall3.json';
-import storage1C from '../assets/storage1.jpg'; import storage1D from '../assets/storage1_depth.png'; import storage1J from '../assets/storage1.json';
-import storage2C from '../assets/storage2.jpg'; import storage2D from '../assets/storage2_depth.png'; import storage2J from '../assets/storage2.json';
-import hotel1C from '../assets/hotel1.jpg'; import hotel1D from '../assets/hotel1_depth.png'; import hotel1J from '../assets/hotel1.json';
-import hotel2C from '../assets/hotel2.jpg'; import hotel2D from '../assets/hotel2_depth.png'; import hotel2J from '../assets/hotel2.json';
-
-import garage1C from '../assets/garage1.jpg'; import garage1D from '../assets/garage1_depth.png'; import garage1J from '../assets/garage1.json';
-import garage2C from '../assets/garage2.jpg'; import garage2D from '../assets/garage2_depth.png'; import garage2J from '../assets/garage2.json';
-import apartment1C from '../assets/apartment1.jpg'; import apartment1D from '../assets/apartment1_depth.png'; import apartment1J from '../assets/apartment1.json';
-import apartment2C from '../assets/apartment2.jpg'; import apartment2D from '../assets/apartment2_depth.png'; import apartment2J from '../assets/apartment2.json';
-import hospital1C from '../assets/hospital1.jpg'; import hospital1D from '../assets/hospital1_depth.png'; import hospital1J from '../assets/hospital1.json';
-import hospital2C from '../assets/hospital2.jpg'; import hospital2D from '../assets/hospital2_depth.png'; import hospital2J from '../assets/hospital2.json';
-import park1C from '../assets/park1.jpg'; import park1D from '../assets/park1_depth.png'; import park1J from '../assets/park1.json';
-import park2C from '../assets/park2.jpg'; import park2D from '../assets/park2_depth.png'; import park2J from '../assets/park2.json';
-import subway1C from '../assets/subway1.jpg'; import subway1D from '../assets/subway1_depth.png'; import subway1J from '../assets/subway1.json';
-import subway2C from '../assets/subway2.jpg'; import subway2D from '../assets/subway2_depth.png'; import subway2J from '../assets/subway2.json';
-import train1C from '../assets/train1.jpg'; import train1D from '../assets/train1_depth.png'; import train1J from '../assets/train1.json';
-import train2C from '../assets/train2.jpg'; import train2D from '../assets/train2_depth.png'; import train2J from '../assets/train2.json';
-import sewer1C from '../assets/sewer1.jpg'; import sewer1D from '../assets/sewer1_depth.png'; import sewer1J from '../assets/sewer1.json';
-import sewer2C from '../assets/sewer2.jpg'; import sewer2D from '../assets/sewer2_depth.png'; import sewer2J from '../assets/sewer2.json';
-import lab1C from '../assets/lab1.jpg'; import lab1D from '../assets/lab1_depth.png'; import lab1J from '../assets/lab1.json';
-import lab2C from '../assets/lab2.jpg'; import lab2D from '../assets/lab2_depth.png'; import lab2J from '../assets/lab2.json';
-
-const PLATES = { garage1: [garage1C, garage1D, garage1J], garage2: [garage2C, garage2D, garage2J], apartment1: [apartment1C, apartment1D, apartment1J], apartment2: [apartment2C, apartment2D, apartment2J], hospital1: [hospital1C, hospital1D, hospital1J], hospital2: [hospital2C, hospital2D, hospital2J], park1: [park1C, park1D, park1J], park2: [park2C, park2D, park2J], subway1: [subway1C, subway1D, subway1J], subway2: [subway2C, subway2D, subway2J], train1: [train1C, train1D, train1J], train2: [train2C, train2D, train2J], sewer1: [sewer1C, sewer1D, sewer1J], sewer2: [sewer2C, sewer2D, sewer2J], lab1: [lab1C, lab1D, lab1J], lab2: [lab2C, lab2D, lab2J], office1: [office1C, office1D, office1J], office2: [office2C, office2D, office2J], hall1: [hall1C, hall1D, hall1J], hall2: [hall2C, hall2D, hall2J], hall3: [hall3C, hall3D, hall3J], storage1: [storage1C, storage1D, storage1J], storage2: [storage2C, storage2D, storage2J], hotel1: [hotel1C, hotel1D, hotel1J], hotel2: [hotel2C, hotel2D, hotel2J], street: [streetC, streetD, streetJ], alley: [alleyC, alleyD, alleyJ], corner: [cornerC, cornerD, cornerJ] };
 export const ASPECT = 16 / 9, NEAR = 0.1, FAR = 90;
 const loader = new THREE.TextureLoader(), cache = {};
 const loadTex = (url, data) => (cache[url] ??= new Promise((ok, no) => loader.load(url, (t) => {
@@ -41,6 +13,14 @@ const loadTex = (url, data) => (cache[url] ??= new Promise((ok, no) => loader.lo
   else { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
   t.needsUpdate = true; ok(t);
 }, undefined, no)));
+
+/** A small, very soft copy of a plate: the light a figure standing there would be bathed in. */
+function ambient(img) {
+  const c = document.createElement('canvas'), s = document.createElement('canvas'); s.width = 32; s.height = 18; c.width = 32; c.height = 18; const x = s.getContext('2d'), y = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 32, 18);
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { y.globalAlpha = 1 / (1 + (i + 2) * 5 + j + 2); y.drawImage(s, i * 0.9, j * 0.9); }
+  const d = y.getImageData(0, 0, 32, 18).data, m = [0, 0, 0]; let n = 0; for (let k = 0; k < d.length; k += 4) if ((k / 4 / 32 | 0) > 5) { for (let q = 0; q < 3; q++) m[q] += Math.pow(d[k + q] / 255, 2.2); n++; }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return { tex: t, mean: new THREE.Vector3(...m.map((v) => v / n)) };
+}
 
 /** Helpers handed to a room's build(). Everything solid also registers a collider. */
 class Kit {
@@ -52,6 +32,8 @@ class Kit {
     if (o.shadow) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.03; l.shadow.radius = 4; l.shadow.camera.near = 0.15; }
     this.scene.add(l); if (o.flicker) this.w.flicker.push({ l, base: i, t: 0 }); return l;
   }
+  /** Trunk and typewriter: item box on the right, save on the left. */
+  trunk(x, z, ry = 0) { const m = trunkModel(); m.position.set(x, this.w.floorY(x, z), z); m.rotation.y = ry; this.scene.add(m, contact(x, m.position.y, z, 0.95)); this.solid(x, z, 0.92, 0.50, 0.7, ry); }
   ambient(sky, ground, i) { this.scene.add(new THREE.HemisphereLight(sky, ground, i)); }
 }
 
@@ -60,7 +42,7 @@ const plateMat = () => new THREE.ShaderMaterial({
   uniforms: { map: { value: null }, depth: { value: null }, zn: { value: 0.5 }, near: { value: NEAR }, far: { value: FAR }, gain: { value: 1 } }, vertexShader: plateVert, depthFunc: THREE.AlwaysDepth,
   fragmentShader: `uniform sampler2D map, depth; uniform float zn, near, far, gain; varying vec2 vUv;
     void main(){ vec2 d = texture2D(depth, vUv).rg; float inv = max((d.r * 255.0 * 256.0 + d.g * 255.0) / 65535.0 / zn, 1.0 / far);
-      gl_FragDepth = (inv - 1.0 / near) / (1.0 / far - 1.0 / near); gl_FragColor = vec4(texture2D(map, vUv).rgb * gain, 1.0); }`,
+      gl_FragDepth = (inv - 1.0 / near) / (1.0 / far - 1.0 / near); gl_FragColor = vec4(texture2D(map, vUv).rgb * gain, 0.0); }`,
 });
 const toThree = new THREE.Matrix4().makeRotationX(-Math.PI / 2);       // Blender z-up to three y-up
 
@@ -72,16 +54,19 @@ export class World {
     this.plates = Object.fromEntries(await Promise.all(Object.entries(PLATES).map(async ([k, [c, d, j]]) => [k, { c: await loadTex(c), d: await loadTex(d, true), j }])));
   }
   load(id, state) {
-    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.cols = []; this.flicker = []; this.items = {}; this.cam = null;
+    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null;
     const k = (this.kit = new Kit(this, this.scene)); this.def.build(k, state);
     const q = (this.plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), plateMat())); q.frustumCulled = false; q.renderOrder = -1000; this.scene.add(q);
-    for (const [x0, z0, x1, z1, y] of this.def.catchers) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.ShadowMaterial({ opacity: 0.62, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 })); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
+    for (const [x0, z0, x1, z1, y] of this.def.catchers) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
     const [x0, z0, x1, z1] = this.def.bounds, t = 1;                 // outer limits
     for (const [x, z, w, d] of [[x0 - t / 2, (z0 + z1) / 2, t, z1 - z0 + 2], [x1 + t / 2, (z0 + z1) / 2, t, z1 - z0 + 2], [(x0 + x1) / 2, z0 - t / 2, x1 - x0 + 2, t], [(x0 + x1) / 2, z1 + t / 2, x1 - x0 + 2, t]]) k.solid(x, z, w, d);
     this.fill = new THREE.DirectionalLight('#c8d4e0', this.def.fill ?? 0.55); this.scene.add(this.fill, this.fill.target);   // keeps figures readable from the camera side
+    this.props = {}; for (const p of this.def.props ?? []) if (!state?.rooms?.[id]?.props?.[p.id]) this.addProp(p);
     this.buildNav();
   }
-  addItem(it) { const m = itemModel(it.file ? 'file' : it.item); const g = new THREE.Group(); g.add(m); g.position.set(...it.pos); g.rotation.y = it.ry ?? 0; if (it.lay) m.rotation.z = Math.PI / 2; const s = it.scale ?? 1.25; m.scale.setScalar(s); this.scene.add(g); this.items[it.id] = g; }
+  addProp(p) { const m = propModel(p.kind), y = this.floorY(...p.pos); m.position.set(p.pos[0], y, p.pos[1]); m.rotation.y = p.pos[0] * 3; this.scene.add(m, contact(p.pos[0], y, p.pos[1], 0.42)); const col = { x: p.pos[0], z: p.pos[1], hw: 0.13, hd: 0.13, h: 1.2, c: 1, s: 0 }; this.cols.push(col); this.props[p.id] = { ...p, m, col, r: p.kind === 'gas' ? 0.20 : 0.15 }; }
+  removeProp(id) { const p = this.props[id]; if (!p) return; p.m.removeFromParent(); this.cols.splice(this.cols.indexOf(p.col), 1); delete this.props[id]; this.buildNav(); }
+  addItem(it) { const m = itemModel(it.file ? 'file' : it.item); const g = new THREE.Group(); g.add(m); g.position.set(...it.pos); g.rotation.y = it.ry ?? 0; if (it.lay) m.rotation.z = Math.PI / 2; const s = it.scale ?? 1.25; m.scale.setScalar(s); this.scene.add(g); if (!it.lay) { const c = contact(0, 0.004, 0, 0.22 * s / 1.25 * (it.file ? 1.1 : 1), 0.5); g.add(c); } this.items[it.id] = g; }
   removeItem(id) { this.items[id]?.removeFromParent(); delete this.items[id]; }
   floorY(x, z) { return this.def.floorY?.(x, z) ?? 0; }
 
@@ -147,6 +132,7 @@ export class World {
     if (c === this.cam && !force) return false;
     this.cam = c;
     const { c: col, d, j } = this.plates[c.plate], u = this.plate.material.uniforms; u.map.value = col; u.depth.value = d; u.zn.value = j.near;
+    const p1 = this.plates[c.plate]; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1);
     this.camera.fov = 2 * Math.atan(Math.tan((j.fovX * Math.PI) / 360) / ASPECT) * 180 / Math.PI;
     new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
     this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true); this.fill.position.copy(this.camera.position); this.camera.getWorldDirection(this.fill.target.position).add(this.camera.position); return true;
@@ -154,20 +140,35 @@ export class World {
   tick(dt, t) { for (const f of this.flicker) { f.t -= dt; if (f.t < 0) { f.t = Math.random() < 0.85 ? 0.05 + Math.random() * 0.1 : 1 + Math.random() * 3; f.l.intensity = f.base * (f.t > 0.5 ? 1 : 0.25 + Math.random() * 0.8); } } this.def.tick?.(this, dt, t); }
 }
 
-/** Offscreen render plus a grading pass: vignette, grain, slight fringe, damage tint. */
+/** Offscreen render, then one pass that puts the live figures through the same film as the photograph behind them (tools/grade.py):
+ *  local light, haze, the filmic curve, plate sharpness, light spilling round their edges; then vignette, grain, damage tint for all. */
 export class Post {
   constructor(renderer) {
     this.r = renderer; this.rt = new THREE.WebGLRenderTarget(16, 9, { type: THREE.HalfFloatType, samples: 4 });
-    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.rt.texture }, t: { value: 0 }, hurt: { value: 0 }, bright: { value: 1 }, grain: { value: 0.045 } }, vertexShader: plateVert, depthTest: false, depthWrite: false,
-      fragmentShader: `uniform sampler2D map; uniform float t, hurt, bright, grain; varying vec2 vUv;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.rt.texture }, plate: { value: null }, amb: { value: null }, mean: { value: new THREE.Vector3() }, comp: { value: 1 }, t: { value: 0 }, hurt: { value: 0 }, bright: { value: 1 }, grain: { value: 0.045 } }, vertexShader: plateVert, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D map, plate, amb; uniform vec3 mean; uniform float t, hurt, bright, grain, comp; varying vec2 vUv;
+        const vec3 LU = vec3(0.2126, 0.7152, 0.0722);
         float n(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t) * 43758.5453); }
-        void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec2 o = c * r2 * 0.006; vec3 k = vec3(texture2D(map, vUv + o).r, texture2D(map, vUv).g, texture2D(map, vUv - o).b);
+        vec3 film(vec3 x){ x = max(mix(vec3(dot(x, LU)), x, 0.88), 0.0); x = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14); float l = clamp(dot(x, LU), 0.0, 1.0), d = 1.0 - l; return clamp(x + d * d * d * vec3(-0.002, 0.004, 0.009) + l * vec3(0.010, 0.003, -0.012), 0.0, 1.0); }
+        vec4 shot(vec2 uv){
+          vec4 m = texture2D(map, uv); if (comp < 0.5) return vec4(m.rgb, 1.0);
+          vec2 px = vec2(1.0 / 1280.0, 1.0 / 720.0); vec2 o = px * 0.62;
+          vec4 s = (m * 2.0 + texture2D(map, uv + vec2(o.x, o.y)) + texture2D(map, uv + vec2(-o.x, o.y)) + texture2D(map, uv + vec2(o.x, -o.y)) + texture2D(map, uv - o)) / 6.0;
+          if (s.a < 0.004) return vec4(m.rgb, 0.0);
+          vec3 bg = texture2D(plate, uv).rgb, A = texture2D(amb, uv).rgb; float a = clamp(s.a, 0.0, 1.0), la = dot(A, LU), lm = dot(mean, LU);
+          vec3 fg = max((s.rgb - bg * (1.0 - a)) / a, 0.0); if (a < 0.35) fg = mix(s.rgb, fg, a / 0.35);
+          fg *= clamp(pow((la + 0.012) / (lm + 0.012), 0.38), 0.62, 1.45); fg *= mix(vec3(1.0), clamp(A / (la + 0.004), 0.55, 1.45), 0.24); fg = mix(vec3(dot(fg, LU)), fg, 0.84);
+          fg = film(fg * 1.34);
+          float w = 0.0; for (int i = 0; i < 8; i++) { float k = float(i) * 0.785398; w += texture2D(map, uv + vec2(cos(k), sin(k)) * px * 5.0).a; } w = 1.0 - w / 8.0;
+          fg = mix(fg, A * 1.15, 0.045) + A * w * 0.55; vec2 q = uv * 2.0 - 1.0; fg *= 1.0 - 0.32 * pow(clamp(dot(q, q) * 0.5, 0.0, 1.0), 1.3);
+          return vec4(mix(min(m.rgb, bg * 1.02 + 0.02), fg, a), a); }
+        void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec4 s = shot(vUv); vec3 k = s.rgb; if (s.a < 0.004) { vec2 o = c * r2 * 0.006; k.r = texture2D(map, vUv + o).r; k.b = texture2D(map, vUv - o).b; }
           k *= 1.0 - 0.35 * r2; k = mix(k, k * vec3(1.0, 0.25, 0.2) + vec3(0.10, 0.0, 0.0), hurt * smoothstep(0.05, 0.5, r2) );
           gl_FragColor = vec4(k * bright, 1.0);
           #include <colorspace_fragment>
-          gl_FragColor.rgb += (n(floor(vUv * vec2(960.0, 540.0))) - 0.5) * grain; }` });
+          gl_FragColor.rgb += (n(floor(vUv * vec2(960.0, 540.0))) - 0.5) * grain + (n(floor(vUv * vec2(1280.0, 720.0)) + 3.0) - 0.5) * 0.030 * s.a; }` });
     this.scene = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); q.frustumCulled = false; this.scene.add(q); this.cam = new THREE.Camera();
   }
   size(w, h) { this.rt.setSize(w, h); }
-  render(scene, camera) { this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(scene, camera); this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
+  render(scene, camera, look) { const u = this.mat.uniforms; u.comp.value = look ? 1 : 0; if (look) { u.plate.value = look.plate; u.amb.value = look.tex; u.mean.value.copy(look.mean); } this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(scene, camera); this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
 }

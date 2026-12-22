@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { character, itemModel } from './models.js';
 import { Rig, posePlayer } from './anim.js';
+import { Grounding } from './fx.js';
 import { PLAYER, WEAPONS, ENEMIES, condition } from './data.js';
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const dirOf = (y) => ({ x: Math.sin(y), z: Math.cos(y) });
 
 export class Player {
   constructor(g) {
-    this.g = g; this.rig = new Rig(character('player')); this.pos = new THREE.Vector3(); this.yaw = 0; this.weapons = {}; this.reset();
+    this.g = g; this.rig = new Rig(character('player')); this.ground = new Grounding(this.rig, ['footL', 'footR', 'hips', 'chest'], 0.27); this.pos = new THREE.Vector3(); this.yaw = 0; this.weapons = {}; this.reset();
   }
   reset() { this.aimT = this.cool = this.reload = this.slash = this.hurtT = this.inv = this.pick = this.quick = this.recoil = this.deadT = 0; this.pitch = 0; this.grab = null; this.stepD = 0; this.speed = 0; this.move = null; this.turnV = 0; this.lock = null; }
   get hp() { return this.g.s.hp; } set hp(v) { this.g.s.hp = v; }
@@ -71,18 +72,19 @@ export class Player {
     this.pose(dt, { aim, move: this.move, speed: Math.abs(speed), turn: this.move ? 0 : turn, slash: this.slash, reload: this.reload });
   }
   collide() {
-    const g = this.g; for (const e of g.enemies) { if (e.dead || e.mode === 'down' || e.air) continue; const dx = this.pos.x - e.pos.x, dz = this.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1e-4, m = PLAYER.radius + e.def.radius; if (d < m) { this.pos.x += dx / d * (m - d); this.pos.z += dz / d * (m - d); } }
+    const g = this.g; for (const e of g.enemies) { if (e.dead || e.mode === 'down' || e.air || e.def.pool) continue; const dx = this.pos.x - e.pos.x, dz = this.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1e-4, m = PLAYER.radius + e.def.radius; if (d < m) { this.pos.x += dx / d * (m - d); this.pos.z += dz / d * (m - d); } }
     g.world.resolve(this.pos, PLAYER.radius); const y = g.world.floorY(this.pos.x, this.pos.z); this.pos.y += (y - this.pos.y) * 0.35;
   }
   pose(dt, st) {
     const c = condition(this.hp); this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw;
-    posePlayer(this.rig, dt, { move: null, speed: 0, turn: 0, slash: 0, hurt: 0, reload: 0, ...st, pitch: this.pitch, recoil: this.recoil, weapon: this.g.equipped()?.id ?? null, dead: this.deadT, danger: c.k });
+    posePlayer(this.rig, dt, { move: null, speed: 0, turn: 0, slash: 0, hurt: 0, reload: 0, ...st, pitch: this.pitch, recoil: this.recoil, weapon: this.g.equipped()?.id ?? null, dead: this.deadT, danger: c.k }); this.ground.update(this.g.world.floorY(this.pos.x, this.pos.z));
   }
-  target() { let best = null, bd = 9; for (const e of this.g.enemies) { if (e.dead) continue; const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z), a = Math.abs(wrap(Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - this.yaw)), s = d + a * 1.1; if (s < bd && this.g.world.sees(this.pos, e.pos)) { bd = s; best = e; } } return best; }
+  target() { let best = null, bd = 9; const near = (q) => this.g.enemies.some((e) => e.awake && !e.dead && !e.under && Math.hypot(e.pos.x - q.pos[0], e.pos.z - q.pos[1]) < 1.9), bait = Object.values(this.g.world.props ?? {}).filter((q) => near(q) && Math.hypot(q.pos[0] - this.pos.x, q.pos[1] - this.pos.z) > 2.6).map((q) => ({ pos: { x: q.pos[0], z: q.pos[1] }, isLow: () => false, prize: 3 })); for (const e of [...this.g.enemies, ...bait]) { if (e.dead || e.under) continue; const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - (e.prize ?? 0), a = Math.abs(wrap(Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - this.yaw)), s = d + a * 1.1; if (s < bd && this.g.world.sees(this.pos, e.pos)) { bd = s; best = e; } } return best; }
   startReload(it, W) { if (W.melee || this.reload || it.mag >= W.mag) return; if (!this.g.count(W.ammo)) { this.g.audio.play('empty'); return this.g.ui.hint('没有备用弹药了'); } this.reload = 1; this.g.audio.play('reload'); }
   muzzle() { const m = this.held?.userData.muzzle ?? [0, 0, 0.2]; return this.held ? this.held.localToWorld(new THREE.Vector3(...m)) : this.pos.clone().setY(1.3); }
   /** Can a shot at this pitch and distance connect, and where? */
   zone(e, dist, pitch) {
+    if (e.def.pool) return pitch < 0 ? (dist < 3.4 ? 'body' : null) : pitch > 0 ? (dist < 3.6 ? 'head' : null) : 'body';
     if (e.isLow()) return pitch < 0 && dist < 3.8 ? 'body' : null;
     if (e.def.short) return pitch <= 0 && (pitch === 0 || dist < 3.6) ? 'body' : null;
     if (pitch > 0) return dist < (e.def.boss ? 3.4 : 2.6) ? 'head' : null;
@@ -95,8 +97,10 @@ export class Player {
     const sum = new Map(), pellets = W.pellets ?? 1;
     for (let i = 0; i < pellets; i++) {
       const a = this.yaw + (W.spread ? (i / (pellets - 1) - 0.5) * 2 * W.spread + (Math.random() - 0.5) * 0.05 : (Math.random() - 0.5) * 0.02), d = dirOf(a), wall = g.world.ray(this.pos.x, this.pos.z, d.x, d.z, this.pitch < 0 ? 0.7 : 1.25), hits = [];
-      for (const e of g.enemies) { if (e.dead) continue; const x = e.pos.x - this.pos.x, z = e.pos.z - this.pos.z, t = x * d.x + z * d.z, p = Math.abs(x * d.z - z * d.x); if (t < 0 || t > W.range || t > wall + 0.2 || p > e.def.radius + (W.spread ? 0.04 : 0.13)) continue; const zn = this.zone(e, t, this.pitch); if (zn) hits.push([t, e, zn, d]); }
+      for (const e of g.enemies) { if (e.dead || e.under) continue; const x = e.pos.x - this.pos.x, z = e.pos.z - this.pos.z, t = x * d.x + z * d.z, p = Math.abs(x * d.z - z * d.x); if (t < 0 || t > W.range || t > wall + 0.2 || p > e.def.radius + (W.spread ? 0.04 : 0.13)) continue; const zn = this.zone(e, t, this.pitch); if (zn) hits.push([t, e, zn, d]); }
       hits.sort((p, q) => p[0] - q[0]);
+      const bang = Object.values(g.world.props ?? {}).map((q) => { const x = q.pos[0] - this.pos.x, z = q.pos[1] - this.pos.z; return [x * d.x + z * d.z, Math.abs(x * d.z - z * d.x), q]; }).filter(([t, p, q]) => t > 0 && t < W.range && t < wall + 0.4 && p < q.r + 0.10 && (this.pitch < 0 ? t < 3.6 : this.pitch === 0) && (!hits.length || W.pierce || t < hits[0][0])).sort((p, q) => p[0] - q[0])[0];
+      if (bang) { g.explode(bang[2].id); if (!W.pierce) continue; }
       if (!hits.length && this.pitch === 0 && wall < W.range) g.fx.spark(new THREE.Vector3(this.pos.x + d.x * wall, this.pos.y + 1.35 + (Math.random() - 0.5) * 0.2, this.pos.z + d.z * wall));
       for (const [t, e, zn] of W.pierce ? hits : hits.slice(0, 1)) { const s = sum.get(e) ?? { n: 0, dmg: 0, zn, t, d }; s.n++; s.dmg += W.dmg * (W.falloff && t > W.falloff ? Math.max(0.35, 1 - (t - W.falloff) * 0.14) : 1); sum.set(e, s); }
     }

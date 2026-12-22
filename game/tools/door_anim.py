@@ -1,6 +1,6 @@
 """The loading doors: each style swings open in the dark as a pre-rendered strip.
 
-    python door_anim.py <asset_dir> <out_dir> [wood metal glass] [--samples 12]
+    python door_anim.py <asset_dir> <out_dir> [wood metal glass stairs] [--samples 12]
 
 Writes door_{style}.webp, a 5 x 4 grid of 640x360 frames.
 """
@@ -14,15 +14,31 @@ from PIL import Image
 
 import interiors
 import kit
+import sets
 from interiors import MATS, RX, RZ, T, box, lamp
 from kit import add
 
 W, H, COLS, ROWS = 640, 360, 5, 4
-SIZE = {"wood": (1.0, 2.1), "metal": (1.0, 2.1), "glass": (1.6, 2.3)}
+SIZE = {"wood": (1.0, 2.1), "metal": (1.0, 2.1), "glass": (1.6, 2.3), "stairs": None}
 ease = lambda t: t * t * (3 - 2 * t)
 
 
+def stairs():
+    """A flight of worn steps between two walls; the camera climbs it."""
+    sets.materials()
+    n, rise, run, w = 15, .17, .28, 1.7
+    for i in range(n):
+        box(Matrix(), (-w / 2, i * run, i * rise - .4), (w / 2, (i + 1) * run + .02, (i + 1) * rise), MATS["concgrey"], .008), box(Matrix(), (-w / 2, i * run - .004, (i + 1) * rise - .035), (w / 2, i * run + .035, (i + 1) * rise + .004), MATS["ironplate"], .003)
+    box(Matrix(), (-3, -5, -.1), (3, .02, 0), MATS["concfloor"]), box(Matrix(), (-w / 2, n * run, n * rise - .3), (w / 2, n * run + 2.4, n * rise), MATS["concfloor"])
+    for s in (-1, 1):
+        interiors.wall(T((s * w / 2, 1.5, 0)) @ RZ(-90 * s), 12, 6.5, "concwall", [], dado=False, crown=False, base="panelwood")
+        interiors.tube([Vector((s * (w / 2 - .09), -.1, .95)), Vector((s * (w / 2 - .09), n * run, n * rise + .95)), Vector((s * (w / 2 - .09), n * run + 1.6, n * rise + .95))], .024, MATS["rustpaint"])
+    interiors.wall(T((0, n * run + 2.4, 0)), 3, 6.5, "concwall", [], dado=False, crown=False, base="panelwood")
+
+
 def build(style):
+    if style == "stairs":
+        return stairs() or []
     w, h = SIZE[style]
     paper, base = {"wood": ("papergreen", "panelwood"), "metal": ("concwall", "panelwood"), "glass": ("paperred", "mahogany")}[style]
     old = set(bpy.context.scene.objects)
@@ -73,6 +89,8 @@ if __name__ == "__main__":
         d.lens = 32
         s.camera = add("c", d, Matrix())
         lamp("SPOT", (0.9, -2.6, 3.0), 640, (1, 0.74, 0.46), 0.12, aim=(-0.05, 0, 1.0), angle=46, blend=0.7), lamp("AREA", (-2.6, -2.0, 1.8), 16, (0.45, 0.62, 1), 1.0, aim=(0, 0, 1.1))
+        if style == "stairs":
+            lamp("POINT", (0, 5.6, 4.3), 90, (1, .72, .42), .10), lamp("SPOT", (0, -2.6, 3.4), 90, (.5, .66, 1), .3, aim=(0, 1, .6), angle=60, blend=.8)
         n = COLS * ROWS
         sheet = Image.new("RGB", (W * COLS, H * ROWS))
         for i in range(n):
@@ -83,6 +101,9 @@ if __name__ == "__main__":
             for side, e in leaves:
                 e.rotation_euler = (0, 0, math.radians(-side * 98 * swing))
             eye, aim = Vector((0.30 - 0.22 * swing, -3.05 + 2.55 * ease(max(0, (t - 0.3) / 0.7)), 1.30)), Vector((0.02, 1.0, 1.16))
+            if style == "stairs":
+                k = ease(t)
+                eye = Vector((.03 * math.sin(t * 19), -2.1 + 4.6 * k, 1.42 + 2.72 * max(0, k - .30) / .70 * .93 + .022 * abs(math.sin(t * 19)))); aim = eye + Vector((0, 2.0, .52 - .55 * k))
             s.camera.matrix_world = T(eye) @ (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
             s.render.filepath = str(out / "tmp" / f"{style}.png")
             bpy.ops.render.render(write_still=True)

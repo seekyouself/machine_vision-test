@@ -111,6 +111,9 @@ export function buildBody({ bones, parts, cell = 0.016, paint, stuff }) {
     paint?.(c0, x, y, z, p, smooth, noise);
     col.set([c0.r, c0.g, c0.b], v * 3);
   }
+  // soften the saw-toothed borders between materials: every vertex drifts towards the mean of its neighbours
+  const relax = (A, n) => { for (; n--;) { const S = new Float32Array(A.length), N = new Uint16Array(count); for (let i = 0; i < idx.length; i += 3) for (let e = 0; e < 3; e++) { const p = idx[i + e], q = idx[i + (e + 1) % 3]; N[p]++; for (let c = 0; c < 3; c++) S[p * 3 + c] += A[q * 3 + c]; } for (let v = 0; v < count; v++) if (N[v]) for (let c = 0; c < 3; c++) A[v * 3 + c] = (A[v * 3 + c] + S[v * 3 + c] / N[v]) / 2; } };
+  if (cell > 0.005) { relax(col, 1); if (kind) relax(kind, 1); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -119,11 +122,14 @@ export function buildBody({ bones, parts, cell = 0.016, paint, stuff }) {
   if (stuff) geo.setAttribute('stuff', new THREE.BufferAttribute(kind, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
+  // creases darken: march a little way out along the normal and see how close the rest of the body still is
+  const nor = geo.attributes.normal.array, tri = (x, y, z) => { x = Math.min(nx - 2, Math.max(0, (x - lo.x) / cell)); y = Math.min(ny - 2, Math.max(0, (y - lo.y) / cell)); z = Math.min(nz - 2, Math.max(0, (z - lo.z) / cell)); const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = x - i, v = y - j, w = z - k, o = at(i, j, k), L = (o) => (field[o] * (1 - u) + field[o + 1] * u) * (1 - v) + (field[o + nx] * (1 - u) + field[o + nx + 1] * u) * v; return L(o) * (1 - w) + L(o + nx * ny) * w; };
+  for (let v = 0; v < count; v++) { const q = v * 3; let a = 0; for (const [d, g] of [[0.018, 0.5], [0.045, 0.32], [0.09, 0.18]]) a += g * Math.min(1, Math.max(0, tri(pos[q] + nor[q] * d, pos[q + 1] + nor[q + 1] * d, pos[q + 2] + nor[q + 2] * d) / d)); a = 0.30 + 0.70 * Math.min(1, a * 1.12); for (let c = 0; c < 3; c++) col[q + c] *= a; }
   return { geo, bones, names };
 }
 
 /** Heads need more detail than a torso: build them on a finer grid and join both meshes on one skeleton. */
-export function buildFigure(o, fine = 0.0058) {
+export function buildFigure(o, fine = o.fine ?? 0.0055) {
   const head = o.parts.filter((p) => p.bone === 'head'), neck = o.parts.filter((p) => p.bone === 'neck'), a = buildBody({ ...o, parts: o.parts.filter((p) => p.bone !== 'head') }), b = buildBody({ ...o, parts: [...neck, ...head], cell: fine });
   const geo = new THREE.BufferGeometry(), n = a.geo.attributes.position.count;
   for (const [k, A] of Object.entries(a.geo.attributes)) { const B = b.geo.attributes[k], v = new A.array.constructor(A.array.length + B.array.length); v.set(A.array); v.set(B.array, A.array.length); geo.setAttribute(k, new THREE.BufferAttribute(v, A.itemSize)); }
