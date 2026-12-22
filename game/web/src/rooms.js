@@ -1,77 +1,62 @@
-// The test level. Rooms are data plus a build() for real-time geometry; plate rooms only add colliders and lights.
+// The test level. The picture of each room is pre-rendered (tools/interiors.py, build_street.py); here are its cameras,
+// colliders and the lights that stand in for the baked ones on moving things.
 import * as THREE from 'three';
-import { M, B, C, part } from './models.js';
 
 const PI = Math.PI, H = PI / 2;
-const typewriter = (g) => { part(g, B(0.36, 0.09, 0.32), M('#20241f', 0.4, 0.4), 0, 0.045, 0); part(g, B(0.34, 0.09, 0.14), M('#20241f', 0.4, 0.4), 0, 0.12, -0.08); part(g, C(0.025, 0.42), M('#111', 0.3), 0, 0.185, -0.1, 0, 0, H); part(g, B(0.22, 0.16, 0.004), M('#cfc8b4', 0.9), 0, 0.26, -0.11, -0.2); for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) part(g, C(0.010, 0.012, 0.010, 8), M('#cfcab8', 0.4), -0.13 + i * 0.032, 0.092 + r * 0.010, 0.13 - r * 0.036); };
-const chest = (g) => { const w = M('#4c4a3a', 0.6, 0.3), e = M('#8d7a48', 0.35, 0.8); part(g, B(1.0, 0.5, 0.55), w, 0, 0.25, 0); part(g, B(1.04, 0.14, 0.59), w, 0, 0.56, 0); for (const x of [-0.42, 0, 0.42]) part(g, B(0.06, 0.65, 0.61), e, x, 0.325, 0); part(g, B(0.14, 0.12, 0.03), e, 0, 0.48, 0.3); };
-const shelf = (k, x, z, ry, w = 1.6, h = 2.0) => { k.group(x, 0, z, ry, (g) => { const m = M('#4a4f50', 0.5, 0.6); for (const a of [-1, 1]) for (const b of [-1, 1]) part(g, B(0.04, h, 0.04), m, a * w / 2, h / 2, b * 0.2); for (let i = 0; i < 4; i++) { const y = 0.2 + i * (h - 0.3) / 3; part(g, B(w, 0.03, 0.44), m, 0, y, 0); let u = -w / 2 + 0.12; while (u < w / 2 - 0.2) { const s = 0.14 + ((u * 97 + i * 31) % 1 + 1) % 1 * 0.2; if (((u * 53 + i * 17) % 1 + 1) % 1 > 0.25) part(g, B(s, s * 0.9, 0.3), M(['#6b4d2e', '#59452f', '#3d4a4a', '#6a5a40'][(i + Math.floor(u * 10 + 50)) % 4], 0.9), u + s / 2, y + 0.015 + s * 0.45, 0); u += s + 0.05; } } }); k.solid(x, z, w + 0.05, 0.46, h, ry); };
-const bulbLamp = (k, x, y, z, c, i, o) => { k.group(x, y, z, 0, (g) => { part(g, C(0.006, 0.5), M('#111'), 0, 0.3, 0); part(g, C(0.15, 0.1, 0.05, 20), M('#26302b', 0.5, 0.5), 0, 0.05, 0).material.side = THREE.DoubleSide; const b = part(g, new THREE.SphereGeometry(0.035, 10, 8), M('#fff', 0.4, 0, c), 0, 0, 0); b.castShadow = false; }); k.lamp(x, y - 0.12, z, c, i * 0.32, { dist: 8 }); return k.lamp(x, y - 0.06, z, c, i, o); };
+/** Four walls around x0..x1, z0..z1 are the room bounds; furniture is listed as [x, z, w, d, h, ry]. */
+const solids = (k, list) => list.forEach((c) => k.solid(...c));
 const say = (...t) => async (g) => g.ui.say(t);
 
 export const START = { room: 'office', pos: [0.4, 0.9], yaw: PI };
 export const ROOMS = {
   office: {
     name: '管理员室', safe: true, amb: 'safe', surface: 'wood', map: [0, 5, 3, 2.5], bounds: [-3, -2.5, 3, 2.5],
-    cams: [{ pos: [2.75, 2.45, 2.25], look: [-0.9, 0.55, -0.95], fov: 56, zone: [-3, -2.5, 1.5, 2.5] }, { pos: [-2.75, 2.4, 2.2], look: [1.8, 0.6, -0.5], fov: 52, zone: [1.1, -2.5, 3, 2.5] }],
+    cams: [{ plate: 'office1', zone: [-3, -2.5, 1.35, 2.5] }, { plate: 'office2', zone: [0.95, -2.5, 3, 2.5] }],
+    catchers: [[-3, -2.5, 3, 2.5, 0.006]],
     build(k) {
-      k.floor(-3, -2.5, 3, 2.5, 'wood', { tint: '#b79a80', scale: 2 }); k.ceiling(-3, -2.5, 3, 2.5, 2.7, 'plaster', { tint: '#8a8474' });
-      const w = { dado: 'wood', dadoTint: '#7a5a44', tint: '#a59a7c' };
-      k.wall(-3, -2.5, 3, -2.5, 2.7, 'plaster', { ...w, out: -1 }); k.wall(-3, 2.5, 3, 2.5, 2.7, 'plaster', { ...w, out: 1 }); k.wall(-3, -2.5, -3, 2.5, 2.7, 'plaster', { ...w, out: -1 }); k.wall(3, -2.5, 3, 2.5, 2.7, 'plaster', { ...w, out: 1, gaps: [{ at: 0.6, w: 1.0 }] });
-      k.box(-1.25, 0, -2.08, 1.5, 0.76, 0.7, 'wood', { tint: '#8a5a3a', solid: true, scale: 1 }); k.group(-1.25, 0.76, -2.05, 0, typewriter);
-      k.group(1.55, 0, -2.12, 0, chest); k.solid(1.55, -2.12, 1.05, 0.62, 0.65);
-      k.box(-2.5, 0, 0.9, 0.85, 0.42, 1.9, M('#4b3b34', 0.95), { solid: true }); k.box(-2.86, 0.3, 0.9, 0.2, 0.55, 1.9, M('#4b3b34', 0.95)); k.box(-2.4, 0.42, 1.55, 0.6, 0.12, 0.42, M('#8a8470', 1));
-      shelf(k, 0.2, -2.24, 0, 1.0, 1.9);
-      k.box(-1.25, 1.35, -2.47, 1.1, 0.75, 0.04, M('#6b4a2c', 0.95), { cast: false }); for (let i = 0; i < 7; i++) k.box(-1.65 + (i % 4) * 0.27, 1.45 + (i % 3) * 0.18, -2.44, 0.18, 0.2, 0.01, M(['#cfc8ae', '#b9b096', '#c0a878'][i % 3], 0.95), { cast: false });
-      k.box(2.35, 0, 2.05, 0.95, 0.72, 0.6, 'wood', { tint: '#8a5a3a', solid: true, scale: 1 });
-      k.group(-1.8, 0.76, -2.2, 0.4, (g) => { part(g, C(0.07, 0.02), M('#1c3a2a', 0.4), 0, 0.01, 0); part(g, C(0.01, 0.3), M('#8d7a48', 0.3, 0.8), 0, 0.15, 0); const s = part(g, C(0.12, 0.09, 0.07, 20), M('#2a5a3c', 0.3, 0, '#0d2416'), 0, 0.33, 0); s.castShadow = false; }); k.lamp(-1.75, 1.02, -2.05, '#ffbf74', 5, { dist: 5 });
-      bulbLamp(k, 0.2, 2.15, 0.1, '#ffd9a0', 26, { shadow: true, spot: [0.2, 0, 0], angle: 1.35, dist: 9 }); k.ambient('#8a8f8a', '#4a3524', 1.16);
+      solids(k, [[-1.35, -1.99, 2.0, 0.95, 0.79], [-2.45, -1.32, 0.62, 0.62, 1.0], [0.52, -2.19, 1.37, 0.60, 2.0], [2.05, -2.06, 1.46, 0.62, 0.54], [2.76, -1.25, 0.4, 0.3, 0.6], [-0.18, -2.2, 0.8, 0.3, 0.5],
+        [-2.47, 0.55, 0.88, 2.54, 0.9], [-2.68, 2.18, 0.4, 0.4, 0.8], [-1.42, 0.62, 0.42, 1.12, 0.34], [2.36, 2.02, 1.13, 0.71, 0.8], [1.55, 2.24, 0.4, 0.5, 0.34], [2.72, 1.30, 0.3, 0.3, 0.3]]);
+      k.ambient('#8d8878', '#4a3420', 0.80); k.lamp(0.25, 2.15, 0.25, '#ffc98c', 30, { shadow: true, spot: [0.25, 0, 0.25], angle: 1.35, dist: 9 }); k.lamp(0.25, 2.0, 0.25, '#ffc08a', 5, { dist: 7 }); k.lamp(-2.05, 1.1, -2.0, '#ffb060', 5, { dist: 4 }); k.lamp(-2.6, 1.2, 2.1, '#ff9040', 2, { dist: 3 }); k.lamp(-2.7, 2.0, 0.4, '#7c9cff', 5, { dist: 5 });
     },
     doors: [{ id: 'o1', at: [2.8, 0.6], to: { room: 'hall', pos: [-5, 0.45], yaw: PI } }],
-    items: [{ id: 'o_herb', item: 'herbG', pos: [2.55, 0.72, 2.05], at: [2.2, 1.6] }, { id: 'o_ammo', item: 'ammo9', n: 12, pos: [2.15, 0.72, 2.08], at: [2.0, 1.6] }, { id: 'o_note', file: 'janitor', pos: [-0.75, 0.765, -1.98], ry: 0.3, at: [-0.75, -1.5] }],
+    items: [{ id: 'o_herb', item: 'herbG', pos: [2.52, 0.80, 1.86], at: [2.2, 1.45] }, { id: 'o_ammo', item: 'ammo9', n: 12, pos: [2.24, 0.80, 1.86], at: [2.0, 1.45] }, { id: 'o_note', file: 'janitor', pos: [-0.62, 0.80, -1.70], ry: 0.3, at: [-0.70, -1.25] }],
     spots: [
-      { id: 'type', at: [-1.3, -1.6], r: 0.75, run: (g) => g.typewriter() }, { id: 'box', at: [1.55, -1.6], r: 0.8, run: (g) => g.itemBox() },
-      { id: 'sofa', at: [-2.0, 0.9], r: 0.6, run: say('沙发上搭着一条毯子，还留着一点温度。') }, { id: 'shelf', at: [0.2, -1.8], r: 0.45, run: say('账本、灯泡、捕鼠夹。没什么用得上的。') },
+      { id: 'type', at: [-1.35, -1.5], r: 0.75, run: (g) => g.typewriter() }, { id: 'box', at: [2.0, -1.65], r: 0.8, run: (g) => g.itemBox() },
+      { id: 'sofa', at: [-1.3, 0.6], r: 0.6, run: say('皮沙发上还留着一点温度。', '桌上的报纸是三天前的，头版写着“港口封闭”。') }, { id: 'shelf', at: [0.5, -1.8], r: 0.45, run: say('账本、灯泡、捕鼠夹。没什么用得上的。') }, { id: 'keys', at: [2.9, -0.55], r: 0.5, run: say('钥匙架。标着“仓库”的那个钩子是空的。') },
     ],
   },
   hall: {
     name: '公寓走廊', amb: 'inside', surface: 'wood', map: [3.3, 5, 7, 1.2], bounds: [-7, -7, 7, 1.1],
-    cams: [{ pos: [2.5, 2.5, 0.75], look: [-5, 0.45, -0.1], fov: 42, zone: [-7, -1.2, 0.5, 1.2] }, { pos: [-2.4, 2.5, -0.75], look: [6, 0.55, 0.15], fov: 42, zone: [-0.1, -1.15, 7, 1.2] }, { pos: [6.75, 2.55, 0.85], look: [5.75, 0.3, -4.6], fov: 44, zone: [4.6, -7, 7, -0.8] }],
+    cams: [{ plate: 'hall1', zone: [-7, -1.2, 0.5, 1.2] }, { plate: 'hall2', zone: [-0.1, -1.15, 7, 1.2] }, { plate: 'hall3', zone: [4.6, -7, 7, -0.8] }],
+    catchers: [[-7, -1.1, 7, 1.1, 0.008], [4.8, -7, 7, -1.1, 0.008]],
     build(k) {
-      k.floor(-7, -1.1, 7, 1.1, 'wood', { tint: '#8f7864', scale: 2 }); k.floor(4.8, -7, 7, -1.1, 'wood', { tint: '#8f7864', scale: 2 }); k.box(0, 0, 0, 13.4, 0.012, 1.0, M('#4a1a18', 1), { cast: false }); k.box(5.9, 0, -3.9, 1.0, 0.012, 5.8, M('#4a1a18', 1), { cast: false });
-      k.ceiling(-7, -1.1, 7, 1.1, 2.75, 'plaster', { tint: '#6e685a' }); k.ceiling(4.8, -7, 7, -1.1, 2.75, 'plaster', { tint: '#6e685a' });
-      const w = { dado: 'wood', dadoTint: '#5d4636', tint: '#7f8570' };
-      k.wall(-7, 1.1, 7, 1.1, 2.75, 'plaster', { ...w, out: 1, gaps: [{ at: -5, w: 1.0 }] }); k.wall(-7, -1.1, 4.8, -1.1, 2.75, 'plaster', { ...w, out: -1, gaps: [{ at: 0, w: 1.0, style: 'metal' }] }); k.wall(-7, -1.1, -7, 1.1, 2.75, 'plaster', { ...w, out: -1, gaps: [{ at: 0, w: 1.3, style: 'metal' }] });
-      k.wall(7, -7, 7, 1.1, 2.75, 'plaster', { ...w, out: 1 }); k.wall(4.8, -7, 4.8, -1.1, 2.75, 'plaster', { ...w, out: -1 }); k.wall(4.8, -7, 7, -7, 2.75, 'plaster', { ...w, out: -1, gaps: [{ at: 5.9, w: 1.05, style: 'metal' }] });
-      k.solid(-1.1, -4.2, 11.6, 5.9);
-      k.box(-2.9, 0, 0.87, 0.9, 0.8, 0.36, 'wood', { tint: '#8a5a3a', solid: true, scale: 1 }); k.box(3.1, 0, 0.8, 0.85, 1.85, 0.6, M('#7a1f1b', 0.4, 0.2), { solid: true }); k.box(3.02, 0.9, 0.495, 0.5, 0.75, 0.02, M('#141c20', 0.1, 0.2, '#0c1a20'), { cast: false });
-      for (const [x, z, ry] of [[-3.6, -1.08, 0], [2.4, -1.08, 0], [-1.6, 1.08, PI]]) k.group(x, 1.65, z, ry, (g) => { part(g, B(0.6, 0.45, 0.03), M('#33200f', 0.5), 0, 0, 0); part(g, B(0.5, 0.35, 0.032), M('#3c4a40', 0.9), 0, 0, 0.002); });
-      k.group(6.5, 0, -5.9, 0.4, (g) => { part(g, B(0.5, 0.04, 0.5), M('#5a3a24'), 0, 0.45, 0); part(g, B(0.5, 0.5, 0.04), M('#5a3a24'), 0, 0.75, -0.23); for (const a of [-1, 1]) for (const b of [-1, 1]) part(g, B(0.04, 0.45, 0.04), M('#5a3a24'), a * 0.22, 0.22, b * 0.22); }); k.solid(6.5, -5.9, 0.55, 0.55, 0.9);
-      bulbLamp(k, -4.4, 2.25, 0, '#ffc98a', 16, { shadow: true, spot: [-4.4, 0, 0], angle: 1.25 }); bulbLamp(k, 1.2, 2.25, 0, '#ffc98a', 15, { shadow: true, spot: [1.2, 0, 0], angle: 1.25, flicker: true }); bulbLamp(k, 5.9, 2.25, -4.2, '#bcd6e6', 15, { shadow: true, spot: [5.9, 0, -4.2], angle: 1.25 }); k.lamp(5.9, 2.1, 0, '#ffb070', 3, { dist: 5 }); k.ambient('#6d7a80', '#3a2a1c', 0.88);
+      k.solid(-1.1, -4.2, 11.6, 6.2);
+      solids(k, [[-2.9, 0.82, 1.42, 0.55, 0.87], [3.30, 0.72, 0.9, 0.74, 1.86], [-1.95, -1.0, 1.0, 0.24, 0.66], [1.10, -0.9, 0.35, 0.35, 0.6], [4.38, -0.82, 0.45, 0.5, 0.6], [-6.55, 0.82, 0.4, 0.35, 0.2],
+        [6.45, -6.25, 0.5, 0.5, 0.9], [5.20, -5.35, 0.75, 0.75, 1.0], [6.68, -2.25, 0.5, 0.95, 0.4], [5.08, -1.72, 0.5, 0.45, 0.45]]);
+      k.ambient('#77806c', '#3a2718', 0.72); k.lamp(-4.4, 2.3, 0, '#ffc080', 17, { shadow: true, spot: [-4.4, 0, 0], angle: 1.35 }); k.lamp(1.2, 2.3, 0, '#ffc080', 17, { shadow: true, spot: [1.2, 0, 0], angle: 1.35 }); k.lamp(5.9, 2.3, -4.2, '#ffc890', 11, { shadow: true, spot: [5.9, 0, -4.2], angle: 1.35 });
+      k.lamp(-4.85, 1.9, -0.9, '#ffa860', 3, { dist: 5 }); k.lamp(2.35, 1.9, -0.9, '#ffa860', 3, { dist: 5 }); k.lamp(5.0, 1.9, -1.65, '#ffa860', 3, { dist: 5 }); k.lamp(5.9, 2.2, -6.6, '#3cff8a', 3, { dist: 4 }); k.lamp(6.8, 1.8, -5.1, '#86a4ff', 5, { dist: 5 }); k.lamp(6.8, 1.8, -2.6, '#86a4ff', 5, { dist: 5 });
     },
     doors: [{ id: 'h1', at: [-5, 0.95], to: { room: 'office', pos: [2.35, 0.6], yaw: -H } }, { id: 'h2', at: [0, -0.95], style: 'metal', key: 'storageKey', lockMsg: '仓库的门锁着。门牌下面有一个黄铜锁孔。', to: { room: 'storage', pos: [0, 2.4], yaw: PI } }, { id: 'h3', at: [5.9, -6.8], style: 'metal', to: { room: 'street', pos: [-17.6, -14.3], yaw: H } }],
-    items: [{ id: 'h_ammo', item: 'ammo9', n: 10, pos: [-2.9, 0.8, 0.87], at: [-2.9, 0.4] }, { id: 'h_herb', item: 'herbG', pos: [5.15, 0, -6.55], at: [5.3, -6.2] }],
-    spots: [{ id: 'lift', at: [-6.8, 0], r: 0.7, run: say('电梯停在三楼。按钮没有反应。', '……门缝里有什么东西在滴下来。') }, { id: 'vend', at: [3.1, 0.35], r: 0.5, run: say('自动售货机。玻璃碎了，里面空空如也。') }],
-    enemies: [{ id: 'e1', kind: 'shambler', pos: [2.6, -0.2], yaw: -H }, { id: 'e2', kind: 'worker', pos: [5.8, -3.6], yaw: 0, mode: 'eat' }],
+    items: [{ id: 'h_ammo', item: 'ammo9', n: 10, pos: [-2.75, 0.87, 0.74], at: [-2.9, 0.3] }, { id: 'h_herb', item: 'herbG', pos: [5.15, 0, -6.55], at: [5.3, -6.2] }],
+    spots: [{ id: 'lift', at: [-6.8, 0], r: 0.7, run: say('电梯停在三楼。按钮没有反应。', '……门缝里有什么东西在滴下来。') }, { id: 'vend', at: [3.3, 0.15], r: 0.5, run: say('自动售货机还亮着。投币口被人用口香糖堵死了。') }],
+    enemies: [{ id: 'e1', kind: 'shambler', pos: [2.6, -0.2], yaw: -H }, { id: 'e2', kind: 'worker', pos: [6.3, -3.5], yaw: -H, mode: 'eat' }],
   },
   storage: {
     name: '仓库', amb: 'inside', surface: 'stone', map: [6.6, 1.6, 3.5, 3], bounds: [-3.5, -3, 3.5, 3],
-    cams: [{ pos: [3.2, 2.75, 2.7], look: [-1.0, 0.35, -0.5], fov: 52, zone: [-3.5, -0.9, 3.5, 3] }, { pos: [3.25, 2.6, -0.4], look: [-1.6, 0.55, -2.35], fov: 52, zone: [-3.5, -3, 3.5, -0.5] }],
+    cams: [{ plate: 'storage1', zone: [-3.5, -0.9, 3.5, 3] }, { plate: 'storage2', zone: [-3.5, -3, 3.5, -0.5] }],
+    catchers: [[-3.5, -3, 3.5, 3, 0.006]],
     build(k) {
-      k.floor(-3.5, -3, 3.5, 3, 'concrete', { tint: '#8d8a82', scale: 3 }); k.ceiling(-3.5, -3, 3.5, 3, 3, 'concrete', { tint: '#5a5a55', scale: 3 }); const w = { tint: '#83857c', scale: 3 };
-      k.wall(-3.5, -3, 3.5, -3, 3, 'concrete', { ...w, out: -1 }); k.wall(-3.5, 3, 3.5, 3, 3, 'concrete', { ...w, out: 1, gaps: [{ at: 0, w: 1.0, style: 'metal' }] }); k.wall(-3.5, -3, -3.5, 3, 3, 'concrete', { ...w, out: -1 }); k.wall(3.5, -3, 3.5, 3, 3, 'concrete', { ...w, out: 1 });
-      shelf(k, -1.5, 0.2, H, 2.2); shelf(k, 1.5, 0.6, H, 1.8, 1.25); shelf(k, -3.22, 1.4, H, 1.8);
-      k.box(0.7, 0, -2.62, 1.7, 0.82, 0.65, 'wood', { tint: '#7a6048', solid: true, scale: 1 }); k.box(-2.35, 1.35, -2.95, 1.1, 0.06, 0.12, M('#4a2e1c')); k.box(-2.35, 1.0, -2.97, 1.2, 0.8, 0.04, 'wood', { tint: '#6a4a34', cast: false });
-      k.box(2.9, 0, -1.7, 0.7, 0.7, 0.7, 'wood', { tint: '#9a7a58', solid: true, scale: 0.8 }); k.box(2.92, 0.7, -1.68, 0.5, 0.45, 0.5, 'wood', { tint: '#8a6a4a', ry: 0.4, scale: 0.8 });
-      bulbLamp(k, 0, 2.35, 0.9, '#dfe8d8', 22, { shadow: true, spot: [0, 0, 0.7], angle: 1.3, flicker: true }); bulbLamp(k, -0.6, 2.3, -1.9, '#ffcf96', 15, { shadow: true, spot: [-0.6, 0, -2], angle: 1.3 }); k.ambient('#75827f', '#2f2a22', 0.84);
+      solids(k, [[-1.5, 0.2, 0.70, 2.24, 2.2], [-3.18, 1.30, 0.62, 0.94, 1.9], [-3.18, 2.24, 0.62, 0.94, 1.9], [1.42, 1.02, 1.2, 0.60, 0.8], [1.60, 0.06, 0.52, 1.1, 0.7], [0.7, -2.62, 1.76, 0.68, 0.82], [-0.60, -2.68, 0.6, 0.6, 1.4],
+        [2.86, -2.45, 0.45, 0.72, 0.65], [3.10, -1.45, 0.62, 0.62, 0.9], [2.64, -1.60, 0.5, 0.6, 0.6], [2.17, -2.72, 0.7, 0.3, 0.46], [-3.28, -1.35, 0.35, 0.6, 2], [-2.98, -2.42, 0.62, 0.55, 0.6], [2.95, 1.75, 0.6, 0.72, 0.5], [2.55, 1.25, 0.32, 0.32, 0.3], [3.15, 0.95, 0.36, 0.36, 0.5]]);
+      k.ambient('#7b7f70', '#33281c', 0.72); k.lamp(0, 2.3, 0.7, '#ffcb90', 24, { shadow: true, spot: [0, 0, 0.7], angle: 1.35, flicker: true }); k.lamp(-0.6, 2.25, -1.7, '#ffc488', 19, { shadow: true, spot: [-0.6, 0, -1.8], angle: 1.35 }); k.lamp(0, 2.0, 0.7, '#ffb878', 4, { dist: 7 });
     },
     doors: [{ id: 's1', at: [0, 2.85], style: 'metal', to: { room: 'hall', pos: [0, -0.45], yaw: 0 } }],
-    items: [{ id: 's_shot', item: 'shotgun', n: 6, pos: [-2.62, 1.46, -2.88], ry: H, at: [-2.35, -2.5], scale: 1 }, { id: 's_shell', item: 'shells', n: 8, pos: [1.2, 0.82, -2.6], at: [1.2, -2.1] }, { id: 's_fuse', item: 'fuse', pos: [0.45, 0.82, -2.5], at: [0.4, -2.1], scale: 1.6 }, { id: 's_red', item: 'herbR', pos: [-3.1, 0, 2.65], at: [-2.9, 2.4] }],
-    spots: [{ id: 'crate', at: [2.5, -1.7], r: 0.5, run: say('木箱钉得死死的，侧面印着“绿道制药——易碎”。') }],
+    items: [{ id: 's_shot', item: 'shotgun', n: 6, pos: [-2.62, 1.46, -2.88], ry: H, at: [-2.35, -2.5], scale: 1 }, { id: 's_shell', item: 'shells', n: 8, pos: [1.0, 0.82, -2.55], at: [1.0, -2.1] }, { id: 's_fuse', item: 'fuse', pos: [0.45, 0.82, -2.5], at: [0.4, -2.1], scale: 1.6 }, { id: 's_red', item: 'herbR', pos: [-2.5, 0, 2.55], at: [-2.4, 2.4] }],
+    spots: [{ id: 'crate', at: [2.35, -1.5], r: 0.55, run: say('木箱钉得死死的，侧面印着“绿道制药——易碎”。') }],
     enemies: [{ id: 'e1', kind: 'crawler', pos: [-2.4, 0.4], yaw: 0.4 }, { id: 'e2', kind: 'crawler', pos: [2.6, 0.2], yaw: PI }],
   },
   street: {
-    name: '坎纳里街', amb: 'street', surface: 'wet', map: [11, 1.8, 8, 4.6], bounds: [-19.4, -21, 6.4, -6], plates: true, light: 0.9,
+    name: '坎纳里街', amb: 'street', surface: 'wet', map: [11, 1.8, 8, 4.6], bounds: [-19.4, -21, 6.4, -6],
     cams: [{ plate: 'alley', zone: [-20, -16, -7.3, -11] }, { plate: 'corner', zone: [1.6, -15.2, 7, -5.5] }, { plate: 'street', zone: [-8.2, -22, 7, -5.5] }],
     catchers: [[-4, -24, 4, 0, 0], [-6.6, -24, -4, 0, 0.15], [4, -24, 6.6, 0, 0.15], [-24, -15.6, -6.6, -12, 0.10]],
     floorY: (x) => (x < -6.6 ? 0.10 : Math.abs(x) > 4.05 ? 0.15 : 0),
@@ -107,20 +92,16 @@ export const ROOMS = {
   },
   hotel: {
     name: '奥尔德旅馆 大堂', amb: 'inside', surface: 'wood', map: [19.4, 2.2, 4.4, 3.6], bounds: [-5.5, -4.5, 5.5, 4.5],
-    cams: [{ pos: [5.1, 3.5, 4.0], look: [-1.6, 0.2, -0.1], fov: 50, zone: [-5.5, -1.3, 5.5, 4.5] }, { pos: [-5.1, 3.2, -0.2], look: [1.9, 0.5, -2.9], fov: 48, zone: [-5.5, -4.5, 5.5, -0.8] }],
+    cams: [{ plate: 'hotel1', zone: [-5.5, -1.3, 5.5, 4.5] }, { plate: 'hotel2', zone: [-5.5, -4.5, 5.5, -0.8] }],
+    catchers: [[-5.5, -4.5, 5.5, 4.5, 0.010]],
     build(k) {
-      k.floor(-5.5, -4.5, 5.5, 4.5, 'tile', { tint: '#a8a294', scale: 3 }); k.box(0, 0, 0.9, 3.0, 0.012, 6.8, M('#4c1615', 1), { cast: false }); k.ceiling(-5.5, -4.5, 5.5, 4.5, 4, 'plaster', { tint: '#5d5648' }); const w = { dado: 'wood', dadoTint: '#6a4632', tint: '#8c7458' };
-      k.wall(-5.5, -4.5, 5.5, -4.5, 4, 'plaster', { ...w, out: -1 }); k.wall(-5.5, 4.5, 5.5, 4.5, 4, 'plaster', { ...w, out: 1, gaps: [{ at: -3, w: 1.6, h: 2.3, style: 'glass' }] }); k.wall(-5.5, -4.5, -5.5, 4.5, 4, 'plaster', { ...w, out: -1 }); k.wall(5.5, -4.5, 5.5, 4.5, 4, 'plaster', { ...w, out: 1, gaps: [{ at: -1.2, w: 1.7, h: 2.3 }] });
-      k.box(1.4, 0, -2.5, 4.4, 1.05, 0.65, 'wood', { tint: '#7a4a30', solid: true, scale: 1.2 }); k.box(1.4, 1.05, -2.5, 4.6, 0.05, 0.8, M('#1c1512', 0.25)); k.box(1.4, 1.2, -4.42, 3.4, 1.3, 0.12, 'wood', { tint: '#6a4230', scale: 1 }); for (let i = 0; i < 32; i++) k.box(-0.1 + (i % 8) * 0.42, 1.32 + ((i / 8) | 0) * 0.29, -4.35, 0.32, 0.2, 0.02, M(i % 5 ? '#17100b' : '#9a8a5a', 0.8), { cast: false });
-      for (const x of [-2.4, 2.4]) { k.box(x, 0, 1.0, 0.45, 4, 0.45, 'wood', { tint: '#6a4632', solid: true, scale: 1 }); k.box(x, 0, 1.0, 0.6, 0.3, 0.6, M('#241812', 0.5)); }
-      k.box(-4.6, 0, -2.9, 1.7, 0.5, 2.0, M('#33251c', 0.7), { solid: true }); k.box(-4.6, 0.5, -3.3, 1.7, 0.5, 1.6, M('#33251c', 0.7)); k.box(-4.6, 1.0, -3.7, 1.7, 0.5, 1.2, M('#33251c', 0.7)); k.box(-4.5, 0.7, -2.6, 1.9, 0.9, 0.5, 'wood', { tint: '#7a5a42', ry: 0.5 });
-      k.box(4.4, 0, 2.2, 0.85, 0.42, 2.0, M('#5a2a22', 0.9), { solid: true }); k.box(4.75, 0.3, 2.2, 0.2, 0.55, 2.0, M('#5a2a22', 0.9)); k.box(0.2, 0, 3.6, 1.1, 0.42, 0.6, 'wood', { tint: '#6a4632', solid: true, scale: 1 });
-      k.group(0, 3.0, 0.8, 0, (g) => { part(g, new THREE.TorusGeometry(0.55, 0.025, 8, 28), M('#8d7a48', 0.3, 0.9), 0, 0, 0, H); part(g, C(0.015, 1.0), M('#8d7a48', 0.3, 0.9), 0, 0.5, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; const b = part(g, new THREE.SphereGeometry(0.04, 8, 6), M('#fff', 0.4, 0, i % 3 ? '#ffcf8a' : '#1a1208'), Math.cos(a) * 0.55, 0.06, Math.sin(a) * 0.55); b.castShadow = false; } });
-      k.lamp(0, 2.8, 0.8, '#ffc486', 16, { dist: 12 }); k.lamp(0, 2.85, 0.8, '#ffc486', 42, { shadow: true, spot: [0, 0, 0.6], angle: 1.38, dist: 12 }); k.lamp(2.9, 1.7, -3.6, '#ffb060', 7, { dist: 6 }); k.lamp(-3, 2.0, 4.1, '#ff3a30', 7, { dist: 6 }); k.lamp(-4.4, 2.4, -1.0, '#7fa0c8', 6, { dist: 7 }); k.ambient('#6d6a66', '#33241a', 1.05);
+      solids(k, [[1.4, -2.5, 4.6, 0.74, 1.1], [1.4, -4.32, 3.75, 0.38, 0.96], [-2.4, 1.0, 0.44, 0.44, 4], [2.4, 1.0, 0.44, 0.44, 4], [-4.62, -3.2, 1.9, 2.6, 1.6], [4.52, 2.20, 0.90, 1.94, 0.8], [3.05, 3.55, 0.85, 0.80, 1.0], [0.20, 3.55, 1.16, 1.16, 0.45],
+        [5.16, 0.35, 0.58, 1.48, 0.9], [-1.55, -4.22, 0.70, 0.48, 2.3], [-2.50, -4.18, 1.16, 0.56, 1.2], [-5.05, 3.95, 0.5, 0.5, 1.3], [4.9, -4.0, 0.75, 0.75, 1.0], [2.35, 4.05, 0.5, 0.5, 1.3], [-1.62, 3.95, 0.5, 0.35, 0.5], [-1.05, 3.62, 0.6, 0.45, 0.2], [4.75, -2.95, 0.8, 0.9, 1.0]]);
+      k.ambient('#7d6a58', '#3a2216', 0.80); k.lamp(0, 2.9, 0.8, '#ffb870', 40, { shadow: true, spot: [0, 0, 0.8], angle: 1.4, dist: 13 }); k.lamp(0, 2.5, 0.8, '#ffb870', 11, { dist: 11 }); for (const [x, y, z, c, i] of [[-0.75, 2.1, -4.1, '#ffa050', 4], [3.65, 2.1, -4.1, '#ffa050', 4], [-5.1, 2.1, 0.75, '#ffa050', 4], [5.1, 2.1, -0.1, '#ffa050', 4], [0.15, 1.5, -2.7, '#ffb060', 3], [-3, 2.0, 3.9, '#ff3a30', 6], [-4.6, 2.2, 2.0, '#86a4ff', 5]]) k.lamp(x, y, z, c, i, { dist: 6 });
     },
     doors: [{ id: 'l1', at: [-3, 4.3], style: 'glass', to: { room: 'street', pos: [5.4, -13.9], yaw: -H } }],
-    items: [{ id: 'l_mag', item: 'magnum', n: 6, pos: [2.5, 1.1, -2.6], ry: 1.2, at: [2.5, -3.2] }, { id: 'l_44', item: 'ammo44', n: 6, pos: [3.1, 1.1, -2.6], at: [3.1, -3.2] }, { id: 'l_shell', item: 'shells', n: 10, pos: [0.4, 0.42, 3.6], at: [0.4, 3.0] }, { id: 'l_spray', item: 'spray', pos: [5.0, 0, 4.0], at: [4.6, 3.8] }, { id: 'l_memo', file: 'hotelMemo', pos: [0.6, 1.11, -2.45], at: [0.6, -1.9], ry: 0.4 }],
-    spots: [{ id: 'radio', at: [1.4, -3.2], r: 0.6, run: async (g) => { if (g.flag('radio')) return g.ui.say(['空的充电座。']); await g.ui.say(['一部警用对讲机插在充电座上。']); g.setFlag('radio'); g.audio.play('radio'); await g.ui.say(['“……这里是渡轮北极星号……还有人吗……”', '有什么东西撞在侧门上。', '又撞了一下。']); g.audio.play('slam'); g.shake(0.5); g.spawn('boss'); g.audio.ambience('boss'); } }, { id: 'stairs', at: [-4.2, -1.6], r: 0.7, run: say('楼梯被家具堵死了。看来是从上面堵的。') }, { id: 'side', at: [5.2, -1.2], r: 0.6, run: say('侧门从另一边顶住了，能听见沉重的呼吸声。') }],
+    items: [{ id: 'l_mag', item: 'magnum', n: 6, pos: [2.45, 1.1, -2.5], ry: 1.2, at: [2.5, -3.2] }, { id: 'l_44', item: 'ammo44', n: 6, pos: [3.1, 1.1, -2.6], at: [3.1, -3.2] }, { id: 'l_shell', item: 'shells', n: 10, pos: [0.45, 0.45, 3.25], at: [0.4, 2.8] }, { id: 'l_spray', item: 'spray', pos: [5.10, 0.90, -0.12], at: [4.7, 0.1] }, { id: 'l_memo', file: 'hotelMemo', pos: [0.55, 1.105, -2.35], at: [0.55, -1.9], ry: 0.4 }],
+    spots: [{ id: 'radio', at: [1.4, -3.2], r: 0.6, run: async (g) => { if (g.flag('radio')) return g.ui.say(['空的充电座。']); await g.ui.say(['一部警用对讲机插在充电座上。']); g.setFlag('radio'); g.audio.play('radio'); await g.ui.say(['“……这里是渡轮北极星号……还有人吗……”', '有什么东西撞在侧门上。', '又撞了一下。']); g.audio.play('slam'); g.shake(0.5); g.spawn('boss'); g.audio.ambience('boss'); } }, { id: 'stairs', at: [-4.4, -1.6], r: 0.7, run: say('楼梯被家具堵死了。看来是从上面堵的。') }, { id: 'side', at: [5.2, -1.2], r: 0.6, run: say('侧门从另一边顶住了，能听见沉重的呼吸声。') }],
     enemies: [{ id: 'b1', kind: 'bloater', pos: [2.9, -0.2], yaw: PI }, { id: 'z1', kind: 'shambler', pos: [-1.2, -3.6], yaw: 0.6 }, { id: 'boss', kind: 'brute', pos: [4.7, -1.2], yaw: -H, hidden: true }],
     onKill: async (g, e) => { if (e.id !== 'boss') return; g.audio.ambience('inside'); await g.wait(2.2); g.audio.play('radio'); await g.ui.say(['“……听到了！我们在三号码头，最多等到天亮！”', '（框架试玩关到此结束）']); g.ending(); },
   },

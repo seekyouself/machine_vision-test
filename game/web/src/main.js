@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { World, Post, doorMesh } from './world.js';
+import { World, Post } from './world.js';
 import { ROOMS, START } from './rooms.js';
 import { Player, wrap } from './player.js';
 import { Enemy } from './enemies.js';
@@ -40,7 +40,7 @@ class Game {
     this.s.room = id; if (!title) this.s.visited[id] = 1; const R = (this.s.rooms[id] ??= { taken: {}, en: {} }), def = ROOMS[id]; this.world.scene?.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose?.(); });
     this.world.load(id, this.s); const sc = this.world.scene; this.fx.reset(sc); this.hazards = []; this.shots = []; sc.add(this.player.rig.root); this.enemies = [];
     if (!title) { for (const e of def.enemies ?? []) if (!e.hidden || R.en[e.id]) this.enemies.push(new Enemy(this, e, R.en[e.id])); for (const it of def.items ?? []) if (!R.taken[it.id]) this.world.addItem(it); }
-    this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); this.post.mat.uniforms.film.value = def.plates ? 0 : 1; if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
+    this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
   }
   leave() { const R = this.s.rooms[this.s.room]; for (const e of this.enemies) R.en[e.id] = e.save(); }
   spawn(id) { const sp = this.world.def.enemies.find((e) => e.id === id); if (this.enemies.some((e) => e.id === id)) return; const e = new Enemy(this, sp); e.awake = true; e.set('chase'); this.enemies.push(e); }
@@ -52,10 +52,9 @@ class Game {
     if (d.flag && !this.flag(d.flag)) { this.audio.play('locked'); return this.ui.say([d.lockMsg]); }
     this.lock++; this.leave(); await this.ui.fadeTo(1, 220); await this.doorCut(d.style ?? 'wood'); this.enter(d.to.room, d.to.pos, d.to.yaw); this.player.inv = 1; await this.ui.fadeTo(0, 350); this.lock--;
   }
-  /** The classic loading door: a real door swinging open in the dark. */
+  /** The classic loading door: a pre-rendered door swinging open in the dark. */
   async doorCut(style) {
-    if (this.fast) return; const sc = new THREE.Scene(); sc.background = new THREE.Color('#000'); const g = new THREE.Group(), piv = new THREE.Group(), w = 1; piv.position.x = -w / 2; g.position.x = w / 2; doorMesh(g, w, 2.1, style); const frame = new THREE.Group(); [...g.children].filter((m) => m.position.y > 1.9 || Math.abs(Math.abs(m.position.x) - (w / 2 + 0.005)) < 0.01).forEach((m) => { frame.add(m); }); piv.add(g); sc.add(piv, frame);
-    const l = new THREE.PointLight('#ffd2a0', 9, 8); l.position.set(0.6, 1.9, 1.6); sc.add(l, new THREE.HemisphereLight('#667', '#221', 0.5)); const cam = new THREE.PerspectiveCamera(42, 16 / 9, 0.05, 20); this.cut = { sc, cam, t: 0, piv }; this.audio.play('door'); this.post.mat.uniforms.film.value = 1; await this.ui.fadeTo(0, 180); await this.wait(1.55); await this.ui.fadeTo(1, 200); this.cut = null; this.audio.play('slam');
+    if (this.fast) return; this.cut = { t: 0, style }; this.ui.doorFrame(style, 0); this.audio.play('door'); await this.ui.fadeTo(0, 180); await this.wait(1.75); await this.ui.fadeTo(1, 220); this.cut = null; this.ui.doorOff(); this.audio.play('slam');
   }
   wait(s) { return this.fast ? Promise.resolve() : new Promise((r) => this.waits.push([this.t + s, r])); }
 
@@ -68,7 +67,7 @@ class Game {
   }
   async pickup(o, R) {
     this.player.pick = 0.01; await this.wait(0.35); if (o.file) { this.audio.play('slot'); await this.readFile(o.file); this.addFile(o.file); R.taken[o.id] = 1; this.world.removeItem(o.id); return; }
-    const I = ITEMS[o.item], n = (o.n ?? 1) > 1 && I.type !== 'weapon' ? ` × ${o.n}` : ''; if ((await this.ui.choice(`要拿走 <b>${I.name}${n}</b> 吗？`, ['拿走', '不拿'], this.ui.icon(o.item))) !== 0) return; if (await this.give(o.item, o.n ?? 1)) { R.taken[o.id] = 1; this.world.removeItem(o.id); this.audio.play('pick'); }
+    if (!(await this.ui.pickup(o.item, o.n ?? 1))) return; if (await this.give(o.item, o.n ?? 1)) { R.taken[o.id] = 1; this.world.removeItem(o.id); this.audio.play('pick'); }
   }
   readFile(id) { return this.ui.read(id); }
   addFile(id) { if (!this.s.files.includes(id)) this.s.files.push(id); }
@@ -106,7 +105,7 @@ class Game {
   // ---- frame
   update(dt) {
     this.input.poll(); this.t += dt; const run = this.state === 'play' && !this.ui.busy; this.waits = this.waits.filter(([t, r]) => (this.t >= t ? (r(), false) : true));
-    if (this.cut) { const c = this.cut; c.t += dt; const k = Math.min(1, Math.max(0, c.t - 0.35) / 1.1), e = k * k * (3 - 2 * k); c.piv.rotation.y = e * 1.5; c.cam.position.set(0.08 - e * 0.05, 1.42, 2.7 - e * 2.0 - c.t * 0.1); c.cam.lookAt(0.02, 1.2, -1); }
+    if (this.cut) { this.cut.t += dt; this.ui.doorFrame(this.cut.style, (this.cut.t - 0.25) / 1.7); }
     if (run) {
       const P = this.player, idle = this.lock > 0;
       if (!idle) { this.s.time += dt; if (!P.deadT && !P.grab) { if (this.input.pressed('inv')) this.ui.inventory(0); else if (this.input.pressed('map')) this.ui.inventory(2); else if (this.input.pressed('pause')) this.pauseMenu(); } if (this.input.pressed('debug')) this.debug(); }
@@ -123,7 +122,7 @@ class Game {
   frame(dt) { this.update(dt); this.draw(); }
   draw() {
     const u = this.post.mat.uniforms; u.t.value = (this.t * 60 % 97) | 0; u.hurt.value = Math.min(1, this.hurtFx + (this.state === 'play' && condition(this.s.hp).k === 1 ? 0.22 + Math.sin(this.t * 6) * 0.08 : 0));
-    if (this.cut) return this.post.render(this.cut.sc, this.cut.cam); const c = this.world.camera, plate = !!this.world.plate, q = c.quaternion.clone();
+    if (this.cut) return; const c = this.world.camera, plate = !!this.world.plate, q = c.quaternion.clone();
     if (this.shakeV > 0.01 && !plate) { c.rotateX((Math.random() - 0.5) * this.shakeV * 0.05); c.rotateZ((Math.random() - 0.5) * this.shakeV * 0.05); } this.r.domElement.style.transform = plate && this.shakeV > 0.01 ? `translate(${(Math.random() - 0.5) * this.shakeV * 14}px,${(Math.random() - 0.5) * this.shakeV * 14}px) scale(1.01)` : ''; this.post.render(this.world.scene, c); c.quaternion.copy(q);
   }
   debug() { const W = this.world; if (this.dbg) { this.dbg.removeFromParent(); this.dbg = null; return; } const g = (this.dbg = new THREE.Group()), L = new THREE.LineBasicMaterial({ color: '#0f0', depthTest: false }), Y = new THREE.LineBasicMaterial({ color: '#ff0', depthTest: false }); for (const c of W.cols) { const m = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(c.hw * 2, Math.min(c.h, 2), c.hd * 2)), L); m.position.set(c.x, Math.min(c.h, 2) / 2, c.z); m.rotation.y = Math.atan2(c.s, c.c); g.add(m); } const ring = (a, r) => { const m = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 24 }, (_, i) => new THREE.Vector3(Math.cos(i / 3.82) * r, 0.05, Math.sin(i / 3.82) * r))), Y); m.position.set(a[0], W.floorY(...a), a[1]); g.add(m); }; for (const d of W.def.doors) ring(d.at, d.r ?? 0.75); for (const s of W.def.spots ?? []) ring(s.at, s.r); for (const i of W.def.items ?? []) ring(i.at ?? [i.pos[0], i.pos[2]], 0.62); W.scene.add(g); }

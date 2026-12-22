@@ -3,6 +3,7 @@
     python grade.py <render.exr> <out.png>
 """
 import sys
+from pathlib import Path
 
 import numpy as np
 import OpenEXR
@@ -46,5 +47,13 @@ def grade(rgb, depth, exposure=1.5, fog=0.011):
     return (np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
+INDOOR = dict(exposure=2.1, fog=0.022)
+
+
+def look(cam):
+    """Grade settings for a camera name: interiors sit under a heavier haze and a longer exposure."""
+    return INDOOR if cam.startswith(("office", "hall", "storage", "hotel")) else {}
+
+
 if __name__ == "__main__":
-    Image.fromarray(grade(*load(sys.argv[1]))).save(sys.argv[2])
+    Image.fromarray(grade(*load(sys.argv[1]), **look(Path(sys.argv[1]).stem))).save(sys.argv[2])
