@@ -9,4 +9,4 @@
 - `src/ui.js` 全部界面；`src/main.js` 主循环、存档、背包
 - `assets/` 的背景由 `../tools/build_street.py` 渲染，再用 `../tools/make_plates.py` 转换
 
-测试：`npm test`（各系统）、`node test/bot.mjs`（机器人用按键通关）、`node test/real.mjs <目录>`（真实键盘）。游戏里按 F2 显示碰撞和调查范围。
+测试：`npm test`（各系统）、`node test/bot.mjs`（机器人用按键通关）、`node test/real.mjs <目录>`（真实键盘）。游戏里按 F1 显示碰撞和调查范围。
