@@ -1,3 +1,6 @@
 assets/
 render/
 __pycache__/
+node_modules/
+dist/
+!web/assets/

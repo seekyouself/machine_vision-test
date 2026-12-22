@@ -712,7 +712,7 @@ def set_street():
     traffic_light(-4.45, 10.4)
     place("fire_hydrant", T((4.75, 7.6, 0.15)) @ RZ(-90), ["fire_hydrant_aged"])
     place("utility_box_02", T((-6.05, 0.8, 0.15)) @ RZ(90))
-    place("utility_box_01", T((5.9, 13.6, 0.15)) @ RZ(-90))
+    place("utility_box_01", T((6.2, 12.4, 0.15)) @ RZ(-90))
     trash_pile(T((5.5, 4.6, 0.15)) @ RZ(90), 6, 0.55)
     trash_pile(T((-5.6, 9.9, 0.15)) @ RZ(90), 5, 0.45)
     can(T((5.8, 5.9, 0.15)), rust=True)
