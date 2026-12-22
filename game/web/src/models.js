@@ -5,7 +5,7 @@ import { buildBody, instantiate } from './body.js';
 const mirror = (p) => [-p[0], p[1], p[2]];
 
 /** Human skeleton; h scales height, w widens shoulders and hips. */
-function humanBones(h = 1, w = 1) {
+export function humanBones(h = 1, w = 1) {
   const p = (x, y, z) => [x * w, y * h, z];
   const b = {
     hips: { pos: p(0, 0.95, 0) }, spine: { parent: 'hips', pos: p(0, 1.08, 0) }, chest: { parent: 'spine', pos: p(0, 1.26, -0.01) },
@@ -22,7 +22,7 @@ function humanBones(h = 1, w = 1) {
   return b;
 }
 
-function humanParts(B, o) {
+export function humanParts(B, o) {
   const P = [], J = (n) => B[n].pos, add = (bone, a, b, ra, rb, c, x = {}) => P.push({ bone, a, b, ra, rb, c, ...x });
   const off = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z];
   const f = o.fat ?? 0, g = o.girth ?? 1, hd = J('head');
@@ -220,6 +220,8 @@ export const ITEM_MODELS = {
   ribbon(g) { for (const x of [-0.035, 0.035]) { part(g, C(0.03, 0.014), M('#222', 0.4, 0.6), x, 0.012, 0); part(g, C(0.022, 0.017), M('#090909'), x, 0.012, 0); } part(g, B(0.07, 0.012, 0.004), M('#0b0b0b'), 0, 0.012, 0.027); },
   storageKey: key('#b08d3c', '仓库'), dinerKey: key('#9a9a9a', '餐馆'),
   fuse(g) { part(g, C(0.018, 0.09), M('#cfc6a0', 0.3), 0, 0.02, 0, 0, 0, H90); for (const x of [-0.045, 0.045]) part(g, C(0.02, 0.022), M('#b5762c', 0.3, 0.9), x, 0.02, 0, 0, 0, H90); },
+  boltCutter(g) { for (const s of [-1, 1]) { part(g, C(0.009, 0.36), M('#7a1c14', 0.4, 0.3), -0.08, 0.02, s * 0.03, H90, 0, H90 + s * 0.08); part(g, C(0.014, 0.12), M('#111'), -0.22, 0.02, s * 0.045, H90, 0, H90 + s * 0.08); part(g, B(0.10, 0.018, 0.022), M('#8a8a88', 0.3, 0.9), 0.14, 0.02, s * 0.013, 0, s * 0.15, 0); } },
+  staffCard(g) { part(g, B(0.086, 0.003, 0.054), M('#ced0c6', 0.4), 0, 0.004, 0); part(g, B(0.086, 0.001, 0.012), M('#1c4a34', 0.4), 0, 0.006, -0.021); part(g, B(0.022, 0.001, 0.028), M('#5a5e5a', 0.4), -0.026, 0.006, 0.006); },
   radio(g) { part(g, B(0.065, 0.15, 0.035), M('#1d2320', 0.6), 0, 0.075, 0); part(g, C(0.006, 0.12), M('#111'), 0.022, 0.21, 0); part(g, B(0.045, 0.03, 0.004), M('#335', 0.2, 0, '#2a6b45'), 0, 0.115, 0.018); for (let i = 0; i < 5; i++) part(g, B(0.042, 0.004, 0.003), M('#000'), 0, 0.04 + i * 0.01, 0.018); },
   file(g) { part(g, B(0.15, 0.004, 0.21), M('#cdbf98', 0.9), 0, 0.004, 0); for (let i = 0; i < 9; i++) part(g, B(0.10 - (i % 3) * 0.02, 0.001, 0.004), M('#3a342a'), -(i % 3) * 0.01, 0.0068, -0.075 + i * 0.018); },
 };

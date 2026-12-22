@@ -278,11 +278,34 @@ def radio():
     text(T((0, -1.93, 14.45)), "HARBOR POLICE", 0.85, MATS["brass"], depth=0.03)
 
 
+def boltCutter():
+    """Long-handled cutters lying in the picture plane, jaws to the right."""
+    for s in (-1, 1):
+        tube([Vector((2.2, 0, s * .55)), Vector((-1.5, 0, s * 1.5)), Vector((-9.6, 0, s * 2.3))], .36, MATS["tin"]), tube([Vector((-7.0, 0, s * 2.04)), Vector((-12.6, 0, s * 2.62))], .56, MATS["rubber"])
+        extrude([(1.6, s * .15), (2.4, s * 1.25), (5.0, s * 1.05), (5.6, s * .55), (4.4, s * .12)], .55, "gun", bevel=.06), extrude([(5.0, s * .10), (5.2, s * 1.15), (7.0, s * 1.35), (9.0, s * .85), (9.9, s * .06)], .50, "steelw", bevel=.10), extrude([(6.0, s * .02), (6.2, s * .5), (8.8, s * .4), (9.9, s * .02)], .30, "edge", bevel=.04)
+        for x, z, r in ((2.3, s * .72, .34), (5.3, s * .62, .34)):
+            cylinder(T((x, .45, z)) @ RX(90), r, .9, MATS["nickel"], n=6)
+    box(T((4.0, 0, 0)), (-1.9, -.36, -.42), (1.7, -.28, .42), MATS["gun"], .03), box(T((4.0, 0, 0)), (-1.9, .28, -.42), (1.7, .36, .42), MATS["gun"], .03)
+
+
+def staffCard():
+    def art(d):
+        d.rectangle([0, 0, 640, 400], fill=(206, 208, 198)), d.rectangle([0, 0, 640, 84], fill=(28, 74, 52)), d.text((28, 42), "GREENWAY", font=F("type", 50), fill=(226, 230, 214), anchor="lm")
+        d.rectangle([34, 116, 206, 336], fill=(118, 124, 120)), d.ellipse([84, 150, 156, 232], fill=(62, 58, 54)), d.pieslice([54, 236, 186, 420], 180, 360, fill=(42, 46, 50)), d.rectangle([34, 337, 206, 400], fill=(206, 208, 198))
+        d.text((240, 150), "艾琳·沃斯", font=F("serif_sc", 50), fill=(30, 34, 32), anchor="lm"), d.text((240, 212), "医学联络员", font=F("serif_sc", 36), fill=(60, 66, 62), anchor="lm"), d.text((240, 286), "SUBLEVEL B4", font=F("type", 44), fill=(142, 30, 20), anchor="lm"), d.text((240, 344), "NO. 0417-C", font=F("type", 34), fill=(60, 66, 62), anchor="lm")
+    def back(d):
+        d.rectangle([0, 0, 640, 400], fill=(188, 190, 180)), d.rectangle([0, 46, 640, 136], fill=(20, 18, 18)), d.text((320, 250), "PROPERTY OF GREENWAY", font=F("type", 36), fill=(60, 66, 62), anchor="mm")
+    front, rear = label("card", 640, 400, art, .3), label("cardback", 640, 400, back, .3)
+    box(I4, (-8.1, -.12, -5.1), (8.1, .12, 5.1), MATS["wax"], .10), quad(T((0, -.13, 0)), 16.0, 10.0, front), quad(RZ(180) @ T((0, -.13, 0)), 16.0, 10.0, rear)
+    box(T((0, 0, 5.6)), (-1.1, -.2, -.7), (1.1, .2, .7), MATS["nickel"], .08)
+    tube([Vector((-.6, 0, 6.2)), Vector((-2.4, .2, 7.6)), Vector((-1.0, .3, 8.8)), Vector((1.4, .2, 8.4)), Vector((.6, 0, 6.2))], .20, MATS["clothC" if "clothC" in MATS else "rubber"])
+
+
 # azimuth of cell 0, camera pitch, builder
 ITEMS = {"knife": (18, 16, knife), "handgun": (0, 8, handgun), "shotgun": (14, 10, shotgun), "magnum": (12, 8, magnum), "ammo9": (28, 28, ammo9), "shells": (28, 28, shells), "ammo44": (28, 28, ammo44),
          "herbG": (10, 24, lambda: plant(0, 0, "leafG")), "herbR": (10, 24, lambda: plant(0, 0, "leafR", 1, 2)), "herbB": (10, 24, lambda: plant(0, 0, "leafB", 1, 3)),
          "herbGG": (20, 34, lambda: powder(I4, ("leafG", "leafG2"))), "herbGR": (20, 34, lambda: powder(I4, ("leafG", "leafR"))), "herbGB": (20, 34, lambda: powder(I4, ("leafG", "leafB"))), "herbGRB": (20, 34, lambda: powder(I4, ("leafG", "leafR", "leafB"))),
-         "spray": (12, 12, spray), "ribbon": (16, 42, ribbon), "storageKey": (14, 12, storageKey), "fuse": (24, 22, fuse), "radio": (24, 14, radio)}
+         "spray": (12, 12, spray), "ribbon": (16, 42, ribbon), "storageKey": (14, 12, storageKey), "fuse": (24, 22, fuse), "radio": (24, 14, radio), "boltCutter": (12, 10, boltCutter), "staffCard": (14, 8, staffCard)}
 
 
 def materials():

@@ -1,7 +1,7 @@
 """Interior sets for the fixed cameras: caretaker's office, apartment hall, storage, hotel lobby.
 
-    python interiors.py <asset_dir> <out_dir> --cam office1 hall2 ... --size 1280x720 --samples 64
-    python interiors.py <asset_dir> <out_dir> --room office --save-blend
+    python render_rooms.py <asset_dir> <out_dir> --cam office1 hall2 ... --size 1280x720 --samples 64
+    python render_rooms.py <asset_dir> <out_dir> --room office --save-blend
 
 Rooms use the game's floor coordinates: at(x, z) maps to Blender (x, -z). Furniture faces +z at rot 0.
 """
@@ -103,8 +103,6 @@ def polished(name, tex, size, tint, rough=(0.22, 0.55), coat=0.3, axis=None):
     pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
     dirt = n.ramp(n.noise(pos, 1.7, 7), 0.40, 0.72)
     col = n.mix(1.0, boxed(im("Diffuse")), (*tint, 1), "MULTIPLY")
-    ao = n.new("ShaderNodeAmbientOcclusion", {"Distance": 0.10}, samples=4).outputs["AO"]
-    col = n.mix(n.math("MULTIPLY", n.ramp(ao, 0.85, 0.35), 0.75), col, (0.010, 0.007, 0.004, 1))
     col = n.mix(n.math("MULTIPLY", dirt, 0.40), col, (0.018, 0.013, 0.008, 1))
     r = n.new("ShaderNodeMix", {0: n.math("ADD", n.math("MULTIPLY", dirt, 0.8), n.math("MULTIPLY", n.noise(pos, 24, 6), 0.2)), 2: rough[0], 3: rough[1]}).outputs[0]
     nor = n.new("ShaderNodeNormalMap", {"Color": boxed(nrm), "Strength": 0.7}).outputs[0]
@@ -348,8 +346,13 @@ def panel_leaf(F, w, h, mat="doorwood", layout=((0.24, 0.62), (0.92, 1.05), (1.1
                 box(F, (cx - hw + 0.055, 0.008, z0 + 0.055), (cx + hw - 0.055, 0.022, z1 - 0.055), MATS[mat], 0.012)
 
 
-def door_wood(F, w, h, number=None, side=1, boarded=False):
+def door_wood(F, w, h, number=None, side=1, boarded=False, ajar=0):
     casing(F, w, h)
+    if ajar:                                                               # forced: dark room behind, leaf hanging inwards
+        box(F, (-w / 2, 0.85, 0), (w / 2, 0.9, h), MATS["black"])
+        for x in (-w / 2 - 0.05, w / 2):
+            box(F, (x, 0.1, 0), (x + 0.05, 0.9, h), MATS["black"])
+        F = F @ T((-side * w / 2, 0.06, 0)) @ RZ(side * ajar) @ RY(side * 1.5) @ T((side * w / 2, 0, 0))
     panel_leaf(F, w, h)
     knob(F @ T((0, 0.02, 0)), side * w * 0.41, 1.02)
     box(F, (-w / 2, -0.01, 0), (w / 2, 0.08, 0.018), MATS["oldbrass"])
@@ -663,9 +666,9 @@ def room_office():
     N, SO, W, E = (wall_frame(s, -3, -2.5, 3, 2.5) for s in "NSWE")
     wall(N, 6, 2.7, "paperolive")
     wall(SO, 6, 2.7, "paperolive")
-    wall(W, 5, 2.7, "paperolive", [(2.0, 1.35, 1.15, "window", 1.22, 0.78, "curtain")])
+    wall(W, 5, 2.7, "paperolive", [(2.0, 1.35, 1.15, "window", 1.22, 0.35, "curtain", 5)])
     wall(E, 5, 2.7, "paperolive", [(3.1, 1.0, 2.1, "wood", None, 1)])
-    flat(0.25, 0.45, 0.004, 1.9, 2.75, "rug_red", 90)
+    flat(0.35, 0.55, 0.004, 1.9, 2.75, "rug_red", 83)
     # desk
     h = put("metal_office_desk", (-1.35, -1.99))
     typewriter(at(-1.35, -1.90, h, 3))
@@ -674,7 +677,7 @@ def room_office():
     put("clipboard", (-0.82, -2.18, h, -18)), put("stationery_supplies", (-1.02, -2.32, h, 8), only=["cup", "eraser"])
     put("vintage_stapler", (-0.60, -2.24, h, 40)), ashtray(at(-1.68, -2.28, h)), put("cigarette_pack", at(-1.82, -2.34, h, 30) @ RX(90) @ T((0, 0, 0)))
     papers(-1.02, -1.80, h, 5, 0.10), papers(-1.75, -1.92, h, 2, 0.05)
-    put("GreenChair_01", (-2.45, -1.32, 0, 62))
+    A.drop("GreenChair_01", -2.38, -1.30, 62, (-88, 0))
     # over the desk
     corkboard(N @ T((1.50, -0.002, 1.78)))
     put("wall_clock", N @ T((2.48, 0, 2.08)), wall=True)
@@ -683,11 +686,11 @@ def room_office():
     # shelves
     put("wooden_bookshelf_worn", (0.52, -2.19))
     B = at(0.52, -2.19)
-    for z, k in ((0.115, 0), (0.395, 1), (0.675, 0), (0.965, 1), (1.285, 1), (1.665, 0)):
-        if k:
-            book_row(B @ T((0, -0.10, z)), -0.60, 0.56)
-        else:
-            put("cardboard_box_01", B @ T((-0.34, -0.03, z)) @ RZ(90 + rnd.uniform(-5, 5)), s=0.74), put("cardboard_box_01", B @ T((0.20, -0.02, z)) @ RZ(87), s=0.68)
+    for z, a, b in ((0.395, -0.60, -0.15), (0.965, 0.10, 0.56), (1.285, -0.60, 0.20)):   # half the books went into the stove
+        book_row(B @ T((0, -0.10, z)), a, b)
+    put("cardboard_box_01", B @ T((-0.34, -0.03, 0.115)) @ RZ(84), s=0.74), put("cardboard_box_01", B @ T((0.22, -0.05, 0.675)) @ RZ(66), s=0.68)
+    for z, x in ((0.675, -0.42), (0.675, -0.30), (0.965, -0.35), (1.665, 0.1), (1.665, 0.22), (1.665, 0.30)):
+        put("russian_food_cans_01", B @ T((x, -0.08, z)) @ RZ(rnd.uniform(0, 90)), only=[library("russian_food_cans_01")[0][0].name])
     put("vintage_suitcase", B @ T((0.05, 0, 2.06)) @ RX(90) @ T((0, 0, -0.07)), only="suitcase_01", s=0.9), put("cardboard_box_01", B @ T((-0.38, 0.0, 2.06)) @ RZ(80), s=0.75)
     # item box: heavy military chest
     put("wooden_military_crate", (2.05, -2.06), s=1.18)
@@ -714,10 +717,25 @@ def room_office():
     put("metal_trash_can", (-0.18, -2.18), s=0.48), papers(0.05, -1.75, 0, 5, 0.22), papers(1.3, 1.4, 0, 3, 0.35, ("newspaper", "doc0", "doc3"))
     put("wooden_broom", at(-2.93, -0.98, 0, 90) @ RX(-7)), debris(-0.2, 0.6, 0, 60, 1.5, size=0.012)
     flat(-0.9, 1.9, 0.003, 1.1, 0.9, "damp"), quad(N @ T((5.2, -0.003, 2.2)), 1.2, 1.2, "damp")
-    ceiling_lamp(at(0.25, 0.25, 2.7), 0.30, True, 78)
+    # what three nights did to the room
+    A.mark(N @ T((5.25, 0, 1.75)), "tally", 0.75, -2), A.mark(W @ T((3.98, 0, 1.75)), "w_notsleep", 1.25, 3)
+    A.mark(E @ T((3.75, 0, 1.35)), "hand", 0.17, 12), A.mark(E @ T((3.1, -0.01, 1.35)), "claws", 0.5, 8), A.bullets(E, 2.55, 1.5, 4, 0.12, 0.2)
+    A.picture(W @ T((0.9, 0, 1.72)), "photo2", 0.13, 5), A.picture(N @ T((0.86, 0, 1.35)), "photo0", 0.11, -8)
+    A.garment(-0.55, 1.55, "linen", 12, s=2.0), A.garment(-0.25, 1.75, "clothD", 40, s=1.8), box(at(-1.12, 1.72, 0, 20), (-0.24, -0.15, 0), (0.24, 0.15, 0.10), MATS["linen"], 0.045)
+    A.garment(-2.45, 0.05, "clothB", 80, 0.50, 1.5), flat(-0.62, 1.60, 0.075, 0.55, 0.45, "blooddry", 30)
+    for i in range(9):
+        k = library("russian_food_cans_01")[i % 3][0].name
+        A.drop("russian_food_cans_01", rnd.gauss(-1.25, 0.28), rnd.gauss(2.15, 0.14), rnd.uniform(0, 360), (90 if i % 3 == 0 else 0, 0), only=[k])
+    A.drop("wine_bottles_01", -1.75, 1.92, 30, (90, 0), only=[library("wine_bottles_01")[0][0].name]), put("medical_box", (0.02, 1.62, 0, 30), s=0.8)
+    for i in range(12):
+        A.drop("book_encyclopedia_set_01", rnd.gauss(0.55, 0.42), rnd.gauss(-1.45, 0.2), rnd.uniform(0, 360), (0, rnd.choice((90, 90, 78))), only=[library("book_encyclopedia_set_01")[i % len(library("book_encyclopedia_set_01"))][0].name])
+    papers(0.4, -1.0, 0, 9, 0.5, ("doc0", "doc1", "newspaper", "doc3")), A.casings(1.8, 0.7, 14, 0.28), A.trace(1.35, 0.95, "drag0", 0.42, 78, length=1.9), A.candles(-0.05, 2.12, 6, 0.10, energy=7), A.candles(-1.62, -2.30, 3, 0.05, h, 0.4, 0)
+    A.torn_ceiling(-3, -2.5, 3, 2.5, 2.699, "ceilwet", [(-0.75, -1.05, 0.50, 0.36)]), A.rubble(-0.55, -0.95, 0.30, 0.5), flat(0.3, -0.2, 0.0055, 1.3, 1.0, "damp", 20)
+    ceiling_lamp(at(0.25, 0.25, 2.7), 0.30, True, 46)
     lamp("POINT", at(-2.05, -2.14, h + 0.23).translation, 26, (1, 0.62, 0.30), 0.04)
     lamp("POINT", at(-2.68, 2.18, 1.1).translation, 14, (1, 0.45, 0.14), 0.03)
-    lamp("SPOT", (-6.6, 0.55, 4.3), 1500, (0.42, 0.60, 1.0), 0.12, aim=(-0.6, -0.55, 0.2), angle=34, blend=0.3)
+    lamp("SPOT", (-6.6, 0.55, 4.3), 5200, (0.42, 0.60, 1.0), 0.06, aim=(-0.6, -0.55, 0.2), angle=34, blend=0.3)
+    A.shaft((-3.1, 2.15, -0.45), (-0.2, 0.1, 0.1), 0.42, 0.75, strength=0.04)
     sky((-3.9, -2.5, 0.4), (-3.85, 1.6, 3.4))
 
 
@@ -751,14 +769,14 @@ def vending_machine(M):
 def room_hall():
     H = 2.75
     floor(-7, -1.1, 7, 1.1, "hallfloor"), floor(4.8, -7, 7, -1.1, "hallfloor")
-    ceiling(-7, -1.1, 7, 1.1, H, "ceilwet"), ceiling(4.8, -7, 7, -1.1, H, "ceilwet")
+    A.torn_ceiling(-7, -1.1, 7, 1.1, H, "ceilwet", [(-1.15, -0.35, 0.95, 0.60), (3.55, 0.3, 0.6, 0.45)]), A.torn_ceiling(4.8, -7, 7, -1.1, H, "ceilwet", [(6.35, -4.9, 0.5, 0.9)])
     SO = at(7, 1.1, 0, 180)                                                 # x here runs from 7 down to -7
     wall(SO, 14, H, "papergreen", [(12.0, 1.0, 2.1, "wood", "101", 1), (8.15, 0.95, 2.1, "wood", "102", -1, True), (1.7, 0.95, 2.1, "wood", "104", 1)], rail=True)
     NO = at(-7, -1.1)
-    wall(NO, 11.8, H, "papergreen", [(3.0, 0.95, 2.1, "wood", "103", 1), (7.0, 1.0, 2.1, "metal", "STORAGE"), (10.5, 0.95, 2.1, "wood", "105", -1)], rail=True)
+    wall(NO, 11.8, H, "papergreen", [(3.0, 0.95, 2.1, "wood", "103", 1, False, 52), (7.0, 1.0, 2.1, "metal", "STORAGE"), (10.5, 0.95, 2.1, "wood", "105", -1)], rail=True)
     wall(at(-7, 1.1, 0, 90), 2.2, H, "papergreen", [(1.1, 1.3, 2.1, "lift")])
     WW = at(4.8, -1.1, 0, 90)
-    wall(WW, 5.9, H, "papergreen", [(3.4, 0.95, 2.1, "wood", "106", 1)], rail=True)
+    wall(WW, 5.9, H, "papergreen", [(3.4, 0.95, 2.1, "wood", "106", -1, False, 38)], rail=True)
     EE = at(7, -7, 0, -90)
     wall(EE, 8.1, H, "papergreen", [(1.9, 1.15, 1.35, "window", 1.10, 0.55, "lace"), (4.4, 1.15, 1.35, "window", 1.10, 0.85, "lace")], rail=True)
     NN = at(4.8, -7)
@@ -778,13 +796,13 @@ def room_hall():
         tube([at(-3.38, 0.86, h + 0.30).translation, at(-3.38 + 0.09 * math.cos(a), 0.86 + 0.09 * math.sin(a), h + 0.52).translation, at(-3.38 + 0.2 * math.cos(a), 0.86 + 0.16 * math.sin(a), h + rnd.uniform(0.44, 0.62)).translation], 0.0025, MATS["twig"])
     vending_machine(at(3.30, 0.72, 0, 180))
     radiator(NO @ T((5.05, 0, 0)), 0.95)
-    painting(NO @ T((3.95, 0, 1.74)), 0.70, 0.8, "fancy_picture_frame_02", -5), painting(NO @ T((8.55, 0, 1.72)), 0.66, 0.6, "fancy_picture_frame_01", 7), painting(SO @ T((2.75, 0, 1.75)), 0.62, 0.6, "fancy_picture_frame_02", 3)
+    painting(NO @ T((3.95, 0, 1.74)), 0.70, 0.8, "fancy_picture_frame_02", -5), painting(NO @ T((8.45, 0, 1.70)), 0.66, 0.6, "fancy_picture_frame_01", 24), painting(SO @ T((2.75, 0, 1.75)), 0.62, 0.6, "fancy_picture_frame_02", 3)
     painting(NO @ T((1.15, 0, 1.72)), 0.50, 0.6, "hanging_picture_frame_03", -4), painting(WW @ T((1.6, 0, 1.70)), 0.70, 0.6, "fancy_picture_frame_01", -6), painting(WW @ T((5.0, 0, 1.72)), 0.56, 0.7, "fancy_picture_frame_02", 4)
     put("korean_fire_extinguisher_01", (1.10, -0.88, 0, 0)), put("fire_alarm", NO @ T((8.02, 0, 1.45)), wall=True)
     # wing
     put("painted_wooden_chair_01", (6.45, -6.25, 0, -35)), put("wheelchair_01", (5.20, -5.35, 0, 62)), put("vintage_suitcase", (6.66, -2.45, 0, -78), only="suitcase_02"), put("vintage_suitcase", at(6.52, -2.05, 0.12, -40) @ RX(90), only="suitcase_01")
     put("trashbag", (5.12, -1.72, 0, 40), s=0.8)
-    body(at(5.55, -3.6, 0, 14)), flat(5.72, -3.4, 0.008, 1.9, 1.7, "blood", 20), flat(5.8, -4.9, 0.008, 0.7, 2.4, "blooddry", 6)
+    A.corpse("prone_woman", 5.62, -3.55, 14), flat(5.72, -3.4, 0.008, 1.9, 1.7, "blood", 20), flat(5.8, -4.9, 0.008, 0.7, 2.4, "blooddry", 6)
     quad(WW @ T((2.35, -0.045, 0.95)), 1.1, 1.5, "bloodwall"), quad(NO @ T((8.9, -0.045, 1.05)), 0.9, 1.4, "bloodwall")
     papers(-1.0, 0.45, 0.002, 6, 0.35, ("doc0", "doc1", "newspaper")), papers(5.6, -5.4, 0.002, 6, 0.4), papers(1.9, -0.55, 0.002, 4, 0.25), papers(-5.6, -0.4, 0.002, 4, 0.35)
     put("cardboard_box_01", (4.35, -0.82, 0, 12)), put("cardboard_box_01", (4.42, -0.80, 0.33, 40), s=0.8), put("wicker_basket_01", (-6.55, 0.80, 0, 30))
@@ -793,8 +811,18 @@ def room_hall():
     for x, z, w in ((-4.0, -0.5, 1.5), (1.6, 0.4, 1.3), (5.5, -5.6, 1.4)):
         o = flat(x, z, H - 0.003, w, w * 0.8, "damp")
         o.matrix_world = at(x, z, H - 0.004) @ RX(90)
-    ceiling_lamp(at(-4.4, 0, H), 0.16, True, 36), ceiling_lamp(at(1.2, 0, H), 0.16, True, 32), ceiling_lamp(at(5.9, -4.2, H), 0.16, True, 20)
-    for F, x, on, e in ((NO, 2.15, True, 5), (NO, 9.35, True, 4.5), (SO, 13.3, False, 0), (WW, 4.35, False, 0), (WW, 0.55, True, 5)):
+    # someone was pulled out of 103 and into the lift
+    A.trace(-4.35, -0.70, "drag0", 0.62, 62, length=1.5), A.trace(-5.75, -0.18, "drag1", 0.62, 84, length=2.7), A.mark(at(-7, 1.1, 0, 90) @ T((1.36, -0.03, 1.25)), "handdrag", 0.34, 6), A.mark(at(-7, 1.1, 0, 90) @ T((0.86, -0.03, 1.45)), "hands", 0.75, -8)
+    A.mark(NO @ T((10.5, -0.02, 1.55)), "w_dontopen", 0.95, 2), A.mark(NO @ T((4.0, -0.05, 1.15)), "hand", 0.19, -30), A.mark(NO @ T((4.35, -0.05, 1.05)), "hand", 0.19, -55)
+    # the officer who covered them
+    A.corpse("sit_cop", -1.45, 0.86, 178, pool=1.0), A.mark(SO @ T((8.42, -0.05, 1.15)), "spatter1", 0.9), A.casings(-0.6, 0.3, 26, 0.3), A.bullets(NO, 6.0, 1.45, 9, 0.45, 0.3), A.bullets(NO, 4.6, 1.5, 6, 0.3, 0.25), A.mark(NO @ T((5.95, -0.01, 1.45)), "spatter0", 0.9)
+    A.rubble(-1.55, -0.55, 0.42, 0.8), A.rubble(3.7, -0.35, 0.28, 0.4), A.rubble(6.55, -4.75, 0.34, 0.5), A.shaft((-1.15, H + 0.1, -0.35), (-1.45, 0.05, -0.45), 0.5, 0.75, strength=0.05), lamp("SPOT", at(-1.10, -0.3, H + 0.38).translation, 170, (0.45, 0.62, 1.0), 0.1, aim=at(-1.5, -0.5, 0).translation, angle=95, blend=0.6)
+    A.luggage(-5.9, 0.55, 20, 4), A.luggage(2.2, 0.62, -30, 5), A.garment(0.9, 0.2), A.garment(5.35, -2.6)
+    for x, z in ((-3.4, 0.3), (0.35, -0.35), (1.6, 0.55), (5.9, -1.7), (6.2, -5.7)):
+        A.shoe(x, z, side=rnd.random() < .5, mat=rnd.choice(("rubber", "panelwood")))
+    A.trace(1.7, -0.1, "steps", 0.5, 95), A.trace(3.9, 0.15, "steps", 0.5, 88), A.trace(5.75, -1.7, "drag1", 0.6, 8, length=2.8), A.mark(EE @ T((3.15, -0.05, 1.7)), "w_theyhear", 1.15, -3), A.mark(EE @ T((6.2, -0.05, 1.5)), "handdrag", 0.4), A.picture(NO @ T((8.55, -0.03, 1.2)), "photo1", 0.12, 9), A.mark(NN @ T((1.1, -0.03, 1.2)), "hands", 0.85, 3)
+    ceiling_lamp(at(-4.4, 0, H), 0.16, True, 26), ceiling_lamp(at(1.2, 0, H) @ RY(9), 0.26, True, 22), ceiling_lamp(at(5.9, -4.2, H), 0.16, True, 30)
+    for F, x, on, e in ((NO, 2.15, True, 4), (NO, 9.35, False, 0), (SO, 13.3, False, 0), (WW, 4.35, False, 0), (WW, 0.55, True, 4)):
         sconce(F @ T((x, -0.0, 1.86)), on, e)
     for z in (-5.1, -2.6):                                                   # moonlight through the wing windows
         lamp("SPOT", (12.0, -z + 0.9, 5.2), 3600, (0.45, 0.62, 1.0), 0.10, aim=(5.6, -z, 0.7), angle=22, blend=0.25)
@@ -803,7 +831,7 @@ def room_hall():
 
 def room_storage():
     H = 3.0
-    floor(-3.5, -3, 3.5, 3, "concfloor"), ceiling(-3.5, -3, 3.5, 3, H, "concbase")
+    floor(-3.5, -3, 3.5, 3, "concfloor"), A.torn_ceiling(-3.5, -3, 3.5, 3, H, "concbase", [(1.25, 2.1, 0.7, 0.45)])
     N, SO, W, E = (wall_frame(s, -3.5, -3, 3.5, 3) for s in "NSWE")
     for F, L, g in ((N, 7, ()), (SO, 7, [(3.5, 1.0, 2.1, "metal", "HALL")]), (W, 6, ()), (E, 6, ())):
         wall(F, L, H, "concwall", g, dado=False, crown=False, base="panelwood")
@@ -824,13 +852,22 @@ def room_storage():
     box_ = (("cardboard_box_01", None), 0.17, 0.80)
     small = (("cardboard_box_01", None), 0.12, 0.55)
     cans = [(("oil_tin", None), 0.07, 1.0), (("can_rusted", None), 0.065, 1.0), (("bleach_bottle", None), 0.05, 1.0), (("all_purpose_cleaner", None), 0.085, 1.0), (("multi_cleaner_5_litre", None), 0.115, 1.0), (("metal_jerrycan_green", None), 0.17, 0.85)]
-    A = at(-1.5, 0.2, 0, 90)
-    put("steel_frame_shelves_03", A, s=0.95)
-    stock(A @ T((-0.55, 0, 0)), 1.02, (0.632, 1.258), [box_, small, *cans]), stock(A @ T((0.55, 0, 0)), 1.02, (0.632, 1.040, 1.668), [box_, small, *cans]), stock(A, 2.0, (2.19,), [box_])
-    for z in (1.30, 2.24):
+    K = at(-1.5, 0.2, 0, 90)
+    put("steel_frame_shelves_03", K, s=0.95)
+    stock(K @ T((-0.55, 0, 0)), 1.02, (0.632, 1.258), [box_, small, *cans]), stock(K @ T((0.55, 0, 0)), 1.02, (0.632, 1.040, 1.668), [box_, small, *cans]), stock(K, 2.0, (2.19,), [box_])
+    for z in (1.30,):
         R = at(-3.18, z, 0, 90)
         put("worn_metal_rack", R)
         stock(R, 0.82, (0.435, 0.925, 1.415), [small, *cans])
+    A.drop("worn_metal_rack", -2.55, 2.40, 74, (0, 62)), A.rubble(1.15, 2.25, 0.30, 0.6, mat="concbase", wood=False)
+    for i, k in enumerate((*cans, *cans, box_, small)):
+        A.drop(k[0][0], rnd.gauss(-2.0, 0.35), rnd.gauss(2.1, 0.3), rnd.uniform(0, 360), (rnd.choice((90, 90, 0)), 0), s=k[2])
+    # the shelter, and how it ended
+    A.mark(N @ T((2.42, -0.01, 2.28)), "w_help", 1.15, -2), A.mark(SO @ T((3.5, -0.02, 1.15)), "claws", 0.55, 4), A.mark(SO @ T((3.55, -0.02, 1.35)), "hands", 0.95, -4), A.mark(SO @ T((4.75, -0.02, 1.65)), "w_ran", 1.4, 3)
+    A.corpse("sit_worker", -1.45, -2.66, 4, pool=1.1), A.mark(N @ T((2.05, -0.035, 1.15)), "spatter2", 0.95), A.casings(-1.2, -1.9, 5, 0.2)
+    A.garment(0.55, -1.2, "clothB", 10, s=2.3), A.garment(1.75, -1.25, "clothD", -12, s=2.2), A.garment(0.1, -0.55, "linen", 60, s=1.6), A.garment(-2.55, -0.55, "clothA", 40, s=1.9)
+    A.trace(1.4, 1.95, "drag1", 0.65, -62, length=2.6), A.trace(-0.55, 1.7, "steps", 0.45, 40), flat(0.75, -1.05, 0.03, 1.0, 0.8, "blooddry", 12)
+    A.candles(1.25, -1.75, 7, 0.11, energy=7), A.drop("plastic_thermos", 0.95, -1.75, 30, (90, 0)), A.picture(E @ T((1.25, -0.035, 1.25)), "photo4", 0.12, 6), A.picture(E @ T((1.42, -0.035, 1.28)), "photo5", 0.12, -7)
     # pallets of crates in the middle
     put("wooden_crate_02", (1.40, 1.05, 0, 4)), put("wooden_crate_02", (1.62, 0.05, 0, 92), s=0.92), put("wooden_crate_01", (1.42, 0.85, 0.46, 82), s=0.95), put("cardboard_box_01", (1.50, 0.15, 0.42, 20))
     put("cardboard_box_01", (1.44, 1.42, 0.46, -14), s=0.9), put("crowbar_01", at(1.30, 0.42, 0.44, 40) @ RX(90))
@@ -865,7 +902,7 @@ def room_storage():
     wire([(0, 2.72, 0.9), (0.0, 2.74, -2.94), (3.45, 2.74, -2.94), (3.45, 1.8, -0.15)], 0.007), wire([(-0.6, 2.72, -1.7), (0.0, 2.74, -1.7)], 0.007)
     flat(-0.3, 1.9, 0.004, 1.5, 1.2, "puddle"), flat(0.5, -1.2, 0.004, 1.2, 0.9, "puddle", 30), flat(2.3, 2.1, 0.005, 0.9, 1.4, "blooddry", 40), quad(W @ T((1.0, -0.035, 1.0)), 1.0, 1.6, "bloodwall")
     papers(0.4, 1.0, 0.002, 6, 0.6), debris(-2.3, -1.2, 0, 120, 0.7), debris(0.6, 2.0, 0, 70, 0.9, size=0.018)
-    ceiling_lamp(at(0, 0.7, H - 0.2), 0.32, True, 60), ceiling_lamp(at(-0.6, -1.7, H - 0.2), 0.36, True, 46)
+    ceiling_lamp(at(0, 0.7, H - 0.2) @ RX(8), 0.32, True, 42), ceiling_lamp(at(-0.6, -1.7, H - 0.2), 0.36, True, 24)
     lamp("POINT", at(2.2, -2.3, 2.0).translation, 5, (0.5, 0.75, 1), 0.2)
 
 
@@ -931,7 +968,7 @@ def staircase(M, w=1.75, n=9, rise=0.175, run=0.25):
 
 def room_hotel():
     H = 4.0
-    floor(-5.5, -4.5, 5.5, 4.5, "checker"), ceiling(-5.5, -4.5, 5.5, 4.5, H, "ceil")
+    floor(-5.5, -4.5, 5.5, 4.5, "checker"), A.torn_ceiling(-5.5, -4.5, 5.5, 4.5, H, "ceil", [(0.15, 0.35, 1.25, 0.95), (-4.2, 2.6, 0.7, 0.8)])
     N, SO, W, E = (wall_frame(s, -5.5, -4.5, 5.5, 4.5) for s in "NSWE")
     wall(N, 11, H, "paperred", rail=True, base="mahogany"), wall(SO, 11, H, "paperred", [(8.5, 1.6, 2.3, "glass"), (3.6, 1.7, 2.1, "window", 1.05, 0.0, "velvetred", 3)], rail=True, base="mahogany")
     wall(W, 9, H, "paperred", [(2.2, 1.4, 2.0, "window", 1.10, 0.0, "velvetred")], rail=True, base="mahogany"), wall(E, 9, H, "paperred", [(3.3, 1.7, 2.3, "double")], rail=True, base="mahogany")
@@ -969,15 +1006,28 @@ def room_hotel():
         painting(F @ T((x, 0, z)), w, w, n_, t)
     flat(1.4, 0.0, 0.009, 1.5, 1.1, "blood", 25), flat(2.6, -0.7, 0.008, 2.3, 0.7, "blooddry", 28), quad(E @ T((4.35, -0.05, 1.2)), 0.8, 1.6, "bloodwall"), flat(-2.6, -2.2, 0.008, 1.1, 0.9, "blooddry")
     papers(-0.6, -1.2, 0.002, 9, 0.6, ("doc0", "doc1", "doc2", "newspaper")), papers(-3.6, 2.6, 0.002, 6, 0.5, ("newspaper", "doc3")), papers(3.6, -1.4, 0.002, 5, 0.5), debris(-4.0, -1.0, 0, 110, 0.7), debris(0.8, 2.4, 0, 60, 1.4, size=0.015), debris(-3.0, 4.1, 0, 60, 0.4, "shard", 0.02)
-    put("Chandelier_03", at(0, 0.8, 2.62), s=1.32)
-    tube([at(0, 0.8, 3.9).translation, at(0, 0.8, H).translation], 0.012, MATS["oldbrass"])
-    for i in range(6):
-        a = math.radians(i * 60 + 15)
-        lamp("POINT", at(0.46 * math.cos(a), 0.8 + 0.46 * math.sin(a), 3.02).translation, 11 if i not in (1, 4) else 2, (1, 0.62, 0.28), 0.03)
-    lamp("SPOT", at(0, 0.8, 3.1).translation, 150, (1, 0.66, 0.34), 0.25, aim=at(0, 0.8, 0).translation, angle=150, blend=0.9)
-    lamp("POINT", at(0.15, -2.58, c + 0.22).translation, 9, (1, 0.62, 0.30), 0.04), lamp("POINT", at(2.85, -2.66, c + 0.36).translation, 5, (1, 0.45, 0.14), 0.02)
+    # the chandelier came down with the ceiling
+    A.drop("Chandelier_03", 0.15, 0.95, 20, (24, 14), s=1.32, sink=0.10), A.rubble(0.1, 0.8, 0.55, 1.6), A.glass_bits(0.1, 0.9, 260, 0.7)
+    wire([(0.15, H + 0.1, 0.4), (0.2, 3.0, 0.5), (0.05, 2.3, 0.45)], 0.012, "oldbrass"), A.corpse("prone_man", 0.95, 1.55, 128, pool=0.9)
+    A.shaft((0.1, H + 0.2, 0.3), (0.2, 0.0, 1.0), 0.95, 1.45, strength=0.13), lamp("SPOT", at(0.05, 0.25, H + 0.40).translation, 620, (0.46, 0.63, 1.0), 0.12, aim=at(0.2, 1.0, 0).translation, angle=88, blend=0.7)
+    lamp("POINT", at(0.2, 0.8, 1.6).translation, 26, (0.55, 0.66, 0.95), 0.5)
+    # evacuation point, abandoned
+    A.picture(at(-1.35, -1.75, 1.32, -8) @ RX(-10), "sg_evac", 0.62, 0, 0), box(at(-1.35, -1.76, 1.32, -8) @ RX(-10) @ T((0, 0.012, 0)), (-0.33, 0, -0.45), (0.33, 0.012, 0.45), MATS["bench"])
+    for sx in (-1, 1):
+        tube([at(-1.35 + sx * 0.26, -1.60, 0).translation, at(-1.35 + sx * 0.10, -1.80, 1.85).translation], 0.014, MATS["bench"])
+    tube([at(-1.35, -2.25, 0).translation, at(-1.35, -1.82, 1.8).translation], 0.014, MATS["bench"])
+    A.mark(N @ T((3.05, -0.05, 2.75)), "w_god", 1.75, 2), A.mark(SO @ T((9.9, -0.05, 1.5)), "hands", 1.0, 5), A.mark(SO @ T((8.5, -0.06, 1.3)), "handdrag", 0.45, 3)
+    for x, z, a_ in ((-2.55, -2.95, 6), (-3.15, -3.0, -3), (-2.85, -0.75, 82)):
+        A.body_bag(x, z, a_)
+    for x, z, y, a_, t_ in ((3.65, -1.45, 0, 20, 0), (4.15, -1.6, 0, -40, 0), (3.85, -1.55, 0.22, 65, 0), (4.35, -1.15, 0, 10, 90), (3.30, -1.75, 0, 80, 90)):
+        A.drop("vintage_suitcase", x, z, a_, (t_, 0), y, only=rnd.choice(("suitcase_01", "suitcase_02")))
+    A.luggage(-1.5, 2.6, 40, 5), A.luggage(2.9, 1.55, -20, 5), A.garment(-0.7, 2.7), A.trace(1.75, -0.4, "drag0", 0.75, 60, length=3.4), A.trace(-2.7, 2.9, "steps", 0.55, 195), A.bullets(E, 2.0, 1.7, 9, 0.5, 0.35), A.casings(1.3, -1.5, 30, 0.4)
+    A.rubble(-4.35, 2.6, 0.5, 0.9), A.candles(-2.9, -2.05, 8, 0.16, energy=11), A.candles(-3.4, -2.2, 4, 0.10, energy=0), A.shaft((-4.2, H, 2.6), (-4.35, 0, 2.6), 0.6, 0.7, strength=0.10), lamp("SPOT", at(-4.2, 2.6, H + 0.38).translation, 170, (0.46, 0.63, 1.0), 0.1, aim=at(-4.3, 2.6, 0).translation, angle=80, blend=0.7)
+    for i in range(5):
+        A.picture(N @ T((2.55 + (i % 3) * 0.17, -0.03, 1.38 - (i // 3) * 0.20)), f"photo{i}", 0.12, rnd.uniform(-9, 9))
+    lamp("POINT", at(0.15, -2.58, c + 0.22).translation, 16, (1, 0.62, 0.30), 0.04), lamp("POINT", at(2.85, -2.66, c + 0.36).translation, 9, (1, 0.45, 0.14), 0.02)
     sky((-6.6, -1.2, 0.4), (-6.55, 4.0, 4.4))
-    for F, x, on in ((N, 4.75, True), (N, 9.15, True), (W, 3.75, True), (W, 6.4, False), (E, 1.9, False), (E, 4.4, True), (E, 5.95, True), (N, 1.65, True)):
+    for F, x, on in ((N, 4.75, True), (N, 9.15, False), (W, 3.75, True), (W, 6.4, False), (E, 1.9, False), (E, 4.4, True), (E, 5.95, False), (N, 1.65, False)):
         sconce(F @ T((x, 0, 2.05)), on, 15)
     lamp("AREA", at(-3.0, 5.0, 2.0).translation, 90, (1, 0.05, 0.05), 1.2, aim=at(-3, 1.0, 0.2).translation), lamp("SPOT", (-9.5, -0.6, 5.0), 3600, (0.42, 0.60, 1.0), 0.12, aim=(-3.6, -2.1, 0.2), angle=26, blend=0.3)
 
@@ -985,13 +1035,16 @@ def room_hotel():
 ROOMS = {"office": room_office, "hall": room_hall, "storage": room_storage, "hotel": room_hotel}
 
 
+WEATHER = {}                                                                # room: decay.weather() settings
+
+
 def camera(name):
-    p, t, lens = CAMERAS[name]
+    p, t, lens, *roll = CAMERAS[name]
     d = bpy.data.cameras.new(name)
     d.lens, d.sensor_width, d.clip_start = lens, 36, 0.03
     o = add(name, d, Matrix())
     a, b = at(p[0], p[2], p[1]).translation, at(t[0], t[2], t[1]).translation
-    o.matrix_world = T(a) @ (b - a).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    o.matrix_world = T(a) @ (b - a).to_track_quat("-Z", "Y").to_matrix().to_4x4() @ RZ(roll[0] if roll else 0)
     bpy.context.scene.camera = o
     return o
 
@@ -1008,7 +1061,7 @@ def setup(assets, prints):
     for f in PRINTS.glob("*.jpg"):
         k = f.stem
         if not k.startswith("wall"):
-            printed(k, f.name, 0.95 if k.startswith(("rug", "runner")) else 0.8, 0.55 if k.startswith(("rug", "runner")) else 0.75, emit=0.5 if k == "vending" else 0.0,
+            printed(k, f.name, 0.95 if k.startswith(("rug", "runner")) else 0.8, 0.55 if k.startswith(("rug", "runner")) else 0.75, emit=0.5 if k == "vending" else 1.6 if k.startswith("screen") else 0.0,
                     bump=0.5 if k.startswith(("rug", "runner")) else 0.0, dirt=0.55 if k.startswith(("rug", "runner")) else 0.35)
 
 
@@ -1034,11 +1087,20 @@ def configure(size, samples, threads):
     img.file_format, img.color_depth = "OPEN_EXR_MULTILAYER", "16"
 
 
+def build(room, assets):
+    MATS.clear(), LIB.clear(), kit.LIB.clear(), rnd.seed(11)
+    setup(assets, Path(assets) / "prints")
+    A.materials(), A.extras()
+    printed("tv_static", "static.jpg", .3, emit=2.6), printed("sg_subway_lit", "sg_subway.jpg", .4, emit=1.3)
+    ROOMS[room]()
+    decay.weather(**WEATHER.get(room, {}))
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("assets", type=Path)
     p.add_argument("out", type=Path)
-    p.add_argument("--cam", nargs="+", choices=CAMERAS, default=[])
+    p.add_argument("--cam", nargs="+", choices=list(CAMERAS), default=[])
     p.add_argument("--room", choices=ROOMS)
     p.add_argument("--size", default="960x540")
     p.add_argument("--samples", type=int, default=16)
@@ -1052,9 +1114,7 @@ def main():
         rooms.setdefault(c.rstrip("0123456789"), []).append(c)
     size = [int(v) for v in a.size.split("x")]
     for room, cams in rooms.items():
-        MATS.clear(), LIB.clear(), rnd.seed(11)
-        setup(a.assets, a.assets / "prints")
-        ROOMS[room]()
+        build(room, a.assets)
         configure(size, a.samples, a.threads)
         if a.save_blend:
             for c in cams:
@@ -1070,5 +1130,5 @@ def main():
             (out / f"{c}.json").write_text(json.dumps({"matrix_world": [list(r) for r in o.matrix_world], "fov_x_deg": math.degrees(o.data.angle_x), "size": size}))
 
 
-if __name__ == "__main__":
-    main()
+import aftermath as A  # noqa: E402  (both modules build on the helpers above)
+import decay  # noqa: E402

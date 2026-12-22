@@ -7,7 +7,7 @@ const VOICE = { shambler: 'groan', worker: 'groan', runner: 'scream', bloater: '
 
 export class Enemy {
   constructor(g, spec, saved) {
-    this.g = g; this.id = spec.id; this.spec = spec; this.setKind(saved?.kind ?? spec.kind); this.pos = new THREE.Vector3(saved?.x ?? spec.pos[0], 0, saved?.z ?? spec.pos[1]); this.yaw = saved?.yaw ?? spec.yaw ?? 0; this.hp = saved?.hp ?? this.def.hp;
+    this.g = g; this.id = spec.id; this.spec = spec; this.setKind(saved?.kind ?? spec.kind); this.pos = new THREE.Vector3(saved?.x ?? spec.pos[0], 0, saved?.z ?? spec.pos[1]); this.yaw = saved?.yaw ?? spec.yaw ?? 0; this.hp = saved?.hp ?? spec.hp ?? this.def.hp;
     this.dead = !!saved?.dead; this.mode = this.dead ? 'dead' : saved?.awake ? 'chase' : spec.mode ?? 'idle'; this.awake = !!saved?.awake; this.t = this.dead ? 1 : Math.random() * 3; this.dir = saved?.dir ?? 1; this.speed = 0; this.cool = 0.6; this.stagAcc = 0; this.pathT = 0; this.voiceT = 1 + Math.random() * 5; this.chargeT = 4; this.leapT = 1.5;
     this.pos.y = g.world.floorY(this.pos.x, this.pos.z); g.world.scene.add(this.rig.root); for (let i = 0; i < (this.dead ? 40 : 6); i++) this.pose(0.05);
     if (this.dead) g.fx.pool(this.pos.x, this.pos.y, this.pos.z, 1.1 + this.def.radius, '#2a0302', false);

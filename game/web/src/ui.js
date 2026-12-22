@@ -2,7 +2,7 @@
 // Each modal takes named actions from Input until it resolves.
 import * as THREE from 'three';
 import { ITEMS, WEAPONS, FILES, condition } from './data.js';
-import { ROOMS } from './rooms.js';
+import { AREAS, ROOMS } from './rooms.js';
 import { ART, DOORS, FRAME, LOGO, PAPER } from './art.js';
 
 const el = (cls, html = '', parent) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent?.append(d); return d; };
@@ -99,12 +99,12 @@ export class UI {
   inventory(tab = 0) {
     const g = this.g; if (this.busy) return; g.audio.play('ok');
     return new Promise((res) => {
-      const D = this.device('inv', tab), { n, main } = D; let sel = Math.max(0, g.s.inv.findIndex(Boolean)), cmds = null, ci = 0, comb = -1, fi = 0, note = '';
+      const D = this.device('inv', tab), { n, main } = D; let sel = Math.max(0, g.s.inv.findIndex(Boolean)), cmds = null, ci = 0, comb = -1, fi = 0, note = '', area;
       D.slots.forEach((d, i) => { d.onmouseenter = () => { if (tab === 0 && !cmds && !D.spin) { sel = i; draw(); } }; d.onmousedown = (e) => { pt(e); if (cmds || D.spin) return back(); tab = 0; sel = i; ok(); }; });
       const draw = () => {
         D.setTab(tab); D.status(); D.fill(tab === 0 ? sel : -1, comb); n.classList.toggle('dimtray', tab !== 0);
         if (tab === 1) { main.innerHTML = '<div class="files"></div>'; const list = main.firstChild; g.s.files.forEach((id, i) => { const d = el('opt' + (i === fi ? ' sel' : ''), `<em>${String(i + 1).padStart(2, '0')}</em>${FILES[id].title}`, list); d.onmousedown = (e) => { pt(e); fi = i; ok(); }; }); return D.say(g.s.files.length ? '选择要阅读的文件。' : '还没有找到文件。'); }
-        if (tab === 2) { main.innerHTML = '<canvas class="mapc" width="1290" height="522"></canvas>'; this.drawMap(main.firstChild); return D.say(ROOMS[g.s.room].name); }
+        if (tab === 2) { main.innerHTML = '<canvas class="mapc" width="1290" height="522"></canvas>'; area ??= ROOMS[g.s.room].area ?? 0; this.drawMap(main.firstChild, area); return D.say(`${AREAS[area]}　　现在位置：${ROOMS[g.s.room].name}　　（←→ 翻页）`); }
         const it = g.s.inv[sel], I = it && ITEMS[it.id];
         main.innerHTML = `<div class="big${D.spin ? ' zoom' : ''}">${it ? this.art(it.id, D.spin ? D.rot : 0) : ''}</div><div class="side"><h3>${I?.name ?? ''}</h3><div class="cmd"></div></div>`; const cmd = main.querySelector('.cmd');
         cmds?.forEach(([t], i) => { const d = el('plate' + (i === ci ? ' sel' : ''), t, cmd); d.onmouseenter = () => { if (ci !== i) { ci = i; [...cmd.children].forEach((c, j) => c.classList.toggle('sel', j === ci)); } }; d.onmousedown = (ev) => { pt(ev); ci = i; ok(); }; });
@@ -124,15 +124,15 @@ export class UI {
         if (a === 'inv' || a === 'run') { if (D.spin || cmds || comb >= 0) return back(); if (a === 'inv' && tab === 2) return back(); tab = (tab + 1) % 3; this.snd('slot'); return draw(); } if (a === 'back' || a === 'aim' || a === 'pause' || (a === 'map' && tab === 2)) return back(); if (a === 'act') return ok();
         if (D.spin) { if (a === 'left') D.rot -= 1.5; if (a === 'right') D.rot += 1.5; return; }
         const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a]; if (!d) return; this.snd('move');
-        if (tab === 1) fi = Math.max(0, Math.min(g.s.files.length - 1, fi + d[1])); else if (tab === 2) tab = 2; else if (cmds) ci = (ci + d[1] + cmds.length) % cmds.length; else { const x = Math.max(0, Math.min(1, (sel % 2) + d[0])), y = Math.max(0, Math.min(3, (sel >> 1) + d[1])); sel = y * 2 + x; } draw();
+        if (tab === 1) fi = Math.max(0, Math.min(g.s.files.length - 1, fi + d[1])); else if (tab === 2) area = Math.max(0, Math.min(AREAS.length - 1, area + d[0])); else if (cmds) ci = (ci + d[1] + cmds.length) % cmds.length; else { const x = Math.max(0, Math.min(1, (sel % 2) + d[0])), y = Math.max(0, Math.min(3, (sel >> 1) + d[1])); sel = y * 2 + x; } draw();
       });
       D.tabs.forEach((b, i) => (b.onmousedown = (e) => { pt(e); if (i === 3) { D.spin = cmds = null; comb = -1; return back(); } D.spin = cmds = null; comb = -1; tab = i; this.snd('slot'); draw(); })); draw();
     });
   }
-  drawMap(cv) {
+  drawMap(cv, area) {
     const g = this.g, x = cv.getContext('2d'), S = 51, K = 1.18, X = (v) => 26 + v * S, Y = (v) => 14 + (v - 0.6) * S * K; x.clearRect(0, 0, cv.width, cv.height); x.textAlign = 'center';
     x.strokeStyle = 'rgba(150,190,170,.07)'; x.lineWidth = 1; for (let i = 0; i < cv.width; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, cv.height); x.stroke(); } for (let i = 0; i < cv.height; i += 26) { x.beginPath(); x.moveTo(0, i); x.lineTo(cv.width, i); x.stroke(); }
-    for (const [id, r] of Object.entries(ROOMS)) { if (!g.s.visited[id]) continue; const [a, b, w, h] = r.map, here = id === g.s.room; x.fillStyle = here ? 'rgba(150,52,34,.62)' : r.safe ? 'rgba(52,104,84,.5)' : 'rgba(96,112,104,.30)'; x.strokeStyle = here ? '#f0a27c' : '#9db4a6'; x.lineWidth = 3; x.fillRect(X(a), Y(b), w * S, h * S * K); x.strokeRect(X(a), Y(b), w * S, h * S * K); x.lineWidth = 1; x.strokeRect(X(a) + 5, Y(b) + 5, w * S - 10, h * S * K - 10); x.fillStyle = '#e9e2cc'; x.font = `${w < 3.6 ? 22 : 25}px HB, serif`; const nm = r.name.split(' '); nm.forEach((t, i) => x.fillText(t, X(a) + w * S / 2, Y(b) + h * S * K / 2 + 9 + (i - (nm.length - 1) / 2) * 30));
+    for (const [id, r] of Object.entries(ROOMS)) { if (!g.s.visited[id] || (r.area ?? 0) !== area) continue; const [a, b, w, h] = r.map, here = id === g.s.room; x.fillStyle = here ? 'rgba(150,52,34,.62)' : r.safe ? 'rgba(52,104,84,.5)' : 'rgba(96,112,104,.30)'; x.strokeStyle = here ? '#f0a27c' : '#9db4a6'; x.lineWidth = 3; x.fillRect(X(a), Y(b), w * S, h * S * K); x.strokeRect(X(a), Y(b), w * S, h * S * K); x.lineWidth = 1; x.strokeRect(X(a) + 5, Y(b) + 5, w * S - 10, h * S * K - 10); x.fillStyle = '#e9e2cc'; x.font = `${w < 3.6 ? 22 : 25}px HB, serif`; const nm = r.name.split(' '); nm.forEach((t, i) => x.fillText(t, X(a) + w * S / 2, Y(b) + h * S * K / 2 + 9 + (i - (nm.length - 1) / 2) * 30));
       const [bx0, bz0, bx1, bz1] = r.bounds, px = (q) => X(a) + (q - bx0) / (bx1 - bx0) * w * S, pz = (q) => Y(b) + (q - bz0) / (bz1 - bz0) * h * S * K;
       for (const d of r.doors) { const locked = (d.key && !g.flag('door_' + d.id)) || (d.flag && !g.flag(d.flag)); x.fillStyle = locked ? '#e0482e' : '#67cf88'; x.fillRect(px(d.at[0]) - 7, pz(d.at[1]) - 7, 14, 14); x.strokeStyle = '#0b0f0c'; x.lineWidth = 2; x.strokeRect(px(d.at[0]) - 7, pz(d.at[1]) - 7, 14, 14); }
       if (here) { const p = g.player; x.save(); x.translate(px(p.pos.x), pz(p.pos.z)); x.rotate(-p.yaw); x.fillStyle = '#ffe9a0'; x.strokeStyle = '#201408'; x.beginPath(); x.moveTo(0, 14); x.lineTo(10, -10); x.lineTo(0, -4); x.lineTo(-10, -10); x.closePath(); x.fill(); x.stroke(); x.restore(); } }

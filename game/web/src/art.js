@@ -18,9 +18,11 @@ import ribbon from '../assets/items/ribbon.webp';
 import storageKey from '../assets/items/storageKey.webp';
 import fuse from '../assets/items/fuse.webp';
 import radio from '../assets/items/radio.webp';
+import boltCutter from '../assets/items/boltCutter.webp';
+import staffCard from '../assets/items/staffCard.webp';
 import wood from '../assets/door_wood.webp'; import metal from '../assets/door_metal.webp'; import glass from '../assets/door_glass.webp';
 import FRAME from '../assets/ui_frame.webp'; import LOGO from '../assets/ui_logo.webp'; import PAPER from '../assets/paper.webp';
 
-export const ART = { knife, handgun, shotgun, magnum, ammo9, shells, ammo44, herbG, herbR, herbB, herbGG, herbGR, herbGB, herbGRB, spray, ribbon, storageKey, fuse, radio };
+export const ART = { knife, handgun, shotgun, magnum, ammo9, shells, ammo44, herbG, herbR, herbB, herbGG, herbGR, herbGB, herbGRB, spray, ribbon, storageKey, fuse, radio, boltCutter, staffCard };
 export const DOORS = { wood, metal, glass };
 export { FRAME, LOGO, PAPER };

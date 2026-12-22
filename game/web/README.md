@@ -8,7 +8,7 @@
 - `src/player.js` `src/enemies.js` 操作、射击、敌人行为
 - `src/ui.js` 全部界面；`src/main.js` 主循环、存档、背包
 - `assets/` 全部是预渲染素材，由 `../tools` 里的脚本生成（需要 Blender 的 `bpy`）：
-  - `build_street.py` 街道，`interiors.py` 四个室内房间；`make_plates.py` 转成底图和深度图
+  - `build_street.py` 街道，`render_rooms.py` 其余全部房间；`make_plates.py` 转成底图和深度图
   - `prints.py` 地毯、墙纸、报纸等印刷品；`ui_frame.py` 菜单机壳和标题字；`ui_items.py` 道具转盘图；`door_anim.py` 开门过场
   - `make_ui.py` 打包界面素材和字体。改了界面或文件里的文字后要重跑一次，否则新字会缺字形
 

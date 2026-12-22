@@ -3,25 +3,36 @@
 风格参考 PS1 / NGC 时代的固定机位、坦克操作恐怖游戏；城市、店名和剧情均为原创。
 
 场景用 Blender（Cycles）离线渲染成背景图和深度图，角色与僵尸在浏览器里实时渲染，靠深度图与背景互相遮挡。
+玩法、操作和测试见 `web/README.md`。
 
-## 目前进度
+## 场景
 
-- [x] 街区场景：主街、后巷、三个机位（`street`、`alley`、`corner`）
-- [ ] 1080p 成品背景
-- [ ] 网页端：角色行走、坦克操作、机位切换、深度遮挡
+管理员室 → 公寓走廊 → 仓库 / 坎纳里街 → 奥尔德旅馆 → 地下停车场 → 304 室 / 医院 → 公园 → 地铁站 → 末班列车 → 污水处理厂 → 绿道地下四层
 
 ## 重新生成背景
 
-需要 Python 3.13 和 Inter 字体（路径见 `build_street.py` 里的 `FONT`）。单个渲染进程约占 5 GB 内存，不要同时开多个。
+需要 Python 3.13。单个渲染进程约占 2–5 GB 内存。
 
 ```bash
-pip install bpy==5.3.1 OpenEXR pillow scipy
-python game/tools/fetch_assets.py game/assets            # 约 356 MB，不入库
-python game/tools/build_street.py game/assets game/render --cam street --size 960x540 --samples 8
-python game/tools/grade.py game/render/street.exr game/render/street.png
+pip install bpy==5.3.1 OpenEXR pillow scipy fonttools
+python game/tools/fetch_assets.py game/assets                       # 约 800 MB，不入库
+python game/tools/prints_story.py <字体目录> game/assets/prints       # 血手印、涂鸦、招牌、照片
+(cd game/web && node scripts/bodies.mjs ../assets/bodies.json)       # 倒下的人的姿势
+python game/tools/render_rooms.py game/assets game/render --cam hospital1 hospital2 --size 1280x720 --samples 24
+python game/tools/build_street.py game/assets game/render --cam street --size 1280x720 --samples 24
+python game/tools/make_plates.py game/render game/web/assets hospital1 hospital2
 ```
 
-`--save-blend` 会另存一份 `.blend`，可以在有显卡的电脑上打开渲染。
+`render_rooms.py --room hospital --save-blend` 会另存一份 `.blend`，可以在有显卡的电脑上打开渲染。
+
+| 文件 | 内容 |
+| --- | --- |
+| `interiors.py` | 公寓、仓库、旅馆，以及墙、门、灯等基础构件 |
+| `rooms_city.py` | 医院、停车场、304 室、公园 |
+| `rooms_under.py` | 地铁站、列车、污水处理厂、实验室 |
+| `sets.py` | 城市场景共用的材质和道具 |
+| `aftermath.py` | 尸体、血迹、弹孔、瓦砾、行李、蜡烛等事发痕迹 |
+| `decay.py` | 给所有材质统一加灰尘、霉斑、水渍和褪色 |
 
 ## 素材
 

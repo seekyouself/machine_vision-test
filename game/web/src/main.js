@@ -45,11 +45,12 @@ class Game {
   leave() { const R = this.s.rooms[this.s.room]; for (const e of this.enemies) R.en[e.id] = e.save(); }
   spawn(id) { const sp = this.world.def.enemies.find((e) => e.id === id); if (this.enemies.some((e) => e.id === id)) return; const e = new Enemy(this, sp); e.awake = true; e.set('chase'); this.enemies.push(e); }
   async useDoor(d) {
-    if (d.key && !this.flag('door_' + d.id)) {
-      if (!this.has(d.key)) { this.audio.play('locked'); return this.ui.say([d.lockMsg ?? '门锁着。']); }
-      this.audio.play('unlock'); this.setFlag('door_' + d.id); await this.ui.say([`用${ITEMS[d.key].name}打开了门锁。`]); if ((await this.ui.choice('这把钥匙不再需要了，丢掉吗？', ['丢掉', '留着'])) === 0) this.take(d.key); return;
-    }
     if (d.flag && !this.flag(d.flag)) { this.audio.play('locked'); return this.ui.say([d.lockMsg]); }
+    if (d.end) return this.ending();
+    if (d.key && !this.flag('door_' + d.id)) {
+      if (!this.has(d.key)) { this.audio.play('locked'); return this.ui.say([d.keyMsg ?? d.lockMsg ?? '门锁着。']); }
+      this.audio.play('unlock'); this.setFlag('door_' + d.id); await this.ui.say([d.useMsg ?? `用${ITEMS[d.key].name}打开了门锁。`]); if ((await this.ui.choice(`${ITEMS[d.key].name}不再需要了，丢掉吗？`, ['丢掉', '留着'])) === 0) this.take(d.key); return;
+    }
     this.lock++; this.leave(); await this.ui.fadeTo(1, 220); await this.doorCut(d.style ?? 'wood'); this.enter(d.to.room, d.to.pos, d.to.yaw); this.player.inv = 1; await this.ui.fadeTo(0, 350); this.lock--;
   }
   /** The classic loading door: a pre-rendered door swinging open in the dark. */
@@ -67,7 +68,7 @@ class Game {
   }
   async pickup(o, R) {
     this.player.pick = 0.01; await this.wait(0.35); if (o.file) { this.audio.play('slot'); await this.readFile(o.file); this.addFile(o.file); R.taken[o.id] = 1; this.world.removeItem(o.id); return; }
-    if (!(await this.ui.pickup(o.item, o.n ?? 1))) return; if (await this.give(o.item, o.n ?? 1)) { R.taken[o.id] = 1; this.world.removeItem(o.id); this.audio.play('pick'); }
+    if (!(await this.ui.pickup(o.item, o.n ?? 1))) return; if (await this.give(o.item, o.n ?? 1)) { R.taken[o.id] = 1; this.world.removeItem(o.id); this.audio.play('pick'); await this.world.def.onTake?.(this, o); }
   }
   readFile(id) { return this.ui.read(id); }
   addFile(id) { if (!this.s.files.includes(id)) this.s.files.push(id); }
@@ -99,7 +100,7 @@ class Game {
   shake(a) { this.shakeV = Math.min(1, this.shakeV + a); }
   spit(e, to) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M('#8a9a30', 0.2, 0, '#2c3408')), a = e.pos.clone().setY(e.pos.y + 1.45), T = 0.62; m.position.copy(a); this.world.scene.add(m); this.shots.push({ m, t: 0, T, v: new THREE.Vector3((to.x - a.x) / T, (to.y + 0.9 - a.y) / T + 4.9 * T, (to.z - a.z) / T) }); }
   async gameOver() { this.lock++; await this.wait(2.6); await this.ui.fadeTo(1, 1400); for (;;) { const c = await this.ui.dead(); if (c === 0) { const s = await this.pickSave(); if (!s) continue; this.lock--; return this.begin(s); } this.lock--; return this.title(); } }
-  async ending() { this.lock++; await this.ui.fadeTo(1, 1200); const s = this.s; await this.ui.ended(`用时 ${this.clock(s.time)}　　击倒 ${s.kills}　　命中率 ${s.shots ? Math.round(Math.min(1, s.hits / s.shots) * 100) : 0}%　　记录 ${s.saves} 次`); this.lock--; this.title(); }
+  async ending() { this.lock++; this.audio.play('unlock'); await this.ui.say(['电梯门关上了。', '楼层数字一格一格往上跳：B4、B3、B2……', '门开的时候，外面是海，天快亮了。']); await this.ui.fadeTo(1, 1200); const s = this.s; await this.ui.ended(`用时 ${this.clock(s.time)}　　击倒 ${s.kills}　　命中率 ${s.shots ? Math.round(Math.min(1, s.hits / s.shots) * 100) : 0}%　　记录 ${s.saves} 次`); this.lock--; this.title(); }
   async pauseMenu() { for (;;) { const c = await this.ui.pause(); if (c <= 0) return; if (c === 1) await this.ui.controls(); if (c === 2) await this.ui.settings(); if (c === 3) { this.lock++; await this.ui.fadeTo(1, 400); this.lock--; return this.title(); } } }
 
   // ---- frame

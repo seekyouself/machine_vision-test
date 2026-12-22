@@ -16,7 +16,24 @@ import storage2C from '../assets/storage2.jpg'; import storage2D from '../assets
 import hotel1C from '../assets/hotel1.jpg'; import hotel1D from '../assets/hotel1_depth.png'; import hotel1J from '../assets/hotel1.json';
 import hotel2C from '../assets/hotel2.jpg'; import hotel2D from '../assets/hotel2_depth.png'; import hotel2J from '../assets/hotel2.json';
 
-const PLATES = { office1: [office1C, office1D, office1J], office2: [office2C, office2D, office2J], hall1: [hall1C, hall1D, hall1J], hall2: [hall2C, hall2D, hall2J], hall3: [hall3C, hall3D, hall3J], storage1: [storage1C, storage1D, storage1J], storage2: [storage2C, storage2D, storage2J], hotel1: [hotel1C, hotel1D, hotel1J], hotel2: [hotel2C, hotel2D, hotel2J], street: [streetC, streetD, streetJ], alley: [alleyC, alleyD, alleyJ], corner: [cornerC, cornerD, cornerJ] };
+import garage1C from '../assets/garage1.jpg'; import garage1D from '../assets/garage1_depth.png'; import garage1J from '../assets/garage1.json';
+import garage2C from '../assets/garage2.jpg'; import garage2D from '../assets/garage2_depth.png'; import garage2J from '../assets/garage2.json';
+import apartment1C from '../assets/apartment1.jpg'; import apartment1D from '../assets/apartment1_depth.png'; import apartment1J from '../assets/apartment1.json';
+import apartment2C from '../assets/apartment2.jpg'; import apartment2D from '../assets/apartment2_depth.png'; import apartment2J from '../assets/apartment2.json';
+import hospital1C from '../assets/hospital1.jpg'; import hospital1D from '../assets/hospital1_depth.png'; import hospital1J from '../assets/hospital1.json';
+import hospital2C from '../assets/hospital2.jpg'; import hospital2D from '../assets/hospital2_depth.png'; import hospital2J from '../assets/hospital2.json';
+import park1C from '../assets/park1.jpg'; import park1D from '../assets/park1_depth.png'; import park1J from '../assets/park1.json';
+import park2C from '../assets/park2.jpg'; import park2D from '../assets/park2_depth.png'; import park2J from '../assets/park2.json';
+import subway1C from '../assets/subway1.jpg'; import subway1D from '../assets/subway1_depth.png'; import subway1J from '../assets/subway1.json';
+import subway2C from '../assets/subway2.jpg'; import subway2D from '../assets/subway2_depth.png'; import subway2J from '../assets/subway2.json';
+import train1C from '../assets/train1.jpg'; import train1D from '../assets/train1_depth.png'; import train1J from '../assets/train1.json';
+import train2C from '../assets/train2.jpg'; import train2D from '../assets/train2_depth.png'; import train2J from '../assets/train2.json';
+import sewer1C from '../assets/sewer1.jpg'; import sewer1D from '../assets/sewer1_depth.png'; import sewer1J from '../assets/sewer1.json';
+import sewer2C from '../assets/sewer2.jpg'; import sewer2D from '../assets/sewer2_depth.png'; import sewer2J from '../assets/sewer2.json';
+import lab1C from '../assets/lab1.jpg'; import lab1D from '../assets/lab1_depth.png'; import lab1J from '../assets/lab1.json';
+import lab2C from '../assets/lab2.jpg'; import lab2D from '../assets/lab2_depth.png'; import lab2J from '../assets/lab2.json';
+
+const PLATES = { garage1: [garage1C, garage1D, garage1J], garage2: [garage2C, garage2D, garage2J], apartment1: [apartment1C, apartment1D, apartment1J], apartment2: [apartment2C, apartment2D, apartment2J], hospital1: [hospital1C, hospital1D, hospital1J], hospital2: [hospital2C, hospital2D, hospital2J], park1: [park1C, park1D, park1J], park2: [park2C, park2D, park2J], subway1: [subway1C, subway1D, subway1J], subway2: [subway2C, subway2D, subway2J], train1: [train1C, train1D, train1J], train2: [train2C, train2D, train2J], sewer1: [sewer1C, sewer1D, sewer1J], sewer2: [sewer2C, sewer2D, sewer2J], lab1: [lab1C, lab1D, lab1J], lab2: [lab2C, lab2D, lab2J], office1: [office1C, office1D, office1J], office2: [office2C, office2D, office2J], hall1: [hall1C, hall1D, hall1J], hall2: [hall2C, hall2D, hall2J], hall3: [hall3C, hall3D, hall3J], storage1: [storage1C, storage1D, storage1J], storage2: [storage2C, storage2D, storage2J], hotel1: [hotel1C, hotel1D, hotel1J], hotel2: [hotel2C, hotel2D, hotel2J], street: [streetC, streetD, streetJ], alley: [alleyC, alleyD, alleyJ], corner: [cornerC, cornerD, cornerJ] };
 export const ASPECT = 16 / 9, NEAR = 0.1, FAR = 90;
 const loader = new THREE.TextureLoader(), cache = {};
 const loadTex = (url, data) => (cache[url] ??= new Promise((ok, no) => loader.load(url, (t) => {
