@@ -1,6 +1,7 @@
 // Character definitions (player and every enemy type), weapons and item meshes.
 import * as THREE from 'three';
-import { buildBody, instantiate } from './body.js';
+import { buildBody, buildFigure, instantiate } from './body.js';
+import { wornMaterial } from './cloth.js';
 
 const mirror = (p) => [-p[0], p[1], p[2]];
 
@@ -30,7 +31,7 @@ export function humanParts(B, o) {
   add('hips', off(J('hips'), 0, 0.02, 0), off(J('hips'), 0, -0.05, 0), 0.118 * g + f * 0.5, 0.120 * g + f * 0.4, o.legs, { s: [1.32, 0.95], k: 0.05 });
   add('spine', off(J('spine'), 0, -0.02, 0.005 + f * 0.6), off(J('spine'), 0, 0.10, 0.004 + f * 0.5), 0.112 * g + f, 0.118 * g + f * 0.9, o.top, { s: [1.28, 0.95], k: 0.06, blend: 0.12 });
   add('chest', off(J('chest'), 0, 0.0, 0.005 + f * 0.2), off(J('chest'), 0, 0.12, -0.005), 0.125 * g + f * 0.6, 0.128 * g + f * 0.3, o.top, { s: [1.36, 0.92], k: 0.06, blend: 0.12 });
-  if (o.bust) for (const m of [1, -1]) add('chest', off(J('chest'), 0.072 * m, 0.045, 0.085), off(J('chest'), 0.072 * m, 0.05, 0.088), 0.062, 0.06, o.vest ?? o.top, { k: 0.05, over: 0.02 });
+  if (o.bust) for (const m of [1, -1]) add('chest', off(J('chest'), 0.062 * m, 0.035, 0.066), off(J('chest'), 0.062 * m, 0.045, 0.068), 0.060, 0.056, o.vest ?? o.top, { k: 0.08, over: 0.02 });
   if (o.belt) add('hips', off(J('hips'), 0, 0.055, 0), off(J('hips'), 0, 0.075, 0), 0.123 * g, 0.123 * g, o.belt, { s: [1.30, 0.96], k: 0.01, over: 0.004 });
   add('neck', off(J('neck'), 0, -0.05, -0.005), off(hd, 0, 0.02, 0.0), 0.058 * g, 0.052 * g, o.skin, { k: 0.04, blend: 0.05 });
   for (const m of [1, -1]) add('chest', off(J('neck'), 0.03 * m, -0.06, -0.02), off(J(m > 0 ? 'armL' : 'armR'), -0.01 * m, 0.0, 0), 0.055 * g, 0.066 * g, o.top, { k: 0.05, blend: 0.10 });
@@ -39,14 +40,16 @@ export function humanParts(B, o) {
   const H = (x, y, z) => off(hd, x, y, z), hr = { rigid: true };
   add('head', H(0, 0.125, -0.012), H(0, 0.135, 0.012), 0.094, 0.090, o.skin, { s: [0.88, 1.06], k: 0.03, ...hr });
   add('head', H(0, 0.045, 0.040), H(0, 0.03, 0.058), 0.056, 0.040, o.skin, { s: [0.98, 1], k: 0.04, ...hr });
-  add('head', H(0, 0.112, 0.092), H(0, 0.078, 0.112), 0.011, 0.016, o.skin, { k: 0.014, ...hr });
+  add('head', H(0, 0.116, 0.088), H(0, 0.082, 0.104), 0.0085, 0.0125, o.skin, { k: 0.014, ...hr });
+  for (const m of [1, -1]) add('head', H(0.009 * m, 0.079, 0.099), H(0.010 * m, 0.079, 0.101), 0.0075, 0.007, o.skin, { k: 0.008, ...hr });
   add('head', H(0, 0.135, 0.078), H(0, 0.136, 0.080), 0.030, 0.030, o.skin, { s: [1.9, 0.7], k: 0.02, ...hr });
   for (const m of [1, -1]) {
     add('head', H(0.036 * m, 0.110, 0.104), H(0.036 * m, 0.110, 0.106), 0.017, 0.017, o.socket ?? o.skin, { sub: true, k: 0.018, ...hr });
     add('head', H(0.045 * m, 0.072, 0.066), H(0.040 * m, 0.082, 0.070), 0.022, 0.018, o.skin, { k: 0.025, ...hr });
     add('head', H(0.083 * m, 0.105, 0.0), H(0.086 * m, 0.085, -0.002), 0.017, 0.013, o.skin, { s: [0.5, 1], k: 0.01, ...hr });
   }
-  add('head', H(-0.016, 0.040, 0.104), H(0.016, 0.040, 0.104), 0.007, 0.007, o.lips ?? o.skin, { sub: !!o.gape, k: 0.012, ...hr });
+  add('head', H(-0.017, 0.040, o.gape ? 0.104 : 0.0895), H(0.017, 0.040, o.gape ? 0.104 : 0.0895), 0.007, 0.007, o.lips ?? o.skin, { sub: !!o.gape, k: 0.012, ...hr });
+  if (!o.gape) for (const m of [1, -1]) add('head', H(0.018 * m, 0.1335, 0.1045), H(0.050 * m, 0.1340, 0.0885), 0.0036, 0.0024, o.hair, { k: 0.004, over: 0.0015, ...hr });
   if (o.gape) add('head', H(-0.012, 0.030, 0.100), H(0.012, 0.030, 0.100), 0.020, 0.020, '#1a0505', { sub: true, k: 0.012, ...hr });
   if (o.hair) {
     add('head', H(0, 0.140, -0.026), H(0, 0.158, 0.006), 0.101, 0.092, o.hair, { s: [0.92, 1.04], k: 0.012, over: 0.003, ...hr });
@@ -112,15 +115,15 @@ const bloody = (amount, dirt = 0.4) => (c, x, y, z, p, smooth, noise) => {
 const DEAD = '#7f8470', SOCKET = '#2a1512';
 const HUMANS = {
   player: { bones: [1, 0.94], o: { skin: '#c39a80', lips: '#8f5a4e', hair: '#2b1a12', hairLong: true, fringe: true, bust: true, girth: 0.90, arm: 0.86, leg: 0.95, top: '#2f4a57', shortSleeve: true, glove: '#1d1b1a', legs: '#2c2d33',
-    belt: '#3a2618', boot: '#1f1712', highBoot: true, vest: '#23282b', pouch: '#343a35', holster: '#191512', socket: '#8c6656' }, paint: bloody(0.0, 0.25) },
-  shambler: { bones: [1, 1], o: { skin: DEAD, socket: SOCKET, gape: true, hair: '#2a2620', top: '#6d7078', shortSleeve: true, legs: '#2f3542', belt: '#1b1512', boot: '#17130f', wounds: [['chest', 0.09, 0.02, 0.13, 0.035], ['head', 0.05, 0.05, 0.08, 0.022]] }, paint: bloody(0.45) },
-  worker: { bones: [1.03, 1.04], o: { skin: '#87866f', socket: SOCKET, gape: true, top: '#8a5a24', legs: '#31424f', boot: '#241a12', highBoot: true, girth: 1.08, lostArm: 'L', collar: '#5d3c18', wounds: [['spine', -0.08, 0.02, 0.12, 0.045]] }, paint: bloody(0.5) },
-  runner: { bones: [1.02, 0.92], o: { skin: '#8d6b5e', socket: '#170606', gape: true, girth: 0.80, arm: 0.76, leg: 0.80, hair: '#120d0b', hairLong: true, top: '#7c2f2a', shortSleeve: true, legs: '#4a4a44', boot: '#5a5048', wounds: [['chest', -0.06, 0.03, 0.11, 0.03], ['spine', 0.05, 0.03, 0.11, 0.03]] }, paint: bloody(0.6) },
+    belt: '#3a2618', boot: '#1f1712', highBoot: true, vest: '#23282b', pouch: '#343a35', holster: '#191512', socket: '#8c6656' }, blood: 0 },
+  shambler: { bones: [1, 1], o: { skin: DEAD, socket: SOCKET, gape: true, hair: '#2a2620', top: '#6d7078', shortSleeve: true, legs: '#2f3542', belt: '#1b1512', boot: '#17130f', wounds: [['chest', 0.09, 0.02, 0.13, 0.035], ['head', 0.05, 0.05, 0.08, 0.022]] }, blood: 0.45 },
+  worker: { bones: [1.03, 1.04], o: { skin: '#87866f', socket: SOCKET, gape: true, top: '#8a5a24', legs: '#31424f', boot: '#241a12', highBoot: true, girth: 1.08, lostArm: 'L', collar: '#5d3c18', wounds: [['spine', -0.08, 0.02, 0.12, 0.045]] }, blood: 0.5 },
+  runner: { bones: [1.02, 0.92], o: { skin: '#8d6b5e', socket: '#170606', gape: true, girth: 0.80, arm: 0.76, leg: 0.80, hair: '#120d0b', hairLong: true, top: '#7c2f2a', shortSleeve: true, legs: '#4a4a44', boot: '#5a5048', wounds: [['chest', -0.06, 0.03, 0.11, 0.03], ['spine', 0.05, 0.03, 0.11, 0.03]] }, blood: 0.6 },
   bloater: { bones: [1.03, 1.22], o: { skin: '#8b8f62', socket: SOCKET, gape: true, fat: 0.10, girth: 1.25, arm: 1.45, leg: 1.12, top: '#8f8a78', shortSleeve: true, legs: '#4b4438', boot: '#1c1713', apron: '#9c9a88',
-    boils: [['chest', 0.13, 0.10, 0.10, 0.045], ['spine', -0.17, 0.02, 0.13, 0.055], ['neck', 0.07, 0.02, 0.03, 0.045], ['head', -0.07, 0.10, 0.05, 0.03], ['armL', 0.05, -0.08, 0.05, 0.04], ['spine', 0.10, 0.09, 0.22, 0.04]] }, paint: bloody(0.35) },
-  crawler: { bones: [1, 0.98], o: { skin: '#7b7763', socket: SOCKET, gape: true, girth: 0.92, top: '#4c5a46', legs: '#33302a', boot: '#17130f', legless: true, hair: '#4b4236', wounds: [['spine', 0.05, 0.0, 0.12, 0.05]] }, paint: bloody(0.7) },
+    boils: [['chest', 0.13, 0.10, 0.10, 0.045], ['spine', -0.17, 0.02, 0.13, 0.055], ['neck', 0.07, 0.02, 0.03, 0.045], ['head', -0.07, 0.10, 0.05, 0.03], ['armL', 0.05, -0.08, 0.05, 0.04], ['spine', 0.10, 0.09, 0.22, 0.04]] }, blood: 0.35 },
+  crawler: { bones: [1, 0.98], o: { skin: '#7b7763', socket: SOCKET, gape: true, girth: 0.92, top: '#4c5a46', legs: '#33302a', boot: '#17130f', legless: true, hair: '#4b4236', wounds: [['spine', 0.05, 0.0, 0.12, 0.05]] }, blood: 0.7 },
   brute: { bones: [1.24, 1.30], o: { skin: '#6f665c', socket: '#0c0202', gape: true, girth: 1.42, arm: 1.55, leg: 1.35, top: '#2c2f2c', shortSleeve: true, legs: '#26241f', boot: '#12100e', highBoot: true, claw: 'R', collar: '#4e1512',
-    boils: [['armR', -0.05, 0.03, 0.02, 0.10, '#6b1f1a'], ['chest', -0.14, 0.12, 0.10, 0.075, '#701d18'], ['armR', -0.08, -0.14, 0.04, 0.07, '#5b1a16'], ['neck', -0.09, -0.02, 0.0, 0.07, '#6b1f1a']] }, paint: bloody(0.4) },
+    boils: [['armR', -0.05, 0.03, 0.02, 0.10, '#6b1f1a'], ['chest', -0.14, 0.12, 0.10, 0.075, '#701d18'], ['armR', -0.08, -0.14, 0.04, 0.07, '#5b1a16'], ['neck', -0.09, -0.02, 0.0, 0.07, '#6b1f1a']] }, blood: 0.4 },
 };
 
 function dogProto() {
@@ -152,27 +155,29 @@ function dogProto() {
   }
   add('chest', [0.09, 0.56, 0.08], [0.09, 0.56, 0.12], 0.045, 0.04, flesh, { sub: true, k: 0.02 });
   add('hips', [-0.08, 0.58, -0.28], [-0.08, 0.58, -0.26], 0.04, 0.04, flesh, { sub: true, k: 0.02 });
-  return buildBody({ bones: B, parts: P, cell: 0.0125, paint: bloody(0.45, 0.1) });
+  return buildBody({ bones: B, parts: P, cell: 0.0125, paint: bloody(0, 0.1), stuff: (p) => (p.c === fur ? [0, 1, 0] : [1, 0, 0]) });
 }
 
-const protos = {}, skinMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.0 });
+const protos = {}, mats3 = {};
+/** What a part is made of decides how the shader ages it: skin, hair, leather, or cloth when none of them. */
+const stuff = (o) => (p) => (p.c === o.skin || p.c === o.lips || p.c === o.socket ? [1, 0, 0] : p.c === o.hair ? [0, 1, 0] : [o.boot, o.belt, o.glove, o.holster].includes(p.c) ? [0, 0, 1] : p.sub || p.over === 0.01 ? [1, 0, 0] : [0, 0, 0]);
 export function character(kind) {
   const def = HUMANS[kind];
   if (!protos[kind]) {
     if (kind === 'dog') protos[kind] = dogProto();
-    else { const B = humanBones(...def.bones); protos[kind] = buildBody({ bones: B, parts: humanParts(B, def.o), cell: kind === 'player' ? 0.0125 : 0.0145, paint: def.paint }); }
+    else { const B = humanBones(...def.bones); protos[kind] = buildFigure({ bones: B, parts: humanParts(B, def.o), cell: kind === 'player' ? 0.0125 : 0.0145, paint: bloody(0, kind === 'player' ? 0.25 : 0.4), stuff: stuff(def.o) }); }
   }
-  const c = instantiate(protos[kind], skinMat);
+  const c = instantiate(protos[kind], (mats3[kind] ??= wornMaterial(kind === 'dog' ? { blood: 0.5, dead: 1, skin: '#6a1a14' } : { blood: def.blood, dead: kind === 'player' ? 0 : 1, skin: def.o.skin })));
   c.kind = kind;
   // eyes
   const dog = kind === 'dog', dead = kind !== 'player';
-  const em = new THREE.MeshStandardMaterial({ color: dead ? '#d8d2b0' : '#e8e4dc', emissive: dead ? (kind === 'brute' || kind === 'runner' ? '#a01208' : dog ? '#a8480a' : '#4a4632') : '#000', emissiveIntensity: 0.7, roughness: 0.2 });
-  const geo = new THREE.SphereGeometry(dog ? 0.010 : 0.0135, 8, 6);
+  const em = new THREE.MeshStandardMaterial({ color: dead ? '#a39a7c' : '#e8e4dc', emissive: dead ? (kind === 'brute' || kind === 'runner' ? '#a01208' : dog ? '#a8480a' : '#4a4632') : '#000', emissiveIntensity: 0.7, roughness: 0.2 });
+  const geo = new THREE.SphereGeometry(dog ? 0.010 : dead ? 0.0135 : 0.0122, 10, 8);
   for (const m of [1, -1]) {
     const e = new THREE.Mesh(geo, em);
-    dog ? e.position.set(0.036 * m, 0.035, 0.085) : e.position.set(0.034 * m * (def?.bones[1] > 1.2 ? 1 : 1), 0.109, 0.082);
+    dog ? e.position.set(0.036 * m, 0.035, 0.085) : e.position.set(0.034 * m * (def?.bones[1] > 1.2 ? 1 : 1), 0.109, dead ? 0.0775 : 0.0800);
     c.b.head.add(e);
-    if (!dead) { const i = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 8, 6), new THREE.MeshStandardMaterial({ color: '#2a1c12', roughness: 0.1 })); i.position.set(0.034 * m, 0.109, 0.0915); c.b.head.add(i); }
+    if (!dead) { const i = new THREE.Mesh(new THREE.SphereGeometry(0.0072, 10, 8), new THREE.MeshStandardMaterial({ color: '#2a1c12', roughness: 0.1 })); i.position.set(0.0335 * m, 0.1085, 0.0862); c.b.head.add(i); }
   }
   return c;
 }

@@ -7,7 +7,7 @@ const V = (a) => new THREE.Vector3(...a);
  * parts: [{ bone, a, b, ra, rb, s:[x,z] squash, k smoothness, c colour, sub }]
  * bones: { name: { parent, pos } } rest positions in model space, identity rest rotation.
  */
-export function buildBody({ bones, parts, cell = 0.016, paint }) {
+export function buildBody({ bones, parts, cell = 0.016, paint, stuff }) {
   const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate();
   for (const p of parts) {
     if (p.sub) continue;
@@ -88,7 +88,7 @@ export function buildBody({ bones, parts, cell = 0.016, paint }) {
   const kids = names.map((n) => names.filter((m) => bones[m].parent === n).map((m) => index[m]));
 
   // weights: the owning bone blends into its parent and children near the joints
-  const count = pos.length / 3, si = new Uint16Array(count * 4), sw = new Float32Array(count * 4), col = new Float32Array(count * 3);
+  const count = pos.length / 3, si = new Uint16Array(count * 4), sw = new Float32Array(count * 4), col = new Float32Array(count * 3), kind = stuff && new Float32Array(count * 3);
   const c0 = new THREE.Color(), noise = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
   const smooth = (x, y, z) => (Math.sin(x * 23 + 1.3) * Math.sin(y * 19 + z * 11) + Math.sin(y * 41 + x * 13) * Math.sin(z * 37 + 2)) * 0.5;
   for (let v = 0; v < count; v++) {
@@ -104,6 +104,7 @@ export function buildBody({ bones, parts, cell = 0.016, paint }) {
     inf.sort((m, n) => n[1] - m[1]).length = Math.min(4, inf.length);
     const sum = inf.reduce((s, e) => s + e[1], 0);
     inf.forEach(([j, w], n) => { si[v * 4 + n] = j; sw[v * 4 + n] = w / sum; });
+    if (stuff) kind.set(stuff(p), v * 3);
     c0.set(p.c ?? '#888');
     const g = 1 + 0.16 * smooth(x, y, z) + 0.10 * (noise(x, y, z) - 0.5);
     c0.multiplyScalar(g);
@@ -115,9 +116,18 @@ export function buildBody({ bones, parts, cell = 0.016, paint }) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  if (stuff) geo.setAttribute('stuff', new THREE.BufferAttribute(kind, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return { geo, bones, names };
+}
+
+/** Heads need more detail than a torso: build them on a finer grid and join both meshes on one skeleton. */
+export function buildFigure(o, fine = 0.0058) {
+  const head = o.parts.filter((p) => p.bone === 'head'), neck = o.parts.filter((p) => p.bone === 'neck'), a = buildBody({ ...o, parts: o.parts.filter((p) => p.bone !== 'head') }), b = buildBody({ ...o, parts: [...neck, ...head], cell: fine });
+  const geo = new THREE.BufferGeometry(), n = a.geo.attributes.position.count;
+  for (const [k, A] of Object.entries(a.geo.attributes)) { const B = b.geo.attributes[k], v = new A.array.constructor(A.array.length + B.array.length); v.set(A.array); v.set(B.array, A.array.length); geo.setAttribute(k, new THREE.BufferAttribute(v, A.itemSize)); }
+  geo.setIndex([...a.geo.index.array, ...Array.from(b.geo.index.array, (i) => i + n)]); return { ...a, geo };
 }
 
 /** Instantiate a built body: fresh skeleton, shared geometry. */
