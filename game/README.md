@@ -46,3 +46,11 @@ python game/tools/make_plates.py game/render game/web/assets hospital1 hospital2
 人物由 `tools/people` 离线雕刻、穿衣、烘焙而成（见该目录的 README）；五官位置参考 MediaPipe 标准脸部网格，Apache License 2.0。
 
 场景模型与材质来自 [Poly Haven](https://polyhaven.com)，CC0 授权。
+
+## 动作数据
+
+`web/assets/clips.bin` 里的 28 段动作来自 Quaternius 的 Universal Animation Library 1 与 2（CC0 1.0，标准版），由 `tools/motion/retarget.py` 重定向到游戏骨架：
+
+    python tools/motion/retarget.py web/assets/clips.bin AnimationLibrary_Godot_Standard.glb UAL2_Standard.glb
+
+`node test/strip.mjs assets/people out.jpg player:run,shambler:zwalk`（在 `web/` 里运行）把任意动作或状态拍成八格连续图，并量出脚底打滑的速度。

@@ -36,7 +36,7 @@ export class Player {
     this.cool -= dt; this.inv -= dt; this.recoil *= Math.exp(-dt * 9); this.hurtT = Math.max(0, this.hurtT - dt); this.move = null; let speed = 0, turn = 0, aim = false;
     if (this.deadT) { this.deadT += dt; return this.pose(dt, {}); }
     if (g.s.poison) { this.poisonT = (this.poisonT ?? 0) + dt; if (this.poisonT > 1.6) { this.poisonT = 0; if (this.hp > 1) this.damage(1, { dot: true }); } }
-    if (this.pick) { this.pick += dt * 1.6; if (this.pick >= 1) this.pick = 0; return this.pose(dt, { pickup: this.pick || 0.999 }); }
+    if (this.pick) { this.pick += dt * (this.pickLow ? 1.5 : 1.25); if (this.pick >= 1) this.pick = 0; return this.pose(dt, { pickup: this.pick || 0.999, low: this.pickLow }); }
     if (this.grab) { if (input.queue.size) this.grab.struggle(input.queue.size); return this.pose(dt, { grabbed: true }); }
     if (this.hurtT > 0) return this.pose(dt, { hurt: Math.min(1, this.hurtT * 3) });
     if (this.quick > 0) { const s = Math.min(dt, this.quick); this.quick -= s; this.yaw = wrap(this.yaw + (Math.PI * s) / 0.32); return this.pose(dt, { turn: 1 }); }
@@ -67,7 +67,7 @@ export class Player {
       if (speed) {
         this.pos.x += d.x * speed * dt; this.pos.z += d.z * speed * dt; this.collide();
         const moved = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.stepD += moved; speed = Math.sign(speed) * Math.max(moved / dt, Math.abs(speed) * 0.35);
-        if (this.stepD > (this.move === 'run' ? 1.02 : 0.70)) { this.stepD = 0; g.audio.step(w.def.surface, this.move === 'run'); }
+        const foot = Math.floor(this.rig.phase * 2 - 0.14); if (foot !== this.footWas && this.stepD > 0.25) { this.footWas = foot; this.stepD = 0; g.audio.step(w.def.surface, this.move === 'run'); }
       }
       if (input.pressed('act')) g.interact();
     }

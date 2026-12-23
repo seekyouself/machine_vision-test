@@ -91,7 +91,7 @@ export class Enemy {
       case 'charge': if (this.t < 0.7) turnTo(ang, 1.3); else { turnTo(ang, 0.25); sp = D.charge; if (!this.did && dist < 1.25 && Math.abs(off) < 0.9) { this.did = true; if (p.damage(D.swipe)) { g.audio.play('slam'); p.pos.x += Math.sin(this.yaw) * 0.7; p.pos.z += Math.cos(this.yaw) * 0.7; } } const wall = g.world.ray(this.pos.x, this.pos.z, Math.sin(this.yaw), Math.cos(this.yaw), 0.3); if (wall < 0.6) { g.audio.play('slam'); g.shake(0.35); this.chargeT = 7; this.dir = 1; this.set('stagger'); break; } } if (this.t > 2.1) { this.chargeT = 7; this.set('chase'); } break;
       case 'stagger': if (this.t > (D.boss ? 1.1 : 0.75)) { this.cool = Math.max(this.cool, 0.35); this.set('chase'); } break;
       case 'down': if (this.t > 2.6) { this.cool = 1.0; this.set('rise'); } break;
-      case 'rise': if (this.t > 1.0) this.set('chase'); break;
+      case 'rise': if (this.t > 1.4) this.set('chase'); break;
     }
     if (sp) { this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; }
     if (this.mode !== 'grab') { for (const e of g.enemies) { if (e === this || e.dead) continue; const x = this.pos.x - e.pos.x, z = this.pos.z - e.pos.z, d = Math.hypot(x, z) || 1e-3, m = D.radius + e.def.radius; if (d < m) { this.pos.x += x / d * (m - d) * 0.5; this.pos.z += z / d * (m - d) * 0.5; } } if (!this.air && !this.isLow() && dist < D.radius + PLAYER.radius && dist > 1e-3) { const m = D.radius + PLAYER.radius - dist; this.pos.x -= dx / dist * m * 0.6; this.pos.z -= dz / dist * m * 0.6; } }
@@ -122,7 +122,7 @@ export class Enemy {
   gaze() { if (this.dead || !this.awake || this.def.blind) return 0; const p = this.g.player.pos, a = Math.atan2(p.x - this.pos.x, p.z - this.pos.z) - this.yaw, w = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(w) > 2.2 ? 0 : Math.max(-0.95, Math.min(0.95, w)); }
   pose(dt) {
     if (this.def.pool) { if (this.dead) this.rise = -2.0 - Math.min(2.8, this.t * 0.5); this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; const T = { lash: 1.25, spit: 1.3 }[this.mode] ?? 1; return poseEnemy(this.rig, dt, { mode: this.mode, t: this.t / T, rise: this.rise ?? -4.7 }, this.kind); }
-    const m = { wander: 'idle', ready: this.kind === 'dog' ? 'ready' : 'chase', charge: 'chase', rise: 'idle' }[this.mode] ?? this.mode, len = { swipe: this.def.swipeTime, vomit: 1.25, leap: 0.46, stagger: 0.75 }[this.mode] ?? 1;
-    this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; poseEnemy(this.rig, dt, { mode: m, speed: this.speed, t: this.mode === 'dead' || this.mode === 'down' ? this.t : this.t / len, dir: this.dir, look: this.gaze() }, this.kind); this.ground?.update(this.g.world.floorY(this.pos.x, this.pos.z));
+    const m = { wander: 'idle', ready: this.kind === 'dog' ? 'ready' : 'chase', charge: 'chase' }[this.mode] ?? this.mode, len = { swipe: this.def.swipeTime, vomit: 1.25, leap: 0.46, stagger: this.def.boss ? 1.1 : 0.75, rise: 1.4 }[this.mode] ?? 1;
+    this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; poseEnemy(this.rig, dt, { mode: m, speed: this.speed, t: this.mode === 'dead' || this.mode === 'down' ? this.t : this.t / len, dir: this.dir, dist: this.g.player ? Math.hypot(this.g.player.pos.x - this.pos.x, this.g.player.pos.z - this.pos.z) : 9, look: this.gaze() }, this.kind); this.ground?.update(this.g.world.floorY(this.pos.x, this.pos.z));
   }
 }

@@ -1,5 +1,6 @@
-// Procedural animation: every frame a pose function sets target rotations, the rig eases towards them.
+// Every frame a pose function sets target rotations, from recorded clips and by hand, and the rig eases towards them.
 import * as THREE from 'three';
+import { CLIPS, BONES, joint, hips } from './clips.js';
 
 const e = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion();
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3();
@@ -13,15 +14,35 @@ export class Rig {
     this.hip = new THREE.Vector3(); this.hipNow = new THREE.Vector3();
     this.ik = []; this.curl = { L: 0, R: 0 }; this.lk = 0; this.h = (this.b.hips.userData.rest?.y ?? 0.95) / 0.95; this.w = Math.abs(this.b.thighL?.userData.rest.x ?? 0.098) / 0.098; this.ft = Object.fromEntries(['L', 'R'].map((s) => [s, { on: false, w: 0, p: 0, pw: 0, now: new THREE.Vector3(s === 'L' ? 0.1 : -0.1, 0.085, 0), want: new THREE.Vector3() }])); this.phase = Math.random(); this.time = Math.random() * 50; this.seed = Math.random() * 100;
   }
-  begin() { for (const n of this.names) this.target[n].identity(); this.hip.set(0, 0, 0); this.ik.length = 0; this.ft.L.on = this.ft.R.on = false; this.curl.L = this.curl.R = 0.12; this.spread = 0; this.jaw = 0; this.lookAt = 0; }
+  begin() { for (const n of this.names) this.target[n].identity(); this.hip.set(0, 0, 0); this.ik.length = 0; this.ft.L.on = this.ft.R.on = false; this.curl.L = this.curl.R = 0.12; this.spread = 0; this.jaw = 0; this.lookAt = 0; this.rec = null; this.ease = null; }
+  /** Take the pose of a recorded clip at t seconds. part: all, legs (pelvis and below) or upper; w blends over what is set already. */
+  play(name, t, { w = 1, part = 'all' } = {}) {
+    const c = CLIPS[name]; for (let i = 0; i < BONES.length; i++) { const n = BONES[i], T = this.target[n]; if (!T || (part !== 'all' && LOW.test(n) !== (part === 'legs'))) continue; joint(c, i, t, q0); if (w >= 1) T.copy(q0); else T.slerp(q0, w); }
+    if (part !== 'upper') { hips(c, t, v0).multiplyScalar(this.h); if (w >= 1) this.hip.copy(v0); else this.hip.lerp(v0, w); this.ft.L.on = this.ft.R.on = false; this.rec = name; } this.recUp = part !== 'legs';
+  }
+  /** Walk on the spot at exactly the ground speed: cycle a with w of cycle b in the legs and up of it above the belt (two clips whose feet land together). Returns the phase angle. */
+  cycle(dt, speed, a, b = a, w = 0, up = w) {
+    const len = (n) => CLIPS[n].speed * CLIPS[n].T * (GRIP[n] ?? 1), L = (len(a) * (1 - w) + len(b) * w) * this.h * (b === 'jog' ? (a === 'walk' ? 0.78 : w > 0.3 ? 1 : 0.88) : 1); this.phase = (this.phase + dt * speed / L + 10) % 1; const at = (n) => (this.phase + (SHIFT[n] ?? 0)) * CLIPS[n].T;
+    this.play(a, at(a)); if (w) this.play(b, at(b), { w, part: 'legs' }); if (up) this.play(b, at(b), { w: up, part: 'upper' }); this.recUp = true; this.rec = a + b; this.settle(w > 0.15 && b !== 'zWalk'); return this.phase * 2 * Math.PI;
+  }
+  /** Bring the lower sole down (or up) to the floor; a runner may leave it. */
+  settle(air) {
+    let y = Infinity; const R = (n) => this.b[n].userData.rest; q1.copy(this.target.hips); const H = v0.copy(R('hips')).add(this.hip), hy = H.y;
+    for (const s of ['L', 'R']) { let p = hy; q2.copy(q1); for (const n of ['thigh', 'shin', 'foot', 'toe']) { p += v1.copy(R(n + s)).applyQuaternion(q2).y; q2.multiply(this.target[n + s]); if (n === 'foot') y = min(y, p + v1.set(0, -0.085, -0.045).multiplyScalar(this.h).applyQuaternion(q2).y); } y = min(y, p + v1.set(0, -0.022, 0).multiplyScalar(this.h).applyQuaternion(q2).y, p + v1.set(0, -0.022, 0.07).multiplyScalar(this.h).applyQuaternion(q2).y); }
+    this.hip.y -= air && y > 0 ? y * 0.4 : y; return y;
+  }
+  /** Pull a joint part of the way to a pose of its own. */
+  mix(w, n, x = 0, y = 0, z = 0) { if (this.target[n] && w > 0) this.target[n].slerp(q0.setFromEuler(e.set(x, y, z, 'YXZ')), min(1, w)); }
+  /** Turn a joint further, on top of what is set. */
+  add(n, x = 0, y = 0, z = 0) { if (this.target[n]) this.target[n].multiply(q0.setFromEuler(e.set(x, y, z, 'YXZ'))); }
   /** Things that follow from the main pose: shoulder girdle, fingers, jaw, a tail of hair. */
   follow(dt) {
     const b = this.b; if (!b.clavL) return;
     for (const [s, m] of [['L', 1], ['R', -1]]) {
       const ik = this.ik.find((q) => q[0] === s); let up, fw;
       if (ik) { up = (ik[2] / this.h - 1.05) * 0.55; fw = ik[3] * 0.55; } else { v0.set(0, -1, 0).applyQuaternion(this.target['arm' + s]); up = max(0, v0.y + 0.55) * 0.42; fw = v0.z * 0.22; }
-      this.rot('clav' + s, 0, -m * min(0.32, max(-0.18, fw)), m * min(0.42, max(-0.06, up)));
-      const c = this.curl[s], j = sin(this.time * 1.7 + (m > 0 ? 0 : 2) + this.seed) * 0.03; this.rot('fing' + s, this.spread * 0.2, 0, -m * (c * 1.15 + j)); this.rot('tip' + s, 0, 0, -m * (c * 1.25 + j)); this.rot('thum' + s, c * 0.25, -m * c * 0.75, -m * c * 0.10);
+      if (ik || !this.rec || !this.recUp) this.rot('clav' + s, 0, -m * min(0.32, max(-0.18, fw)), m * min(0.42, max(-0.06, up)));
+      const c = this.curl[s]; if (this.rec && this.recUp && c <= 0.5) continue; const j = sin(this.time * 1.7 + (m > 0 ? 0 : 2) + this.seed) * 0.03; this.rot('fing' + s, this.spread * 0.2, 0, -m * (c * 1.15 + j)); this.rot('tip' + s, 0, 0, -m * (c * 1.25 + j)); this.rot('thum' + s, c * 0.25, -m * c * 0.75, -m * c * 0.10);
     }
     this.rot('jaw', this.jaw);
     if (b.tail) {                                                                // a damped pendulum driven by the way the head moves
@@ -36,7 +57,7 @@ export class Rig {
   reach(side, x, y, z, pole = [0.3, -1, -0.4], hand = null) { this.ik.push([side, x, y, z, pole, hand]); }
   end(dt, k = 14, hipK = k, legK = 32) {
     this.lk += ((this.lookAt ?? 0) - this.lk) * (1 - Math.exp(-dt * 4)); if (abs(this.lk) > 0.01 && this.b.neck) { this.target.head.premultiply(q0.setFromAxisAngle(v0.set(0, 1, 0), this.lk * 0.62)); this.target.neck.premultiply(q0.setFromAxisAngle(v0, this.lk * 0.28)); if (this.target.chest) this.target.chest.premultiply(q0.setFromAxisAngle(v0, this.lk * 0.10)); }
-    this.follow(dt);
+    this.follow(dt); if (this.rec !== this.recWas) { this.recWas = this.rec; this.recT = 0; } this.recT += dt; if (this.rec) { const u = min(1, this.recT / (this.ease ?? 0.30)); k = hipK = (this.ease ? 3 : 9) + 61 * u * u; }      // ease into a new clip, then follow it closely
     const s = 1 - Math.exp(-dt * k), h = 1 - Math.exp(-dt * hipK);
     const solved = new Set(this.ik.flatMap(([s]) => ['arm' + s, 'fore' + s, 'hand' + s])); for (const s of ['L', 'R']) if (this.ft[s].on) for (const n of ['thigh', 'shin', 'foot']) solved.add(n + s); else this.ft[s].w = 0;
     for (const n of this.names) if (!solved.has(n)) this.b[n].quaternion.slerp(this.target[n], n === 'hips' ? h : s);
@@ -91,43 +112,36 @@ export class Rig {
     const toe = this.b['toe' + s]; if (toe) { q3.setFromEuler(e.set(-min(0.75, max(0, f.p) * 0.85), 0, 0)); toe.quaternion.slerp(q3, f.w); this.target['toe' + s].copy(toe.quaternion); }
   }
 }
-const sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const GRIP = { walk: 0.92, zWalk: 0.78 }, SHIFT = { jog: 0.95, sprint: 0.87 }, LOW = /^(hips|thigh|shin|foot|toe)/, sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ---------------------------------------------------------------- player
 /** st: {move, speed, turn, aim, pitch, weapon, recoil, reload, slash, hurt, grabbed, dead, pickup, danger} */
 export function posePlayer(r, dt, st) {
   r.begin(); r.time += dt; const t = r.time, br = sin(t * 1.7), danger = st.danger, long = st.weapon === 'shotgun', run = st.move === 'run';
-  if (st.dead) {                                                               // the knees go first, then she pitches forward
-    const kn = sm(0, 0.45, st.dead), f = Math.pow(min(1, max(0, st.dead - 0.35) / 0.55), 2), b = st.dead > 0.9 ? Math.exp(-(st.dead - 0.9) * 9) * 0.10 * abs(sin((st.dead - 0.9) * 14)) : 0;
-    r.rot('hips', 0.25 * kn + 1.18 * f - b, 0.3 * f, 0.10 * f); r.hip.set(0, -0.40 * kn - 0.41 * f, 0.05 * kn + 0.30 * f); r.rot('thighL', -0.95 * kn + 1.0 * f); r.rot('shinL', 1.75 * kn - 1.55 * f); r.rot('thighR', -0.55 * kn + 0.55 * f); r.rot('shinR', 1.75 * kn - 1.0 * f); r.rot('footL', 0.7 * f); r.rot('footR', 0.7 * f);
-    r.rot('spine', 0.35 * kn - 0.3 * f, 0, 0); r.rot('armL', -0.4 * kn - 1.9 * f, 0, 0.5 * f); r.rot('armR', -0.6 * kn, 0, -0.45 * f); r.rot('foreL', -0.6); r.rot('foreR', -0.4); r.rot('head', 0.35 * kn - 0.5 * f, 0.75 * f, 0);
-    return r.end(dt, 13);
-  }
+  if (st.dead) { r.play('death', st.dead); r.jaw = 0.12; return r.end(dt); }
   let a = 0, sw = 0, co = 0;
-  if (st.move) { a = r.gait(dt, st.speed, { run, back: st.move === 'back', limp: danger * (run ? 0.6 : 0.9) }); sw = sin(a); co = cos(a); }
-  else if (st.turn) { r.phase = (r.phase + dt * 1.5) % 1; for (const [s, m, k] of [['L', 1, 0], ['R', -1, 0.5]]) { const c = (r.phase + k) % 1; r.foot(s, 0.09 * m, c < 0.5 ? 0.06 * sin(c * 2 * Math.PI) : 0, 0.05 * m, c < 0.5 ? 0.35 * sin(c * 2 * Math.PI) : 0); } r.hip.y -= 0.03; }
-  else r.stand(t, { l: 0.07, r: -0.05, k: 1 + danger });
-  const mv = st.move ? 1 : 0, drift = sin(t * 0.55 + r.seed); r.curl.L = run ? 0.75 : 0.16; r.curl.R = st.weapon ? 0.80 : run ? 0.75 : 0.18; r.jaw = run ? 0.05 + 0.03 * sin(t * 7) : danger * (0.05 + 0.025 * sin(t * 3)); r.lookAt = st.aim ? 0 : st.look ?? 0;
-  r.rot('hips', run ? 0.16 : 0.02 * mv, -co * (run ? 0.16 : 0.11) * mv, -sw * 0.045 * mv + (1 - mv) * drift * 0.030);
-  r.rot('spine', (run ? 0.16 : 0.03) + danger * 0.24 + br * 0.008, co * (run ? 0.18 : 0.10) * mv, danger * 0.10 + sw * 0.03 * mv - (1 - mv) * drift * 0.035);
-  r.rot('chest', (run ? 0.08 : 0.01) + br * 0.014 * (1 + danger * 1.6), co * (run ? 0.18 : 0.09) * mv, 0);
-  r.rot('neck', -danger * 0.10 - (run ? 0.10 : 0), 0, 0); r.rot('head', run ? -0.16 : -0.02 - danger * 0.06 + cos(2 * a) * 0.012 * mv, -co * 0.07 * mv + (1 - mv) * (sin(t * 0.4) * 0.16 + sin(t * 0.23 + 2) * 0.14), 0);
+  r.curl.L = run ? 0.55 : 0.16; r.curl.R = st.weapon ? 0.80 : run ? 0.55 : 0.18; r.jaw = run ? 0.05 + 0.03 * sin(t * 7) : danger * (0.05 + 0.025 * sin(t * 3)); r.lookAt = st.aim ? 0 : st.look ?? 0;
+  if (st.move === 'back') a = r.cycle(dt, -st.speed, 'walk'); else if (st.move) a = run ? r.cycle(dt, st.speed, 'walk', 'jog', 0.27, 0.72) : r.cycle(dt, st.speed, 'walk', 'zWalk', 0.42 * danger);
+  else { r.play('idle', t); if (st.turn) { r.phase = (r.phase + dt * 1.5) % 1; for (const [s, m, k] of [['L', 1, 0], ['R', -1, 0.5]]) { const c = (r.phase + k) % 1; r.foot(s, 0.09 * m, c < 0.5 ? 0.06 * sin(c * 2 * Math.PI) : 0, 0.05 * m, c < 0.5 ? 0.35 * sin(c * 2 * Math.PI) : 0); } } else r.settle(); }
+  const mv = st.move ? 1 : 0; sw = sin(a); co = cos(a);
+  r.add('spine', danger * (mv ? 0.12 : 0.24), 0, danger * 0.08); r.add('chest', br * 0.012 * (1 + danger * 1.6)); r.add('head', run ? -0.10 : -danger * 0.10, (1 - mv) * (sin(t * 0.4) * 0.16 + sin(t * 0.23 + 2) * 0.14), 0);
   if (st.pickup) {
-    const k = sin(min(1, st.pickup) * Math.PI);
+    if (!st.low) { r.play('pick', st.pickup * CLIPS.pick.T); r.settle(); r.add('spine', 0.12 * sin(st.pickup * Math.PI)); return r.end(dt); }
+    r.rec = null; const k = sin(min(1, st.pickup) * Math.PI);
     r.rot('hips', 0.42 * k); r.hip.y -= 0.40 * k; r.hip.z -= 0.06 * k; r.foot('L', 0.10, 0, 0.16 * k, 0); r.foot('R', -0.10, 0.07 * k, -0.20 * k, 0.9 * k); r.rot('spine', 0.55 * k); r.rot('head', -0.15 * k);
     r.rot('armR', -1.2 * k, 0, -0.1); r.rot('armL', -0.3 * k, 0, 0.2);
     return r.end(dt, 16);
   }
   if (st.grabbed) {
-    r.jaw = 0.22; r.curl.L = r.curl.R = 0.65; r.lookAt = 0;
+    r.rec = null;    r.jaw = 0.22; r.curl.L = r.curl.R = 0.65; r.lookAt = 0;
     r.rot('spine', -0.28 + sin(t * 17) * 0.06, sin(t * 13) * 0.16, 0); r.rot('head', -0.35, sin(t * 11) * 0.3, 0); r.rot('hips', -0.10); r.foot('L', 0.11, 0, 0.10); r.foot('R', -0.11, 0.02, -0.26 + sin(t * 9) * 0.02, 0.35); r.hip.y -= 0.05;
     r.reach('L', 0.16, 1.38 + sin(t * 15) * 0.05, 0.36, [1, -0.6, 0], [-1.9, 0, 0]); r.reach('R', -0.16, 1.36 + cos(t * 14) * 0.05, 0.36, [1, -0.6, 0], [-1.9, 0, 0]);
     return r.end(dt, 16);
   }
-  if (st.hurt > 0) { r.jaw = 0.20 * st.hurt; r.curl.L = 0.4; r.lookAt = 0; r.foot('L', 0.11, 0, 0.12); r.foot('R', -0.12, 0, -0.22, 0.2); r.hip.set(0, -0.07 * st.hurt, -0.07 * st.hurt); r.rot('hips', -0.12 * st.hurt, 0.2 * st.hurt, 0); r.rot('spine', 0.55 * st.hurt, 0.4 * st.hurt, 0); r.rot('head', 0.25 * st.hurt, -0.4 * st.hurt, 0); r.reach('L', 0.10, 1.12, 0.20); return r.end(dt, 18); }
+  if (st.hurt > 0) { r.play('hitChest', (1 - st.hurt) * CLIPS.hitChest.T); r.settle(); r.jaw = 0.20 * st.hurt; r.lookAt = 0; r.reach('L', 0.10, 1.12, 0.20); return r.end(dt); }
 
   const knife = st.weapon === 'knife';
-  if (st.aim) r.curl.L = knife ? 0.7 : 0.62;
+  if (st.aim) { r.rec = null; r.curl.L = knife ? 0.7 : 0.62; }
   if (st.aim && knife) {
     const s = st.slash;   // 0..1 through the swing
     r.hip.set(0, -0.075, 0.05 * sin(min(1, s) * Math.PI)); r.foot('L', 0.10, 0, 0.24 + (s > 0 ? 0.06 : 0)); r.foot('R', -0.13, 0, -0.18, s > 0 ? 0.45 * sin(s * Math.PI) : 0.1); r.rot('hips', 0.04, -0.35, 0);
@@ -158,15 +172,9 @@ export function posePlayer(r, dt, st) {
     }
     return r.end(dt, rc > 0.2 ? 40 : 16);
   }
-  // relaxed arms: the forearm trails the upper arm
-  const lag = cos(a - 0.55);
   if (long) { r.reach('R', -0.16, 0.98 + sw * 0.015, 0.16 + co * 0.02 * mv, [1, -0.3, -0.8], [-1.05, 0.95, 0]); r.reach('L', 0.15, 1.16 + sw * 0.02, 0.29 + co * 0.02 * mv, [1, -1, -0.3], [-1.3, 0, 0.6]); }
-  else {
-    const A = run ? 0.70 : 0.36; r.rot('armL', mv ? co * A + (run ? 0.12 : 0) : 0.05, 0, run ? 0.02 : -0.19); r.rot('foreL', run ? -1.45 + lag * 0.25 : -0.24 - mv * (0.18 - lag * 0.16)); r.rot('handL', -0.05, 0, 0.05);
-    r.rot('armR', mv ? -co * A * 0.9 + (run ? 0.12 : 0) : 0.07, 0, run ? -0.02 : 0.19); r.rot('foreR', run ? -1.45 - lag * 0.25 : -0.30 - (st.weapon ? 0.12 : 0) - mv * (0.16 + lag * 0.14)); r.rot('handR', -0.08);
-    if (danger > 0.5 && !run) r.reach('L', 0.06, 1.10 + br * 0.008, 0.17, [1, -0.5, -0.4]);
-  }
-  r.end(dt, run ? 18 : 13);
+  else if (danger > 0.5 && !run) r.reach('L', 0.06, 1.06 + br * 0.008, 0.19, [1, -0.5, -0.4]);
+  r.end(dt);
 }
 const H = Math.PI / 2;
 
@@ -176,50 +184,48 @@ const BIG = new Set(['brute', 'tyrant']);
 export function poseZombie(r, dt, st, kind) {
   r.begin(); r.time += dt; const t = r.time, sd = r.seed, run = kind === 'runner', brute = BIG.has(kind), fat = kind === 'bloater', mat = kind === 'matron';
   const n1 = sin(t * 0.9 + sd) * 0.5 + sin(t * 1.7 + sd * 2) * 0.5, n2 = sin(t * 1.3 + sd * 3), tw = Math.pow(max(0, sin(t * 2.3 + sd * 5)), 24), m = st.mode, u = st.t ?? 0;
+  const over = m !== 'lying' && st.dir < 0;                                      // hit from the front: thrown on the back, and up again from there
+  if (m === 'dead' && r.floored) { r.play('knock', 9); r.jaw = 0.22; r.add('head', 0, 0.5 * sin(sd * 3)); return r.end(dt); } r.floored = over && (m === 'down' || m === 'rise' && u < 0.3);
+  if (over && (m === 'down' || m === 'dead')) { const c = m === 'down' || sin(sd * 3) > 0.2 ? 'knock' : 'death'; r.play(c, u * (brute ? 0.7 : 1)); const fly = r.settle(true); if (c === 'knock' && u < 0.6 && fly > 0) r.hip.y -= fly * 0.30; r.jaw = 0.22; if (m === 'down' && u > 1) { r.add('chest', 0, sin(t * 6) * 0.08); r.add('head', sin(t * 5) * 0.12, sin(t * 3.3) * 0.25); } return r.end(dt); }
+  if (m === 'rise') { r.jaw = 0.1; if (over) { r.play('getUp', u * CLIPS.getUp.T); r.play('zIdle', t, { w: sm(0.55, 1, u) }); r.end(dt); } else { if (u < 0.5) r.play('crouch', 0.4); else r.play('zIdle', t); r.settle(); r.ease = 0.55; r.end(dt); } return; }
   if (m === 'dead' || m === 'down' || m === 'lying') {                          // legs give way, the weight goes over, a dull bounce
     const back = st.dir < 0 ? -1 : 1, kn = sm(0, 0.30, u), f = Math.pow(min(1, max(0, u - 0.18) / (brute ? 0.75 : 0.50)), 2.2), q = u - 0.18 - (brute ? 0.75 : 0.50), b = q > 0 ? Math.exp(-q * 8) * 0.12 * abs(sin(q * 13)) : 0, lean = sin(sd * 7) * 0.22;
     r.rot('hips', back * (0.15 * kn + 1.33 * f - b), lean * f, lean * 0.5 * f); r.hip.set(lean * 0.2 * f, (-0.26 * kn - 0.54 * f * (fat ? 0.86 : 1)) * (0.5 + r.h * 0.5), 0.26 * back * f);
     const kl = kn * (1 - f); r.rot('thighL', -0.75 * kl - 0.25 * f, 0, 0.12); r.rot('shinL', 1.25 * kl + (0.35 + 0.3 * abs(sin(sd))) * f); r.rot('thighR', -0.55 * kl + 0.08 * f, 0, -0.12); r.rot('shinR', 1.2 * kl + 0.12 * f); r.rot('footL', 0.5 * f); r.rot('footR', 0.6 * f);
     r.rot('spine', back * -0.12 * f + 0.2 * kl, 0, lean * 0.4); r.rot('armL', back * -0.5 * f + (back > 0 ? -1.8 * f : 0) - 0.5 * kl, 0, 0.55 * f); r.rot('armR', 0.2 - 0.4 * kl, 0, -0.80 * f); r.rot('foreL', -0.35); r.rot('foreR', -0.7 * f); r.rot('head', back * -0.25 * kl + 0.05, 0.65 * f * (sin(sd * 3) > 0 ? 1 : -1), 0.2 * f); r.jaw = 0.20 * f; r.curl.L = 0.35; r.curl.R = 0.2;
     if (m === 'down') { r.rot('spine', 0, sin(t * 6) * 0.1, 0); r.rot('foreL', -0.6 + sin(t * 5) * 0.3); }
-    return r.end(dt, 16, 18);
+    r.settle(true); return r.end(dt, 16, 18);
   }
   if (m === 'eat') {
     r.jaw = 0.10 + 0.20 * sin(t * 9); r.curl.L = r.curl.R = 0.75;
-    r.rot('hips', 0.75); r.hip.set(0, -0.52 * r.h, 0); r.rot('thighL', -1.75, 0, 0.25); r.rot('shinL', 2.0); r.rot('thighR', -1.4, 0, -0.25); r.rot('shinR', 2.1); r.rot('footL', -0.3); r.rot('footR', -0.6);
-    const tug = max(0, sin(t * 1.9 + sd)); r.rot('spine', 0.50 + sin(t * 3) * 0.06 - tug * 0.18, sin(t * 1.1) * 0.12); r.rot('head', 0.35 + sin(t * 7) * 0.12 - tug * 0.35, sin(t * 2.2) * 0.2 + tug * 0.3); r.rot('armL', -0.95 + sin(t * 4) * 0.12, 0, 0.1); r.rot('armR', -0.95 - sin(t * 4) * 0.12, 0, -0.1); r.rot('foreL', -0.4 - tug * 0.5); r.rot('foreR', -0.4 - tug * 0.4);
-    return r.end(dt, 8);
+    const a = (t * 0.8 + sd) % 5.2, tug = max(0, sin(t * 1.9 + sd)); r.play('kneel', 1.1 + (a < 2.6 ? a : 5.2 - a)); r.add('spine', 0.30 + sin(t * 3) * 0.05 - tug * 0.16); r.add('head', 0.25 + sin(t * 7) * 0.12 - tug * 0.35, sin(t * 2.2) * 0.2 + tug * 0.3); r.add('foreL', -tug * 0.4); r.add('foreR', -tug * 0.4);
+    return r.end(dt);
   }
   const hunt = m === 'chase' || m === 'swipe' || m === 'grab'; r.curl.L = hunt ? 0.42 + n1 * 0.18 : 0.30 + n2 * 0.10; r.curl.R = hunt ? 0.36 - n1 * 0.18 : 0.22 - n2 * 0.10; r.lookAt = m === 'dead' || m === 'down' || m === 'lying' || m === 'eat' || m === 'grab' ? 0 : (st.look ?? 0) * (hunt ? 0.8 : 1);
   r.jaw = m === 'grab' ? 0.16 + 0.24 * sin(t * 13) : m === 'swipe' ? 0.32 : m === 'vomit' ? 0.5 : m === 'stagger' ? 0.25 : m === 'chase' ? 0.12 + 0.12 * max(0, sin(t * 2.1 + sd)) + tw * 0.1 : -0.04 + 0.05 * sin(t * 1.1 + sd) + tw * 0.2;
-  const moving = st.speed > 0.05, limp = run || brute || mat ? 0 : 0.55 + 0.4 * abs(sin(sd * 11)); let s = 0, co = 0;
-  if (moving) { const a = r.gait(dt, st.speed, { run: run || (brute && st.speed > 2.4), limp, lift: run ? 0.24 : brute ? 0.09 : mat ? 0.03 : 0.035, wide: fat ? 0.05 : brute ? 0.04 : 0.012, sway: fat ? 0.05 : brute ? 0.03 : 0.02, short: mat ? 0.7 : 1 }); s = sin(a); co = cos(a); }
-  else { r.stand(t * 1.3, { l: 0.10, r: -0.07, k: 2.2 }); }
-  r.rot('hips', run ? 0.22 : 0.05, -co * (brute ? 0.16 : 0.12), s * (fat ? 0.12 : 0.06) + n1 * 0.03);
-  r.rot('spine', (run ? 0.28 : brute ? 0.18 : fat ? -0.05 : 0.16) + n2 * 0.03, co * 0.14 + n1 * 0.06, n1 * 0.07 - s * 0.07);
-  r.rot('chest', brute ? 0.16 : 0.06, co * 0.06 + n1 * 0.07, 0.03); r.rot('neck', 0.05 + (limp ? 0.06 * abs(s) : 0), 0, n1 * 0.12); r.rot('head', (run ? -0.40 : -0.10) + n2 * 0.08 + tw * 0.25, n1 * 0.22 + tw * 0.5, 0.16 * sin(sd * 7) + n1 * 0.12 - s * 0.05);
-  const jit = run ? 0.10 : 0.05;
+  const v = 0.86 + 0.28 * abs(sin(sd * 11)); let a = 0; if (st.speed > 0.05) a = run || brute && st.speed > 2.4 ? r.cycle(dt, st.speed, 'zWalk', 'jog', brute ? 0.40 : 0.27, 0.75) : brute ? r.cycle(dt, st.speed, 'zWalk', 'walk', 0.60) : r.cycle(dt, st.speed, 'zWalk', 'walk', kind === 'cop' || kind === 'nurse' ? 0.35 : 0.12); else { r.play('zIdle', t * v + sd); r.settle(); }
+  const co = cos(a), s = sin(a), up = hunt ? 0.22 : 0.05;                         // the recorded walk looks at the floor; a hunting one lifts its face
+  r.add('hips', 0, 0, s * (fat ? 0.06 : 0.02) + n1 * 0.02); r.add('spine', (fat ? -0.32 : 0) - up + n2 * 0.03, n1 * 0.05, n1 * 0.05 + 0.10 * sin(sd * 5)); r.add('neck', -up * 0.6, 0, n1 * 0.06); r.add('head', -up * (run ? 0.6 : 1.4) + n2 * 0.06 + tw * 0.25, n1 * 0.16 + tw * 0.5, 0.20 * sin(sd * 7) + n1 * 0.08);
   if (mat && m !== 'swipe' && m !== 'stagger') {                                 // she feels her way: one long arm sweeps ahead, the head tilts to listen
-    const h = m === 'listen' ? 1 : 0; r.rot('spine', 0.42 - h * 0.30, sin(t * 0.8) * 0.16 * (1 - h)); r.rot('head', -0.30, sin(t * 0.7) * 0.5, h * 0.55 + sin(t * 1.1) * 0.1); r.rot('armL', -0.95 + sin(t * 1.1) * 0.18, 0, -0.10 + sin(t * 1.1) * 0.22); r.rot('foreL', -0.25 + sin(t * 1.7) * 0.10); r.rot('armR', -0.30 + co * 0.2, 0, 0.05); r.rot('foreR', -0.55 - h * 0.9); r.rot('handL', -0.35 + sin(t * 3) * 0.1);
-    return r.end(dt, 8);
+    const h = m === 'listen' ? 1 : 0; r.rot('spine', 0.42 - h * 0.30, sin(t * 0.8) * 0.16 * (1 - h)); r.rot('chest', 0.05); r.rot('neck', -0.12); r.rot('head', -0.42, sin(t * 0.7) * 0.5, h * 0.55 + sin(t * 1.1) * 0.1); r.rot('armL', -1.75 + sin(t * 1.1) * 0.18, 0, -0.10 + sin(t * 1.1) * 0.22); r.rot('foreL', -0.25 + sin(t * 1.7) * 0.10); r.rot('armR', -0.30 + co * 0.2, 0, 0.05); r.rot('foreR', -0.55 - h * 0.9); r.rot('handL', -0.35 + sin(t * 3) * 0.1);
+    return r.end(dt);
   }
-  if (m === 'chase' || m === 'grab') {
-    const g = m === 'grab' ? 1 : 0;
-    r.rot('armL', (run ? -0.6 : -1.15) - g * 0.35 + n1 * jit * 2 + co * (run ? 0.6 : 0.08), 0, -0.20); r.rot('foreL', run ? -1.2 : -0.45 - g * 0.6 + n2 * jit); r.rot('handL', -0.5);
-    r.rot('armR', (run ? -0.6 : -0.90) - g * 0.55 - n2 * jit * 2 - co * (run ? 0.6 : 0.08), 0, 0.20); r.rot('foreR', run ? -1.2 : -0.65 - g * 0.4 + n1 * jit); r.rot('handR', -0.6);
-    if (brute) { r.rot('armL', -0.20 + co * 0.40, 0, 0.06); r.rot('foreL', -0.6); r.rot('armR', 0.05 - co * 0.34, 0, -0.10); r.rot('foreR', -0.25); }
-    if (g) { r.rot('spine', 0.35 + sin(t * 12) * 0.08); r.rot('head', 0.15 + sin(t * 14) * 0.25, 0.35, 0.3); }
-  } else { r.rot('armL', 0.05 + n1 * 0.08 + co * 0.14, 0, -0.14); r.rot('foreL', -0.28 + n2 * 0.08); r.rot('armR', 0.0 - n1 * 0.08 - co * 0.14, 0, 0.12); r.rot('foreR', -0.40); }
-  if (m === 'swipe') {
-    const w = u < 0.45 ? u / 0.45 : 1, h = u < 0.45 ? 0 : min(1, (u - 0.45) / 0.18);
-    r.rot('spine', 0.1 + 0.35 * h, -0.75 * w + 1.5 * h, 0); r.rot('chest', 0.05, -0.35 * w + 0.7 * h, 0);
-    r.rot('armR', -0.6 * w - 1.0 * h, 0, -1.5 * w + 1.4 * h); r.rot('foreR', -0.9 * w + 0.7 * h); if (mat) { r.rot('armL', -0.6 * w - 0.9 * h, 0, 1.5 * w - 1.5 * h); r.rot('foreL', -0.8 * w + 0.6 * h); } r.foot('L', 0.13, 0, 0.12 + 0.20 * h); r.foot('R', -0.13, 0, -0.16, 0.5 * h); r.hip.y -= 0.06 * h; r.hip.z += 0.10 * h; r.rot('hips', 0.05 + 0.12 * h, -0.2 * w + 0.45 * h, 0);
-    return r.end(dt, h > 0 && u < 0.75 ? 28 : 10);
+  // arms come up as it closes in; each one has a stronger side
+  const g = m === 'grab' ? 1 : 0, near = g || (m === 'chase' && !brute ? sm(3.2, 1.5, st.dist ?? 9) * 0.9 + (sin(sd * 9) > 0.4 ? 0.3 : 0) : 0), side = sin(sd * 13) > 0 ? 1 : 0.55; r.arms = (r.arms ?? 0) + (near - (r.arms ?? 0)) * (1 - Math.exp(-dt * (g ? 12 : 4))); const A = min(1, r.arms) * (run ? 0.6 : 1);
+  if (m === 'chase' || g) {
+    const W = 1 / side * 0.6; r.mix(A * min(1, side + 0.1), 'armL', -1.55 - g * 0.15 + n1 * 0.10, 0, -0.16); r.mix(A, 'foreL', -0.40 - g * 0.6 + n2 * 0.06); r.mix(A, 'handL', -0.45); r.mix(A * min(1, W + 0.1), 'armR', -1.45 - g * 0.25 - n2 * 0.10, 0, 0.16); r.mix(A, 'foreR', -0.55 - g * 0.4 + n1 * 0.06); r.mix(A, 'handR', -0.55);
+    if (g) { r.add('spine', 0.10 + sin(t * 12) * 0.08); r.add('head', 0.45 + sin(t * 14) * 0.25, 0.35, 0.3); }
   }
-  if (m === 'vomit') { const w = u < 0.5 ? u / 0.5 : 1 - (u - 0.5) * 2; r.rot('spine', u < 0.5 ? -0.42 * w : 0.45 * w + 0.1); r.rot('head', u < 0.5 ? -0.45 * w : 0.1); r.rot('armL', 0.4, 0, 0.5); r.rot('armR', 0.4, 0, -0.5); return r.end(dt, 14); }
+  if (m === 'swipe') {                                                         // the claw lands at 0.52 of the swing
+    if (brute) { r.play(u < 0.62 ? 'hook' : 'hookRec', u < 0.62 ? sm(0, 0.62, u) * CLIPS.hook.T : (u - 0.62) / 0.38 * CLIPS.hookRec.T); r.hip.z *= 0.6; r.settle(); r.jaw = 0.4; }
+    else { const T = CLIPS.zScratch.T, k = u < 0.52 ? u / 0.52 * 0.47 : 0.47 + (u - 0.52) / 0.48 * 0.40; r.play('zScratch', k * T); if (mat) r.add('armL', -0.9 * sin(u * Math.PI), 0, 0.2); const hit = sm(0.40, 0.55, u) * (1 - sm(0.75, 1, u)); r.add('spine', -0.30 * hit); r.add('chest', -0.15 * hit); r.add('armR', -0.35 * hit); r.add('head', -0.3 - 0.4 * hit); r.settle(); }
+    r.end(dt); return;
+  }
+  if (m === 'vomit' || m === 'leap') r.rec = null;
+  if (m === 'vomit') { const w = u < 0.5 ? u / 0.5 : 1 - (u - 0.5) * 2; r.rot('spine', u < 0.5 ? -0.42 * w : 0.45 * w + 0.1); r.rot('head', u < 0.5 ? -0.45 * w : 0.1); r.stand(t, { l: 0.12, r: -0.08 }); r.rot('hips'); r.hip.y -= 0.03; r.rot('armL', 0.4, 0, 0.5); r.rot('armR', 0.4, 0, -0.5); return r.end(dt, 14); }
   if (m === 'leap') { r.rot('hips', 0.5); r.rot('spine', 0.3); r.rot('head', -0.6); r.rot('armL', -2.1, 0, -0.1); r.rot('armR', -2.1, 0, 0.1); r.rot('foreL', -0.4); r.rot('foreR', -0.4); r.ft.L.on = r.ft.R.on = false; r.rot('thighL', -0.9); r.rot('shinL', 1.2); r.rot('thighR', 0.6); r.rot('shinR', 0.5); return r.end(dt, 20); }
-  if (m === 'stagger') { const k = sin(min(1, u) * Math.PI); r.rot('spine', -0.45 * k * st.dir, 0.35 * k, 0.15 * k); r.rot('chest', -0.2 * k * st.dir); r.rot('head', -0.45 * k * st.dir, 0.3 * k); r.rot('armL', -0.5 * k, 0, 0.7 * k); r.rot('armR', 0.4 * k, 0, -0.7 * k); r.foot('L', 0.12, 0, 0.10 - 0.10 * k * st.dir); r.foot('R', -0.13, 0.05 * sin(k * 3.1), -0.05 - 0.30 * k * (st.dir > 0 ? 1 : -1), 0.2 * k); r.hip.set(0, -0.06 * k, -0.10 * k * st.dir); return r.end(dt, 22); }
-  r.end(dt, 9);
+  if (m === 'stagger') { const c = sin(sd * 5 + r.stag) > 0.3 ? 'hitHead' : 'hitChest', k = sin(min(1, u) * Math.PI); if (st.dir < 0) { r.play(c, u * 1.1 * CLIPS[c].T, { w: 0.85 * (1 - sm(0.45, 1, u)) }); r.add('spine', -0.30 * k, 0.30 * k * (c === 'hitHead' ? -1 : 1)); } else { r.add('spine', 0.55 * k, 0.25 * k); r.add('head', 0.3 * k); } r.settle(); r.add('armL', -0.4 * k, 0, 0.4 * k); r.add('armR', 0.2 * k, 0, -0.4 * k); r.rec = 'stagger'; } else r.stag = t;
+  r.end(dt);
 }
 
 export function poseCrawler(r, dt, st) {

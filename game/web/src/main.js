@@ -71,7 +71,7 @@ class Game {
     try { if (kind === 'door') await this.useDoor(o); else if (kind === 'spot') await o.run(this); else await this.pickup(o, R); } finally { this.lock--; }
   }
   async pickup(o, R) {
-    this.player.pick = 0.01; await this.wait(0.35); if (o.file) { this.audio.play('slot'); await this.readFile(o.file); this.addFile(o.file); R.taken[o.id] = 1; this.world.removeItem(o.id); return; }
+    this.player.pick = 0.01; this.player.pickLow = !(o.pos?.[1] - this.player.pos.y > 0.45); await this.wait(0.35); if (o.file) { this.audio.play('slot'); await this.readFile(o.file); this.addFile(o.file); R.taken[o.id] = 1; this.world.removeItem(o.id); return; }
     if (!(await this.ui.pickup(o.item, o.n ?? 1))) return; if (await this.give(o.item, o.n ?? 1)) { R.taken[o.id] = 1; this.world.removeItem(o.id); this.audio.play('pick'); await this.world.def.onTake?.(this, o); }
   }
   readFile(id) { return this.ui.read(id); }
