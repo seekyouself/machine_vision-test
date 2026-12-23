@@ -207,8 +207,17 @@ def subway(state=0):
         pipe_run([(-X, 3.45, z), (-5.3, 3.45, z)], .06), pipe_run([(2.8, 3.45, z), (X, 3.45, z)], .06)
     if state:
         cx = CAR_X - (3.6 if state == 2 else 0)
-        Cw = at(cx, -.16, .02, 180)
+        Cw = at(cx, -.16, .02, 0)
         RU.carriage_side(Cw, CAR_L, (-2.8, 2.8), _All(), state == 1)
+        for i in range(6):                                                  # track side and tail of the car
+            x = cx - 3.5 + i * 1.4
+            box(at(x, -2.87, .02), (-.56, 0, .92), (.56, .02, 1.78), MATS["black"], .01), quad(at(x, -2.895, 1.37, 180), 1.04, .80, "dirtyglass" if i % 3 else "pane"), box(at(x, -2.87, .02), (.60, 0, -.12), (.70, .035, 2.42), MATS["trainskin"], .008)
+        box(at(cx, -2.87, .02), (-4.2, 0, .55), (4.2, .03, .72), MATS["busstripe"], .004), box(at(cx, -2.87, .02), (-4.2, 0, .86), (4.2, .04, .90), MATS["stainless"], .004)
+        G = at(cx + CAR_L / 2 + .04, -1.5, .02, 90)
+        box(G, (-.42, -.05, 0), (.42, 0, 2.05), MATS["stainless"], .01), box(G, (-.32, -.06, 1.0), (.32, -.045, 1.85), MATS["black"], .01), quad(G @ T((-.85, -.02, 1.4)), .6, .75, "dirtyglass"), quad(G @ T((.85, -.02, 1.4)), .6, .75, "dirtyglass"), box(G, (-1.3, -.03, .55), (1.3, 0, .72), MATS["busstripe"], .004)
+        for x in (-1.05, 1.05):
+            cylinder(G @ T((x, -.02, .36)) @ RX(90), .08, .03, MATS["redglow"], n=18)
+        lamp("POINT", G @ Vector((0, -.7, .5)), 14, RED, .1)
         for s in (-2.35, -.7, .7, 2.35):                                    # bogies in the pit
             for z in (-.75, -2.2):
                 cylinder(at(cx + s * 1.2, z, PIT + .55) @ RX(90), .40, .12, MATS["railsteel"], n=26)
@@ -222,13 +231,13 @@ def subway(state=0):
             lamp("SPOT", F @ Vector((0, -.3, .55)), 900, (1, .9, .7), .1, aim=F @ Vector((0, -6, -.6)), angle=60, blend=.6)
         else:
             A.glass_bits(cx - 4.5, -.2, 160, .4), rock(-9.4, -1.6, .9, PIT + .3, 6), L("POINT", -9.2, .2, -1.5, 60, (.6, .75, 1), .1)
-        A.mark(at(cx + 1.2, -.15, 1.25, 180), "hands", 1.1, 3, off=.02), A.mark(at(cx - .6, -.15, 1.2, 180), "handdrag", .42, -4, off=.02)
+        L("AREA", cx + 1, 3.5, 1.0, 60, COLD, 2.0, (cx, 1.0, -.2)), L("AREA", cx, 3.5, -4.4, 90, (.6, .8, 1), 2.5, (cx, .8, -2.9)), A.mark(at(cx + 1.2, -.15, 1.25, 0), "hands", 1.1, 3, off=.02), A.mark(at(cx - .6, -.15, 1.2, 0), "handdrag", .42, -4, off=.02)
     # light: a cold pair of tubes at each end, a warm hall, red in the tunnel
     K.tube_light(at(7.6, 1.5, H), 1.5, 1.0, hang=.35, energy=110), K.tube_light(at(1.6, 1.5, H), 1.5, 0, hang=.35, loose=24), K.tube_light(at(-3.6, 1.5, H), 1.5, .85, hang=.35, energy=110), K.tube_light(at(-8.8, 1.5, H), 1.5, .15, hang=.35, energy=60), K.tube_light(at(-1.4, 5.2, H - .5), 1.4, .7, energy=70)
-    L("POINT", 13.6, .2, -1.5, 160, RED, .3), L("POINT", -13.6, .4, -4.4, 90, COLD, .3), L("AREA", -1.0, 3.4, -4.4, 60, (.6, .8, 1), 3.0, (0, -1, -4.0)), L("AREA", 6.8, 3.4, -3.6, 50, (.6, .8, 1), 2.4, (6.8, -1, -3.2)), K.beacon(at(-9.9, -4.4, 2.4, 90) @ RX(90), 22)
+    L("POINT", 13.6, .2, -1.5, 90, RED, .3), L("POINT", -13.6, .4, -4.4, 90, COLD, .3), L("AREA", -1.0, 3.4, -4.4, 110, (.6, .8, 1), 3.0, (0, -1, -4.0)), L("AREA", 6.8, 3.4, -3.6, 95, (.6, .8, 1), 2.4, (6.8, -1, -3.2)), K.beacon(at(-9.9, -4.4, 2.4, 90) @ RX(90), 22)
 
 
-SUBCAMS = [((9.9, 2.75, 2.85), (-4.6, .25, .55), 27), ((7.4, 1.9, -6.7), (.4, .25, .9), 24), ((-9.3, -.42, -4.9), (3.6, .25, -1.9), 25), ((2.35, 3.0, 4.4), (-3.7, .35, 3.0), 23), ((-9.9, 2.8, 2.8), (4.6, .2, .4), 27), ((-3.4, 2.9, -7.9), (4.6, -.8, -2.2), 24)]
+SUBCAMS = [((9.9, 2.75, 1.55), (-4.6, .15, .55), 27), ((7.4, 1.9, -6.7), (.4, .25, .9), 24), ((-9.3, -.42, -4.9), (3.6, .25, -1.9), 25), ((2.3, 3.0, 3.35), (-3.6, .3, 4.3), 22), ((-9.9, 2.75, 1.6), (4.6, .1, .5), 27), ((-3.4, 2.9, -7.9), (4.6, -.8, -2.2), 24)]
 
 
 # ---------------------------------------------------------------- the dispatcher's office: safe room
@@ -271,7 +280,7 @@ def room_s_disp():
     Lk = S @ T((1.1, 0, 0))
     for i in range(3):
         box(Lk, (-.95 + i * .48, -.45, 0), (-.95 + (i + 1) * .48 - .01, 0, 1.85), MATS["rustgreen"], .008), text(Lk @ T((-.71 + i * .48, -.455, 1.6)), ("LOIS", "EDDIE", "SAM")[i], .07, MATS["enamel"], depth=.001)
-    put("wooden_military_crate", (2.7, -.45, 0, -90), s=.95), put("small_oil_can_01", (2.75, .3, 0, 0)), put("vintage_electric_kettle", (.62, 2.2, 0, 20)) if False else None, put("korean_fire_extinguisher_01", (1.75, -2.25, 0, 0)), I.radiator(E @ T((1.6, 0, 0)), .9), A.picture(E @ T((1.6, -.02, 1.75)), "sg_duty", .5, 2, 0), A.picture(S @ T((3.1, -.02, 1.75)), "calendar", .3, -3), put("wall_clock", E @ T((2.7, -.01, 2.2)), wall=True, s=.8), flat(.4, .5, .004, 2.4, 1.6, "rug_blue"), papers(.6, .4, .008, 4, .5)
+    put("wooden_military_crate", (2.7, -.45, 0, -90), s=.95), put("small_oil_can_01", (2.75, .3, 0, 0)), put("vintage_electric_kettle", (.62, 2.2, 0, 20)) if False else None, I.radiator(E @ T((1.6, 0, 0)), .9), A.picture(E @ T((1.6, -.02, 1.75)), "sg_duty", .5, 2, 0), A.picture(S @ T((3.1, -.02, 1.75)), "calendar", .3, -3), put("wall_clock", E @ T((2.7, -.01, 2.2)), wall=True, s=.8), flat(.4, .5, .004, 2.4, 1.6, "rug_blue"), papers(.6, .4, .008, 4, .5)
     K.tube_light(at(.9, .6, H), 1.2, .32), L("POINT", 2.4, 2.2, 1.4, 14, WARM, .25), L("AREA", -.6, 2.3, -3.2, 45, COLD, 1.8, (-.4, .4, .5))
 
 
@@ -375,7 +384,7 @@ def room_s_shaft():
     box(at(0, 0, H), (-R, -R, 0), (R, R, .1), MATS["black"])
     for i in range(12):
         box(at(-1.1 + i * .2, 0, H - .06), (-.02, -1.2, 0), (.02, 1.2, .05), MATS["iron"])
-    L("AREA", 0, H - .15, 0, 420, (.55, .72, 1), 2.0, (0, 0, 0)), A.shaft((0, H - .2, 0), (.1, 0, .1), .9, 1.5, strength=.05)
+    L("AREA", 0, H - .15, 0, 900, (.55, .72, 1), 2.0, (0, 0, 0)), A.shaft((0, H - .2, 0), (.1, 0, .1), .9, 1.5, strength=.05)
     for x in (-.5, .5):
         tube([at(x, -R + .10, 0).translation, at(x, -R + .10, H).translation], .06, MATS["rust"]) if x > 0 else tube([at(x, -R + .10, 0).translation, at(x, -R + .10, H).translation], .045, MATS["rustpaint"])
     text(Fs["N"] @ T((2.2, -.02, 7.4)), "EXIT  16 M", .5, MATS["whitepaint"], depth=.003), quad(Fs["W"] @ T((4.6, -.03, 1.9)), .75, .4, "sg_exit") if False else None
@@ -389,7 +398,7 @@ def room_s_shaft():
 # ---------------------------------------------------------------- the street under the viaduct
 def room_underpass():
     BW.outdoor(), prints()
-    plain("bandwhite", (.62, .62, .58), .4)
+    plain("bandwhite", (.62, .62, .58), .4), plain("opalbig", (1, .66, .34), .4, emit=3.2)
     x0, z0, x1, z1 = -9.5, -4.0, 9.5, 4.0
     I.floor(-24, -12, 30, 12, "asphalt")
     for z in (-3.6, 3.6):
@@ -455,7 +464,7 @@ def room_underpass():
 
 
 # ---------------------------------------------------------------- registration
-LK = dict(target=.16, fog=.012, sat=.98, black=.012, warm=1.05)
+LK = dict(target=.175, fog=.012, sat=.98, black=.012, warm=1.05)
 grade_ = __import__("grade")
 _f0 = lambda x, z: 0.0 if z >= 0 else -1.0 if z <= -1.12 else z / 1.12
 _js0 = "z>=0?0:z<=-1.12?-1:z/1.12"
@@ -487,7 +496,7 @@ reg("pump", "变电室", room_pump, [((-3.5, 2.75, 2.4), (1.6, .75, -.6), 23), (
 reg("s_shaft", "城东紧急竖井", room_s_shaft, [((1.5, 6.6, 2.6), (-1.6, .6, -1.2), 22), ((-2.6, 1.7, 2.6), (1.5, 2.3, -1.9), 22), ((-2.5, 5.4, -2.5), (2.2, 3.5, 1.9), 22)], [[-1.7, -1.7, 1.7, 2.8], [-2.9, -2.9, -1.8, 2.0], [-1.8, -2.9, 1.8, -1.8], [1.8, -2.9, 2.9, 2.9]],
     [("train", 0, 2.8, 180, 1.1), ("underpass", 2.8, 2.35, -90, 1.0)], [(1.9, -.6, .6, "木箱上的急救盒旁"), (1.2, 1.3, .2, "散开的行李里")], [(-2.35, 1.6, "绕着四面墙往上的铁梯"), (2.8, 2.35, "通街面的铁门"), (-2.9, -1.0, "墙上的手印")], [], [], shaft_floor,
     "(x<-1.75&&z>-1.75)?Math.max(0,Math.min(1.4,(1.95-z)*0.4)):(z<-1.75&&x<1.75)?1.4+Math.max(0,Math.min(1.4,(x+1.75)*0.4)):(x>1.75&&z<1.75)?2.8+Math.max(0,Math.min(1.4,(z+1.75)*0.4)):x>1.75?4.2:0", dict(dust=.15, grime=.8, fade=.1), LK, "rooms_bw_sub.py")
-reg("underpass", "桥洞街", room_underpass, [((-8.7, 3.3, -3.0), (1.6, .6, .8), 26), ((8.6, 3.4, 3.2), (-2.6, .6, -.4), 26), ((-1.0, .9, -3.3), (9.6, 1.9, .6), 26), ((3.2, 2.8, 2.6), (-7.6, .8, .6), 26)], [[-9.3, -4.3, 9.4, 4.3]],
+reg("underpass", "桥洞街", room_underpass, [((-8.7, 3.3, -3.0), (1.6, .6, .8), 26), ((8.6, 3.4, 3.2), (-2.6, .6, -.4), 26), ((-.6, 1.5, 1.2), (9.6, 1.5, .1), 26), ((3.2, 2.8, 2.6), (-7.6, .8, .6), 26)], [[-9.3, -4.3, 9.4, 4.3]],
     [("s_shaft", -9.3, -.1, 90, 1.8), ("pk_gate", 9.3, 0, -90, 2.4)], [(.4, 3.4, .35, "床垫边"), (2.6, -.6, .4, "出租车旁")], [(-4.2, -4.8, "褪色的壁画：河水养活我们"), (-3.4, 3.2, "住在桥下的人的帐篷"), (3.6, .6, "十来个人的脚印，往公园去了"), (-1.9, 2.4, "还烧着的油桶")], [(-5.0, .6), (5.6, .9), (1.0, 2.0)], ["油桶火焰（可选叠加）"], weather=dict(dust=.05, grime=.7, fade=.2), look=dict(target=.17, fog=.012, sat=.95, black=.012, warm=1.1))
 
 # tunnel and train keep their old sets (signs changed, one more door)

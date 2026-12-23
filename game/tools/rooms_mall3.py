@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw, ImageFont
 from rooms_deep import bottles
 from rooms_mall import (V3, band, bear, boxes, chairs, cot, counter, crate, d_glass, d_steel, fill, flood, globe, goods, hole, letters, neon, post, pr, rack, reg, rope, sheet, sheeted, shelf, shell, table, tape, themed)
-from rooms_mall2 import COLD, GREEN, MOON, WARM, desk_lamp, glow, lockers, monitor, scol, spot, tubes
+from rooms_mall2 import COLD, GREEN, MOON, WARM, desk_lamp, glow, lockers, monitor, pegtools, scol, spot, tubes
 
 PY = "rooms_mall3.py"
 R1.PRINTS.update({
@@ -769,8 +769,8 @@ def room_b1():
         box(Matrix(), (7.6 + i * .28, -5.45, max(0, .18 * i - .3)), (7.6 + (i + 1) * .28 + .01, -3.45, .18 * (i + 1)), MATS["concgrey"], .006)
     box(Matrix(), (7.6, -3.45, 0), (13, -3.35, .9), MATS["concgrey"]), tube([V3(7.6, 1.0, 3.45), V3(12.9, 4.3, 3.45)], .02, MATS["rustpaint"]), sheet(at(5.21, 1.0, 1.8, 90), "ml_rail", 1.5)
     # pipes, cable trays, carts of linen, a queue of loaded trolleys waiting for the lift
-    for z, y, r, m in ((-4.8, 2.45, .09, "rust"), (-4.55, 2.5, .05, "copper"), (-1.4, 2.4, .11, "ironplate"), (-1.65, 2.52, .05, "rust")):
-        pipe_run([(13.2, y, z), (50.3, y, z)], r, m)
+    for z, y, r, m in ((-4.8, 2.45, .09, "rust"), (-4.55, 2.5, .05, "copper"), (-4.28, 2.42, .11, "ironplate"), (-3.98, 2.54, .05, "rust")):
+        pipe_run([(13.2, y, z), (47.2 if z > -4.4 else 50.3, y, z)], r, m)
     for x in (15.5, 21.0, 28.0, 34.5, 39.0, 46.5):
         box(Matrix(), (x - .05, 1.2, H - .12), (x + .05, 5, H), MATS["ironplate"])
     for x, z, a in ((34.2, -4.35, 90), (36.6, -4.35, 90), (39.2, -4.35, 88)):
@@ -780,7 +780,7 @@ def room_b1():
     put("cardboard_box_01", (6.0, -4.3, 0, 14)), put("wooden_crate_01", (6.1, 1.9, 0, 6)), papers(9.6, -3.0, .003, 6, .5)
     for x, k in ((10.0, .8), (17.0, 0), (22.2, 1), (31.1, 1), (38.2, .15), (43.6, 1), (48.6, 0)):
         K.tube_light(at(x, -3.1, H), 1.2, k, loose=22 if x == 48.6 else 0)
-    fill(5.4, -4.8, 12.8, 5.2, H, .8), fill(13, -4.8, 50.3, -1.4, H, .8), K.caged_bulb(at(12.98, 2.9, 2.3, -90) @ RX(90), 14, True, (1, .15, .06)), K.caged_bulb(at(29.0, -4.98, 2.35) @ RX(90), 12, True, (1, .15, .06)), glow((12.2, 4.6, 4.6), 8, WARM, .1)
+    fill(5.4, -4.8, 12.8, 5.2, H, 1.3), fill(13, -4.8, 50.3, -1.4, H, .8), K.caged_bulb(at(12.98, 2.9, 2.3, -90) @ RX(90), 14, True, (1, .15, .06)), K.caged_bulb(at(29.0, -4.98, 2.35) @ RX(90), 12, True, (1, .15, .06)), glow((12.2, 4.6, 4.6), 8, WARM, .1)
 
 
 reg("m_b1", "地下后勤走廊", room_b1,
@@ -855,8 +855,8 @@ def room_tools():
     for z in (-1.9, .1, 2.0):
         shelf(W("W", z), 1.9, .45, 2.2, 5, "ironplate", .85, stock=themed("tool"), back=False)
     counter(W("N", 0) @ T((0, -.35, 0)), 4.6, .65, .9, "bench", "bench"), put("bench_vice_01", at(-1.5, -2.7, .9)), put("metal_toolbox", at(.2, -2.65, .9, 8)), desk_lamp(1.2, -2.6, .9, 0, 44), put("small_oil_can_01", at(.8, -2.5, .9)), box(W("N", 0, 1.15), (-2.2, -.03, 0), (2.2, 0, 1.2), MATS["mply"])
-    for x, n in ():
-        put(n, W("N", x, 1.75) @ T((0, -.05, 0)) @ RX(90), wall=False)
+    pegtools(W("N", 0, .95) @ T((0, -.035, 0)), ((-1.75, 1.1, "saw"), (-1.05, 1.1, "saw"), (-1.95, .6, "ham"), (-1.6, .6, "ham"), (-1.25, .6, "ham"), (-.9, .6, "ham"), (-.45, .8, "axe"), (-.1, .8, "axe"), (.55, 1.1, "wre"), (.8, 1.1, "wre"), (1.05, 1.1, "wre"), (1.3, 1.1, "wre"), (.55, .6, "wre"), (.8, .6, "wre"), (1.05, .6, "wre"), (1.8, 1.05, "saw"), (1.55, .55, "ham"), (1.9, .55, "ham")))
+    spot((.2, 2.6, -1.4), (0, 1.7, -3), 90, (1, .84, .60), .06, 110)
     put("tool_cart", (2.4, -.6, 0, -90)), put("portable_generator", (2.2, 1.1, 0, -90)), put("metal_jerrycan", (2.4, 2.0)), put("metal_jerrycan_green", (2.45, 2.4, 0, 30)), put("wooden_ladder", W("E", .2, 0) @ RX(-8)), put("small_lpg_tank", (-1.8, 2.7)), K.valve(W("E", -1.8, 1.5)), pipe_run([(2.75, .1, -1.8), (2.75, 2.6, -1.8)], .05, "rust"), crate(-.9, 1.0, 20), papers(-.2, .4, .003, 4, .3), A.trace(.4, 1.8, "steps", .7, 0), put("oil_tin", (-1.4, -1.9)), flat(.9, .6, .004, 1.0, .8, "oil" if "oil" in MATS else "blooddry"), sheet(W("E", 2.2, 1.7), "ml_staff", .5), A.garment(1.4, -1.6, "clothB")
     I.ceiling_lamp(at(0, .3, H), .5, True, 50)
 
@@ -927,7 +927,7 @@ def room_boil():
     # water tank, pump, coal heap; blankets where the maintenance crew hid from the noise
     cylinder(at(3.6, 2.7, .3), .85, 1.9, MATS["rustgreen"], n=36), cylinder(at(3.6, 2.7, 0), .7, .3, MATS["iron"], n=20), put("Barrel_01", (5.0, -1.0)), put("barrel_03", (5.1, -1.8, 0, 30)), I.debris(-4.9, -.4, 0, 130, .4, "black", .07), put("rusted_spade_01", (-4.1, -.2, .03, 60)), counter(W("W", -2.6) @ T((0, -.4, 0)), 1.8, .6, .88, "bench", "bench"), put("metal_toolbox", at(-5.2, -2.4, .88, 90)), put("vintage_oil_lamp", at(-5.3, -3.0, .88)), glow((-5.0, 1.3, -3.0), 20, (1, .6, .25), .06)
     cot(at(-3.0, -3.3, 0, 90), blanket="mblanket"), cot(at(3.6, -3.4, 0, 90), blanket="clothB"), put("plastic_crate_01", (2.2, -3.5)), put("russian_food_cans_01", at(2.2, -3.5, .31)), A.shoe(-1.7, -2.8), papers(.6, -1.2, .003, 4, .4), flat(1.6, .4, .004, 2.6, 1.8, "puddle"), A.trace(3.6, .6, "drag0", .9, 90), A.mark(W("W", 1.0, 2.2), "w_quiet", 1.7, 1), sheet(W("N", 1.7, 1.6), "ml_staff", .5), A.corpse("sit_worker", 5.2, -2.7, -70, pool=.5), band(4.6, .7, "Y")
-    I.ceiling_lamp(at(1.4, -1.4, H), .9, True, 60), K.caged_bulb(W("E", 1.9, 2.4), 12, True, (1, .2, .07)), lamp("AREA", V3(5.4, 1.4, .8), 14, (.6, .85, 1), .9, aim=V3(3, 0, .6))
+    lamp("AREA", V3(-1.9, 3.5, -1.6), 70, (1, .72, .45), 1.6, aim=V3(-1.9, 1.4, .7)), spot((-1.9, 3.3, -2.6), (-.4, 1.6, .6), 90, WARM, .08, 80), I.ceiling_lamp(at(1.4, -1.4, H), .9, True, 60), K.caged_bulb(W("E", 1.9, 2.4), 12, True, (1, .2, .07)), lamp("AREA", V3(5.4, 1.4, .8), 14, (.6, .85, 1), .9, aim=V3(3, 0, .6))
 
 
 reg("m_boil", "锅炉房", room_boil,

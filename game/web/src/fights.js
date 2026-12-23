@@ -29,7 +29,8 @@ export const FIGHTS = {
     enemies: [ghost('boss', 'reaper')],
     spots: [0, 1, 2].map((i) => ({ id: 'roller' + i, label: '卷帘按钮', run: async (g) => {
       if (!fighting(g, 'reaper1')) return say(g, '消防卷帘的按钮。'); const F = g.fight, used = (F.used ??= [0, 0, 0]); if (used[i] > 1) return g.ui.hint('卷帘卡住了'); used[i]++; g.audio.play('chain'); g.ui.hint('卷帘落下来了'); const p = at(g, 'roller' + i);
-      const w = across(g.world, ...p); g.setTimer(1.6, () => { if (g.s.room === 'm_ring2') { g.audio.play('slam'); g.shake(0.5); } });
+      const e0 = boss(g), here = { x: p[0], z: p[1] }, n0 = e0 && g.world.route(here, e0.pos), L = n0 && Math.hypot(n0.x - p[0], n0.z - p[1]), k = L ? Math.min(1.9, L * 0.6) / L : 0, m0 = g.world.nearest(p[0] + (k ? (n0.x - p[0]) * k : 0), p[1] + (k ? (n0.z - p[1]) * k : 0)), w = across(g.world, ...m0);   // it comes down on his side of the button
+       g.setTimer(1.6, () => { if (g.s.room === 'm_ring2') { g.audio.play('slam'); g.shake(0.5); } });
       travel(g, { size: [0.16, 2.6, w.len], yaw: w.a, from: [w.x, 3.9, w.z], to: [w.x, 1.3, w.z], T: 1.6, stay: 4, back: true, fall: true, mat: metal('#6b7074', 0.55, 0.7), on: (e, falling) => { if (!e.def.boss || e.held || !fighting(g, 'reaper1')) return; freeze(g, e, 4, 0.2, null, null, 'brace'); F.stops = (F.stops ?? 0) + 1; g.audio.play('roar'); g.ui.hint(falling ? '卷帘压住了他' : '卷帘挡住了他'); } });
     } })),
     hooks: {

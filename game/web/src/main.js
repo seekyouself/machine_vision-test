@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AREAS, PLAN } from './plan.js';
 import { people, dismiss } from './actors.js';
 import { World, Post } from './world.js';
 import { ROOMS, START } from './rooms.js';
@@ -20,6 +21,7 @@ import { ZONES } from './plan.js';
 const VERSION = 3, CLOCK = ['九月三十日　00:50', '九月三十日　01:20', '九月三十日　01:40', '九月三十日　02:40', '九月三十日　03:20', '九月三十日　03:50', '九月三十日　04:10', '九月三十日　04:45', '九月三十日　05:25'];
 const KEY = 'blackwater.', clone = (o) => JSON.parse(JSON.stringify(o));
 const store = { mem: {}, get(k) { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return this.mem[k] ?? null; } }, set(k, v) { this.mem[k] = v; try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } } };
+const FLOOR = ['地下', '一楼', '二楼', '三楼'];
 const fresh = () => ({ v: VERSION, room: START.room, pos: START.pos, yaw: START.yaw, hp: PLAYER.hp, poison: false, inv: [{ id: 'knife', n: 1 }, null, null, null, null, null], equip: 0, box: [{ id: 'ribbon', n: 1 }], ring: [], evac: 0, flags: {}, rooms: {}, files: [], visited: {}, time: 0, saves: 0, kills: 0, shots: 0, hits: 0 });
 
 class Game {
@@ -69,6 +71,8 @@ class Game {
   /** A scene seen from another camera. */
   async cine(plate, s, fn) { const w = this.world, see = (p) => { w.pin = p; w.updateCamera(this.player.pos, true); }; this.lock++; see(plate); try { await fn?.(); await this.wait(s); } finally { see(null); this.lock--; } }
   async useDoor(d) {
+    const twins = this.world.def.doors.filter((q) => q.at && Math.hypot(q.at[0] - d.at[0], q.at[1] - d.at[1]) < 0.02), P = twins.find((q) => q.id === this.pickDoor); this.pickDoor = null;   // one lift door, several floors
+    if (P) d = P; else if (twins.length > 1) { const L = twins.map((q) => [q, AREAS[ROOMS[q.back].map && PLAN[q.back].area].split(' ').pop()]).sort((a, b) => FLOOR.indexOf(b[1]) - FLOOR.indexOf(a[1])), i = await this.ui.choice('去哪一层？', [...L.map((q) => q[1]), '算了']); if (!L[i]) return; d = L[i][0]; this.audio.play('power'); }
     const D = this.world.def, no = D.sealed?.(this, d); if (no) { this.audio.play('locked'); return this.ui.say([].concat(no)); }
     if (await D.onTry?.(this, d)) return;
     if (d.flag && !this.flag(d.flag)) { this.setFlag('saw_' + d.id); this.audio.play('locked'); return this.ui.say([].concat(d.lockMsg)); }

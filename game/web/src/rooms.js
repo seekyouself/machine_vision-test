@@ -60,6 +60,7 @@ for (const [id, f] of Object.entries(FLOW.rooms)) {
     build(k, s) { built.call(this, k, s); extra?.call(this, k, s); }, tick(w, dt, t) { old?.call(this, w, dt, t); tick?.call(this, w, dt, t); } });
   R.doors = FLOW.doors.filter((d) => d[0] === id || d[1] === id).map(([a, b, l0], n) => {
     const to = a === id ? b : a, key = `${a}_${b}`, lock = LOCKS[key] ?? l0, d = { id: key, style: STYLE(id, to), r: 0.85, back: to, ...(given?.doors?.find((q) => q.to === to) ? (({ x, z, yaw, w }) => ({ at: [x, z], yaw: yaw * D, r: Math.max(0.85, (w ?? 1) / 2 + 0.35) }))(given.doors.find((q) => q.to === to)) : !given && !set ? planDoor(id, to, n) : {}) };
+    if (given && d.at) { const m = Math.min(...given.walk.map(([a, b, c, e]) => Math.hypot(Math.max(a - d.at[0], 0, d.at[0] - c), Math.max(b - d.at[1], 0, d.at[1] - e)))); if (m + 0.35 > d.r) d.r = Math.min(3, m + 0.45); }   // steps or a sill between the floor and the door
     if (lock === 'x' || NOBACK.some(([u, v]) => v === id && u === to)) Object.assign(d, { flag: 'never', lockMsg: SHUT[`${id}>${to}`] ?? SHUT[key] ?? '过不去了。' });
     else if (lock[0] === '<') { if (lock.slice(1) === id) Object.assign(d, { bolt: 'latch_' + key, boltMsg: SHUT[key + '+'] ?? '拨开了门闩。以后两边都能走了。' }); else Object.assign(d, { flag: 'latch_' + key, lockMsg: SHUT[key] ?? '门从另一边闩着。' }); }
     else if (lock[0] === '!') Object.assign(d, { flag: lock.slice(1), lockMsg: SHUT[key] ?? '现在还打不开。' });

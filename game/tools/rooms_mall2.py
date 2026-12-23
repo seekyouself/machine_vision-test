@@ -393,16 +393,9 @@ reg("m_drug", "药房", room_drug,
     [(-.4, -1.2)], [], look=dict(target=.18, sat=.95), off=(14.35, -8.75), py=PY)
 
 
-def room_tool():
-    H = 3.2
-    W = shell(-4.9, -4, 4.9, 4, H, "mbrick", "mbrick", 1.2, "hallfloor", {"S": [(-1.45, 1.2, 2.2, d_steel, "ml_staff", "rustgreen")]}, ceil="lath")
-    for x in (-3.6, -1.2, 1.2, 3.6):
-        box(Matrix(), (x - .09, -4, H - .24), (x + .09, 4, H), MATS["bench"], .01)
-    letters(W("N", 0, 2.72), "PIKE & SONS", .42, "mgold", "slab", .02)
-    # pegboard wall of tools with chalk outlines where the axes were
-    box(W("N", 0, .95), (-2.6, -.03, 0), (2.6, 0, 1.55), MATS["mply"])
-    P = W("N", 0, .95) @ T((0, -.035, 0))
-    for x, z, k in ((-2.3, .75, "saw"), (-1.55, .75, "saw"), (-2.2, .35, "ham"), (-1.85, .35, "ham"), (-1.5, .35, "ham"), (-1.1, .9, "axe"), (-.75, .9, "out"), (-.4, .9, "out"), (0, .75, "sho"), (.45, .75, "sho"), (.85, .95, "wre"), (1.1, .95, "wre"), (1.35, .95, "wre"), (.85, .4, "wre"), (1.1, .4, "out2"), (1.35, .4, "wre")):
+def pegtools(P, items):
+    """Tools hung on a board; "out" and "out2" are chalk outlines of tools that were taken."""
+    for x, z, k in items:
         c = P @ T((x, 0, z))
         if k == "saw":
             mesh("saw", [(-.28, -.012, 0), (.20, -.012, -.05), (.20, -.012, .08), (-.28, -.012, .03)], [(0, 1, 2, 3)], c, MATS["steel"]), box(c, (.18, -.03, -.06), (.31, -.005, .09), MATS["mahogany"], .02)
@@ -417,6 +410,17 @@ def room_tool():
         else:                                                                    # chalk outlines: taken
             q = .35 if k == "out" else .14
             tube([c @ Vector(v) for v in ((-.02, -.006, -q), (.02, -.006, -q), (.02, -.006, q * .6), (.02, -.006, q), (-.17 if k == "out" else -.03, -.006, q * 1.05), (-.17 if k == "out" else -.03, -.006, q * .45), (-.02, -.006, q * .6), (-.02, -.006, -q))], .005, MATS["mwhite"])
+
+
+def room_tool():
+    H = 3.2
+    W = shell(-4.9, -4, 4.9, 4, H, "mbrick", "mbrick", 1.2, "hallfloor", {"S": [(-1.45, 1.2, 2.2, d_steel, "ml_staff", "rustgreen")]}, ceil="lath")
+    for x in (-3.6, -1.2, 1.2, 3.6):
+        box(Matrix(), (x - .09, -4, H - .24), (x + .09, 4, H), MATS["bench"], .01)
+    letters(W("N", 0, 2.72), "PIKE & SONS", .42, "mgold", "slab", .02)
+    # pegboard wall of tools with chalk outlines where the axes were
+    box(W("N", 0, .95), (-2.6, -.03, 0), (2.6, 0, 1.55), MATS["mply"])
+    pegtools(W("N", 0, .95) @ T((0, -.035, 0)), ((-2.3, .75, "saw"), (-1.55, .75, "saw"), (-2.2, .35, "ham"), (-1.85, .35, "ham"), (-1.5, .35, "ham"), (-1.1, .9, "axe"), (-.75, .9, "out"), (-.4, .9, "out"), (0, .75, "sho"), (.45, .75, "sho"), (.85, .95, "wre"), (1.1, .95, "wre"), (1.35, .95, "wre"), (.85, .4, "wre"), (1.1, .4, "out2"), (1.35, .4, "wre")))
     spot((-.3, 2.9, -2.2), (-.4, 1.6, -4), 190, (1, .84, .60), .06, 95)
     for x in (-4.3, -4.1, -3.9, -3.75):
         cylinder(W("N", x, 0) @ T((0, -.12, 0)) @ RX(-3), .03, 2.6, MATS["copper" if x < -4 else "ironplate"], n=12)

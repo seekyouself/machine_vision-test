@@ -125,11 +125,11 @@
  ],
  "live": [],
  "look": {
-  "target": 0.18,
+  "target": 0.22,
   "fog": 0.008,
   "sat": 1.0,
   "black": 0.011,
-  "warm": 1.3
+  "warm": 1.25
  },
  "py": "rooms_mall2.py"
 }
