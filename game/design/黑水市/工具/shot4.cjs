@@ -1,0 +1,1 @@
+const { chromium } = require('playwright'); (async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 2300, height: 1200 }, deviceScaleFactor: 1 }); await p.goto('file://' + __dirname + '/plan2.html'); await p.locator('#a').screenshot({ path: __dirname + '/购物中心平面.png' }); await b.close(); })();
