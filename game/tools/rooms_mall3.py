@@ -206,7 +206,7 @@ def room_staff2():
     K.slab(N, 8.3, H - U, "paintgreen", "paintcream", 1.3, [(1.5, 1.2, 2.1, d_steel, "ml_staff")], band="yellowline", base="black"), K.slab(at(50.5, 5, U, -90), 7.9, H - U, "paintgreen", "paintcream", 1.3, [(6.9, 1.1, 2.1, d_steel, None, "enamelred")], band="yellowline", base="black"), K.slab(at(50.5, 5, 0, -90), 7.9, U, "paintgreen")
     letters(at(50.45, 11.9, U + 2.3, -90), "PROJECTION", .16, "mwhite", "bold", .004), letters(at(39.5, 5.0, 2.4), "2", .5, "mwhite", "black", .004), letters(at(45.2, 5.0, U + 1.75), "3", .7, "mwhite", "black", .004)
     box(Matrix(), (42.2, -7.2, U - .22), (50.5, -5, U), MATS["mdock"]), box(Matrix(), (48.3, -12.9, U - .22), (50.5, -7.2, U), MATS["mdock"])
-    box(Matrix(), (41.45, -10.9, 0), (41.55, -5, 2.6), MATS["paintcream"]), box(Matrix(), (41.44, -10.9, 0), (41.56, -5, 1.3), MATS["mteal"]), box(Matrix(), (42.1, -7.2, 0), (42.2, -5, U), MATS["paintcream"])
+    box(Matrix(), (41.45, -10.9, 0), (41.55, -5, 2.6), MATS["paintcream"]), box(Matrix(), (41.44, -10.9, 0), (41.56, -5, 1.3), MATS["concgrey"]), box(Matrix(), (42.1, -7.2, 0), (42.2, -5, U), MATS["paintcream"])
     n = 26
     for i in range(n):
         x = 41.5 + i * 6.8 / n
@@ -551,7 +551,7 @@ def room_iso():
         A.hospital_bed(at(x, 2.15, 0, 180), "linen", bare=i == 1), A.iv_stand(x + .85, 2.9, 0, i == 1)
         for y in (1.7, 2.4):
             box(at(x, y, .62), (-.47, -.03, 0), (.47, .03, .012), MATS["panelwood"]) if i != 1 else tube([V3(x - .45, .5, y), V3(x - .6, .1, y), V3(x - .75, .02, y - .2)], .012, MATS["panelwood"])
-        flat(x + .1, 2.0, .64 if i != 1 else .006, .6, .8, "blood", 20 * i), letters(at(x, .49, 2.42), f"0{i + 1}", .20, "mblack", "black", .003), letters(at(x, .52, 2.42, 180), f"0{i + 1}", .20, "mblack", "black", .003), box(at(x, .505, 2.30), (-.2, -.005, 0), (.2, .005, .24), MATS["mwhite"])
+        flat(x + .1, 2.0, .64 if i != 1 else .006, .6, .8, "blood", 20 * i), letters(at(x, .495, 2.42, 180), f"0{i + 1}", .20, "mblack", "black", .003), letters(at(x, .515, 2.42), f"0{i + 1}", .20, "mblack", "black", .003), box(at(x, .505, 2.30), (-.2, -.005, 0), (.2, .005, .24), MATS["mwhite"])
     drag(.2, 1.2, "drag1", .55, 0), drag(-1.5, -.8, "drag0", .6, 70), A.mark(W("E", 1.6, 1.4), "claws", 1.0, 8), A.mark(W("S", 0, 1.5), "spatter2", 1.4), sheet(W("E", -1.6, 1.7), "ml_graph", .7)
     C = W("N", 2.9)
     box(C, (-1.2, -.6, 0), (1.2, 0, .88), MATS["mwhite"], .01), box(C, (-1.22, -.63, .88), (1.22, 0, .92), MATS["stainless"], .008), put("binder_notebook", C @ T((-.5, -.3, .92)) @ RZ(8)), bottles(C @ T((.5, -.2, .92)), .7, 6, .16), monitor(C @ T((.05, -.35, .92)), "ml_screen3" if "ml_screen3" in R1.PRINTS else "screen0", 5), sheet(W("N", 2.9, 1.75), "ml_tags", .7)

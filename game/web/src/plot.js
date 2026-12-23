@@ -66,6 +66,7 @@ export const PLOT = {
   r206a: { spots: [{ id: 'hooks', o: 'hooks', label: '钥匙柜', run: (g) => say(g, '一格一格的钥匙。没退房的人，钥匙都不在。', '空着的钩子：203，204，206。') }, { id: 'safe', o: 'safe', label: '保险箱', run: async (g) => {
     if (g.flag('safe')) return say(g, '保险箱开着，空了。'); const c = await g.ui.code('三位密码', 3); if (c == null) return; if (c !== '346') return no(g, '拨盘转了回去。不对。'); g.audio.play('unlock'); g.setFlag('safe'); await grant(g, 'boltCutter');
   } }] },
+  upper: { hooks: { onEnter: async (g) => { if (first(g, 'blast203')) await say(g, '203 的门板上有一个洞，是从里面打出来的。', '霰弹。'); } } },
   r203a: { spots: [{ id: 'bed', o: 'corvin', run: (g) => say(g, '床上放着一只没合上的箱子，装了一半。') }] },
   tramhill: { hooks: { ...scene('tram'), onDoor: (g, d) => d.back === 'm_dock' && cut(g, 'chain') }, spots: [{ id: 'tram', o: 'tram', run: (g) => say(g, '电车停在半坡上。手刹是拉好的，司机走的时候很从容。') }] },
   // ---- 购物中心

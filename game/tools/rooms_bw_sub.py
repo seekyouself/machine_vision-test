@@ -478,7 +478,7 @@ for _id, _s in (("subwayb", 1), ("subwayc", 2)):                              # 
     I.ROOMS[_id], I.WEATHER[_id], grade_.LOOKS[_id] = (lambda s=_s: subway(s)), I.WEATHER["subway"], LK
     _cx = CAR_X - (3.6 if _s == 2 else 0)
     _a, _b = _cx - 4.1, _cx + 4.1
-    I.WALK[_id] = _plat + _steps + [[-9.2, -5.7, 10.2, -3.05], [_b + .3, -3.05, 10.2, -1.12]] + ([[-9.2, -3.05, _a - .3, -1.12]] if _s == 1 else []) + [[_a, -2.55, _b, -.3]] + [[_cx + d - .5, -.35, _cx + d + .5, .1] for d in (-2.8, 2.8)]
+    I.WALK[_id] = _plat + _steps + [[-8.3, -5.7, 10.2, -3.05], [_b + .3, -3.05, 10.2, -1.12]] + ([[-9.2, -3.05, _a - .3, -1.12]] if _s == 1 else []) + [[_a, -2.55, _b, -.3]] + [[_cx + d - .5, -.35, _cx + d + .5, .1] for d in (-2.8, 2.8)]
     I.FLOOR_Y[_id] = lambda x, z, a=_a, b=_b: 0.0 if a - .1 < x < b + .1 and z > -2.9 else _f0(x, z)
     for _i, _c in enumerate(SUBCAMS + [((_a + .15, 1.95, -2.2), (_b, .55, -1.0), 22)]):
         I.CAMERAS[f"{_id}{_i + 1}"] = _c
