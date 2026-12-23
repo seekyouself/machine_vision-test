@@ -43,4 +43,6 @@ python game/tools/make_plates.py game/render game/web/assets hospital1 hospital2
 
 ## 素材
 
-模型与材质来自 [Poly Haven](https://polyhaven.com)，CC0 授权。
+人物由 `tools/people` 离线雕刻、穿衣、烘焙而成（见该目录的 README）；五官位置参考 MediaPipe 标准脸部网格，Apache License 2.0。
+
+场景模型与材质来自 [Poly Haven](https://polyhaven.com)，CC0 授权。

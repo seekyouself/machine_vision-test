@@ -6,6 +6,9 @@ import { PLAYER, WEAPONS, ENEMIES, condition } from './data.js';
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const dirOf = (y) => ({ x: Math.sin(y), z: Math.cos(y) });
 
+/** Lays a weapon's grip into the right palm: barrel along the forearm, sights on the thumb side. */
+export function hold(hand, m, id) { m.rotation.set(Math.PI / 2, 0, -0.27, 'ZXY'); m.position.set(0.004, -0.078, id === 'knife' ? 0.004 : 0.041); hand.add(m); }
+
 export class Player {
   constructor(g) {
     this.g = g; this.rig = new Rig(character('player')); this.ground = new Grounding(this.rig, ['footL', 'footR', 'hips', 'chest'], 0.27); this.pos = new THREE.Vector3(); this.yaw = 0; this.weapons = {}; this.reset();
@@ -16,7 +19,7 @@ export class Player {
   /** Put the equipped weapon in the right hand. */
   equipModel() {
     this.held?.removeFromParent(); const it = this.g.equipped(); if (!it) { this.held = null; return; }
-    const m = (this.weapons[it.id] ??= itemModel(it.id)); m.rotation.x = Math.PI / 2; m.position.set(0, -0.07, 0.012); this.rig.b.handR.add(m); this.held = m;
+    const m = (this.weapons[it.id] ??= itemModel(it.id)); hold(this.rig.b.handR, m, it.id); this.held = m;
   }
   damage(n, src = {}) {
     if (this.deadT || this.inv > 0 && !src.dot) return false;
@@ -75,8 +78,15 @@ export class Player {
     const g = this.g; for (const e of g.enemies) { if (e.dead || e.mode === 'down' || e.air || e.def.pool) continue; const dx = this.pos.x - e.pos.x, dz = this.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1e-4, m = PLAYER.radius + e.def.radius; if (d < m) { this.pos.x += dx / d * (m - d); this.pos.z += dz / d * (m - d); } }
     g.world.resolve(this.pos, PLAYER.radius); const y = g.world.floorY(this.pos.x, this.pos.z); this.pos.y += (y - this.pos.y) * 0.35;
   }
+  /** The head turns to whatever matters nearby: something alive first, then something to pick up. */
+  glance() {
+    let best = 0, bd = 1e9; const see = (x, z, far, w) => { const dx = x - this.pos.x, dz = z - this.pos.z, d = Math.hypot(dx, dz) * w; if (d > far * w || d < 0.25 || d > bd) return; const a = wrap(Math.atan2(dx, dz) - this.yaw); if (Math.abs(a) > 1.75) return; bd = d; best = Math.max(-1.05, Math.min(1.05, a)); };
+    for (const e of this.g.enemies ?? []) if (!e.dead && !e.under) see(e.pos.x, e.pos.z, 6, 0.35);
+    for (const o of Object.values(this.g.world.items ?? {})) if (o?.isObject3D) see(o.position.x, o.position.z, 2.4, 1);
+    return best;
+  }
   pose(dt, st) {
-    const c = condition(this.hp); this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw;
+    const c = condition(this.hp); st = { look: this.glance(), ...st }; this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw;
     posePlayer(this.rig, dt, { move: null, speed: 0, turn: 0, slash: 0, hurt: 0, reload: 0, ...st, pitch: this.pitch, recoil: this.recoil, weapon: this.g.equipped()?.id ?? null, dead: this.deadT, danger: c.k }); this.ground.update(this.g.world.floorY(this.pos.x, this.pos.z));
   }
   target() { let best = null, bd = 9; const near = (q) => this.g.enemies.some((e) => e.awake && !e.dead && !e.under && Math.hypot(e.pos.x - q.pos[0], e.pos.z - q.pos[1]) < 1.9), bait = Object.values(this.g.world.props ?? {}).filter((q) => near(q) && Math.hypot(q.pos[0] - this.pos.x, q.pos[1] - this.pos.z) > 2.6).map((q) => ({ pos: { x: q.pos[0], z: q.pos[1] }, isLow: () => false, prize: 3 })); for (const e of [...this.g.enemies, ...bait]) { if (e.dead || e.under) continue; const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - (e.prize ?? 0), a = Math.abs(wrap(Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - this.yaw)), s = d + a * 1.1; if (s < bd && this.g.world.sees(this.pos, e.pos)) { bd = s; best = e; } } return best; }

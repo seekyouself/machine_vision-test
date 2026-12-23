@@ -8,7 +8,7 @@ import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { Fx } from './fx.js';
 import { ITEMS, WEAPONS, COMBINE, combineKey, condition, FILES, PLAYER } from './data.js';
-import { built, character, CHARACTER_KINDS, M } from './models.js';
+import { built, paint, character, CHARACTER_KINDS, M } from './models.js';
 import { FIRST_WORDS, LAST_WORDS } from './story.js';
 
 const KEY = 'hollinbay.', clone = (o) => JSON.parse(JSON.stringify(o));
@@ -24,7 +24,7 @@ class Game {
   applyOptions() { this.audio.setVolume(this.opt.vol); this.post.mat.uniforms.bright.value = this.opt.bright; store.set('opt', this.opt); this.resize(); }
   resize() { const W = innerWidth, H = innerHeight, w = Math.min(W, H * 16 / 9) | 0, h = (w * 9 / 16) | 0; Object.assign(this.root.style, { width: w + 'px', height: h + 'px', fontSize: h / 45 + 'px' }); const k = [0.6, 1, Math.min(2, devicePixelRatio || 1)][this.opt.q]; this.r.setSize(w, h, false); this.r.domElement.style.width = '100%'; this.post.size(Math.max(2, w * k) | 0, Math.max(2, h * k) | 0); }
   async boot() {
-    this.applyOptions(); const bar = document.querySelector('#load i'); await this.world.preload((p) => (bar.style.width = p * 50 + '%'));
+    this.applyOptions(); const bar = document.querySelector('#load i'); await Promise.all([this.world.preload((p) => (bar.style.width = p * 50 + '%')), paint()]);
     const now = ['player', 'shambler', 'worker', 'dog', 'runner', 'crawler']; for (const [i, k] of now.entries()) { character(k); bar.style.width = 50 + (i + 1) / now.length * 50 + '%'; await new Promise((r) => setTimeout(r)); }
     this.later = CHARACTER_KINDS.filter((k) => !built(k)); const more = () => { if (!this.later.length) return; if (this.state === 'title' || this.cut || this.ui.busy) character(this.later.shift()); setTimeout(more, 350); }; setTimeout(more, 1500);   // the rest while a menu is up
     this.player = new Player(this); document.querySelector('#load').remove(); let last = performance.now();

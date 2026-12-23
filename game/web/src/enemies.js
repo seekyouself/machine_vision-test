@@ -6,6 +6,10 @@ import { wrap } from './player.js';
 import { Grounding } from './fx.js';
 const POOL = [-4.2, -1.8, 4.2, 1.4];                                          // where the basin's tenant can swim
 
+// The same clothes in other colours, so that a room full of them is not a room of twins.
+const TINT = { shambler: ['#ffffff', '#8fa2b8', '#b98d78', '#8c9a78', '#a59a90'], crawler: ['#ffffff', '#c98f7a', '#9fa9c4'], patient: ['#ffffff', '#c3d0e0'], worker: ['#ffffff', '#c8c0a0'] };
+const hash = (t) => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+
 export class Enemy {
   constructor(g, spec, saved) {
     this.g = g; this.id = spec.id; this.spec = spec; this.setKind(saved?.kind ?? spec.kind); this.pos = new THREE.Vector3(saved?.x ?? spec.pos[0], 0, saved?.z ?? spec.pos[1]); this.yaw = saved?.yaw ?? spec.yaw ?? 0; this.hp = saved?.hp ?? spec.hp ?? this.def.hp;
@@ -13,7 +17,7 @@ export class Enemy {
     if (this.def.pool) { this.mode = this.dead ? 'dead' : 'under'; this.under = true; this.t = this.dead ? 9 : 0; } if (this.def.blind && !this.dead) this.heard = { x: this.pos.x, z: this.pos.z }; this.pos.y = g.world.floorY(this.pos.x, this.pos.z); g.world.scene.add(this.rig.root); for (let i = 0; i < (this.dead ? 40 : 6); i++) this.pose(0.05);
     if (this.dead) g.fx.pool(this.pos.x, this.pos.y, this.pos.z, 1.1 + this.def.radius, '#2a0302', false);
   }
-  setKind(k) { this.rig?.root.removeFromParent(); this.kind = k; this.def = ENEMIES[k]; this.rig = new Rig(character(k)); this.under = false; if (this.def.pool) this.rig.root.scale.setScalar(1.5); this.ground = this.def.pool ? null : new Grounding(this.rig, k === 'dog' ? ['hips', 'chest', 'handL', 'handR', 'footL', 'footR'] : k === 'crawler' ? ['chest', 'hips', 'handL', 'handR'] : ['footL', 'footR', 'hips', 'chest'], (k === 'dog' ? 0.26 : 0.30) * Math.max(1, this.rig.h)); }
+  setKind(k) { this.rig?.root.removeFromParent(); this.kind = k; this.def = ENEMIES[k]; this.rig = new Rig(character(k, TINT[k]?.[hash(this.id ?? '') % TINT[k].length])); this.under = false; if (this.def.pool) this.rig.root.scale.setScalar(1.5); this.ground = this.def.pool ? null : new Grounding(this.rig, k === 'dog' ? ['hips', 'chest', 'handL', 'handR', 'footL', 'footR'] : k === 'crawler' ? ['chest', 'hips', 'handL', 'handR'] : ['footL', 'footR', 'hips', 'chest'], (k === 'dog' ? 0.26 : 0.30) * Math.max(1, this.rig.h)); }
   isLow() { return !!this.def.low || this.mode === 'down'; }
   save() { return { kind: this.kind, x: this.pos.x, z: this.pos.z, yaw: this.yaw, hp: this.hp, dead: this.dead, dir: this.dir, awake: this.awake, mode: this.def.pool || this.def.blind ? this.mode : undefined }; }
   set(m) { this.mode = m; this.t = 0; this.did = false; }
@@ -114,9 +118,11 @@ export class Enemy {
     }
     this.pose(dt);
   }
+  /** The head finds the prey before the body has turned. The blind one only turns to noise. */
+  gaze() { if (this.dead || !this.awake || this.def.blind) return 0; const p = this.g.player.pos, a = Math.atan2(p.x - this.pos.x, p.z - this.pos.z) - this.yaw, w = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(w) > 2.2 ? 0 : Math.max(-0.95, Math.min(0.95, w)); }
   pose(dt) {
     if (this.def.pool) { if (this.dead) this.rise = -2.0 - Math.min(2.8, this.t * 0.5); this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; const T = { lash: 1.25, spit: 1.3 }[this.mode] ?? 1; return poseEnemy(this.rig, dt, { mode: this.mode, t: this.t / T, rise: this.rise ?? -4.7 }, this.kind); }
     const m = { wander: 'idle', ready: this.kind === 'dog' ? 'ready' : 'chase', charge: 'chase', rise: 'idle' }[this.mode] ?? this.mode, len = { swipe: this.def.swipeTime, vomit: 1.25, leap: 0.46, stagger: 0.75 }[this.mode] ?? 1;
-    this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; poseEnemy(this.rig, dt, { mode: m, speed: this.speed, t: this.mode === 'dead' || this.mode === 'down' ? this.t : this.t / len, dir: this.dir }, this.kind); this.ground?.update(this.g.world.floorY(this.pos.x, this.pos.z));
+    this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; poseEnemy(this.rig, dt, { mode: m, speed: this.speed, t: this.mode === 'dead' || this.mode === 'down' ? this.t : this.t / len, dir: this.dir, look: this.gaze() }, this.kind); this.ground?.update(this.g.world.floorY(this.pos.x, this.pos.z));
   }
 }
