@@ -244,7 +244,7 @@ def keyring(metal, cn, en, tag, ink):
     turned(T((-4.0, 0, 0)) @ RY(90), [(0, -0.3), (0.55, -0.3), (0.85, 0), (0.55, 0.35), (0.85, 0.7), (0.5, 1.1), (0.46, 9.6), (0.6, 9.8), (0.46, 10.0), (0.40, 10.6), (0, 10.6)], metal, 28)
     extrude([(3.4, 0), (3.4, -2.8), (4.1, -2.8), (4.1, -1.9), (4.6, -1.9), (4.6, -2.9), (5.8, -2.9), (5.8, -1.6), (5.3, -1.6), (5.3, -1.0), (5.8, -1.0), (5.8, 0)], 0.42, metal, bevel=0.05)
     def art(d):
-        d.rectangle([0, 0, 400, 240], fill=tag), d.rectangle([14, 14, 386, 226], outline=(96, 40, 26), width=5), d.text((215, 92), cn, font=F("serif_sc", 92 if len(cn) < 3 else 80), fill=ink, anchor="mm"), d.text((215, 178), en, font=F("type", 42), fill=ink, anchor="mm")
+        d.rectangle([0, 0, 400, 240], fill=tag), d.rectangle([14, 14, 386, 226], outline=(96, 40, 26), width=5), d.text((215, 92), cn, font=F("serif_sc", 92 if len(cn) < 3 else 80 if len(cn) < 5 else 66), fill=ink, anchor="mm"), d.text((215, 178), en, font=F("type", 42), fill=ink, anchor="mm")
     lab = label("tag", 400, 240, art, 0.8)
     G = T((-10.4, -0.4, -3.4)) @ RY(18)
     box(G, (-3.3, 0.0, -2.0), (3.3, 0.14, 2.0), MATS["wax"], 0.03), quad(G @ T((0, -0.02, 0)), 6.5, 3.95, lab), quad(G @ RZ(180) @ T((0, -0.17, 0)), 6.5, 3.95, lab)
@@ -261,6 +261,56 @@ def parkKey():
 
 def theatreKey():
     keyring("steelclean", "手术室", "O.R.", (204, 212, 206), (24, 54, 48))
+
+
+def crank():
+    """Hand crank for the mortuary drawers: socket at the left, turning grip at the right."""
+    turned(T((-7.0, 1.6, 0)) @ RX(90), [(0, 0), (1.5, 0), (1.62, 0.15), (1.62, 3.1), (1.45, 3.25), (0.82, 3.25), (0.82, 1.2), (0, 1.2)], "steelw", 6)
+    extrude([(-7.6, -0.95), (5.6, -0.70), (6.4, 0), (5.6, 0.70), (-7.6, 0.95), (-8.3, 0)], 0.75, "gun", bevel=0.12)
+    turned(T((5.6, 0.2, 0)) @ RX(90), [(0, -0.2), (0.62, -0.2), (0.62, 1.1), (0.95, 1.2), (1.15, 2.0), (1.22, 4.2), (1.05, 5.6), (0.55, 6.1), (0, 6.15)], "enamelred", 32)
+    turned(T((5.6, 0.75, 0)) @ RX(90), [(0, -0.35), (0.78, -0.35), (0.85, -0.1), (0.85, 0.2), (0, 0.2)], "nickel", 6)
+    text(T((-1.0, -0.40, 0)), "ST. AGNES  M-4", 0.95, MATS["brass"], depth=0.03)
+
+
+def valveWheel():
+    """Cast hand wheel off a sluice valve, five spokes and a square socket."""
+    plain("enamelyel", (0.42, 0.24, 0.025), 0.42, coat=0.35)
+    ring = lambda r, w, mat, y=0.0: tube([Vector((r * math.cos(t), y, r * math.sin(t))) for t in (math.pi * 2 * i / 60 for i in range(61))], w, MATS[mat])
+    ring(8.2, 0.95, "enamelyel")
+    for i in range(5):
+        a = math.radians(90 + i * 72)
+        c, s_ = math.cos(a), math.sin(a)
+        tube([Vector((1.4 * c, 0.1, 1.4 * s_)), Vector((4.6 * c, 0.5, 4.6 * s_)), Vector((8.0 * c, 0, 8.0 * s_))], 0.58, MATS["enamelyel"])
+    turned(T((0, 1.2, 0)) @ RX(90), [(1.0, 0), (2.1, 0), (2.25, 0.2), (2.25, 1.9), (1.9, 2.3), (1.0, 2.3), (1.0, 0)], "enamelyel", 36)
+    turned(T((0, 1.0, 0)) @ RX(90), [(0.0, 0.0), (1.05, 0.0), (1.05, 2.0), (0.72, 2.0), (0.72, 0.6), (0, 0.6)], "steelw", 4)
+
+
+def carKey():
+    keyring("nickel", "17号车", "UNIT 17", (52, 66, 92), (222, 222, 210))
+
+
+def key203():
+    keyring("keybrass", "203", "ALDER HOTEL", (112, 34, 28), (236, 214, 164))
+
+
+def serviceKey():
+    keyring("gun", "员工通道", "SERVICE", (38, 40, 38), (226, 206, 150))
+
+
+def key301():
+    keyring("keybrass", "301", "OLD APTS", (176, 164, 130), (50, 34, 24))
+
+
+def chiefKey():
+    keyring("nickel", "局长室", "CHIEF", (34, 44, 66), (224, 196, 120))
+
+
+def recordsKey():
+    keyring("steelclean", "病案室", "RECORDS", (204, 212, 206), (24, 54, 48))
+
+
+def pumpKey():
+    keyring("gun", "泵房", "PUMPS  H", (196, 160, 40), (34, 28, 20))
 
 
 def serum():
@@ -331,7 +381,8 @@ def staffCard():
 ITEMS = {"knife": (18, 16, knife), "handgun": (0, 8, handgun), "shotgun": (14, 10, shotgun), "magnum": (12, 8, magnum), "ammo9": (28, 28, ammo9), "shells": (28, 28, shells), "ammo44": (28, 28, ammo44),
          "herbG": (10, 24, lambda: plant(0, 0, "leafG")), "herbR": (10, 24, lambda: plant(0, 0, "leafR", 1, 2)), "herbB": (10, 24, lambda: plant(0, 0, "leafB", 1, 3)),
          "herbGG": (20, 34, lambda: powder(I4, ("leafG", "leafG2"))), "herbGR": (20, 34, lambda: powder(I4, ("leafG", "leafR"))), "herbGB": (20, 34, lambda: powder(I4, ("leafG", "leafB"))), "herbGRB": (20, 34, lambda: powder(I4, ("leafG", "leafR", "leafB"))),
-         "spray": (12, 12, spray), "ribbon": (16, 42, ribbon), "storageKey": (14, 12, storageKey), "fuse": (24, 22, fuse), "radio": (24, 14, radio), "boltCutter": (12, 10, boltCutter), "staffCard": (14, 8, staffCard), "parkKey": (14, 12, parkKey), "theatreKey": (14, 12, theatreKey), "serum": (20, 14, serum)}
+         "spray": (12, 12, spray), "ribbon": (16, 42, ribbon), "storageKey": (14, 12, storageKey), "fuse": (24, 22, fuse), "radio": (24, 14, radio), "boltCutter": (12, 10, boltCutter), "staffCard": (14, 8, staffCard), "parkKey": (14, 12, parkKey), "theatreKey": (14, 12, theatreKey), "serum": (20, 14, serum),
+         "carKey": (14, 12, carKey), "key203": (14, 12, key203), "serviceKey": (14, 12, serviceKey), "key301": (14, 12, key301), "chiefKey": (14, 12, chiefKey), "recordsKey": (14, 12, recordsKey), "pumpKey": (14, 12, pumpKey), "crank": (-24, 18, crank), "valveWheel": (-26, 14, valveWheel)}
 
 
 def materials():

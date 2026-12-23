@@ -10,10 +10,10 @@ from kit import MATS, RZ, T, box, cylinder, lamp, rnd, text
 from mathutils import Matrix, Vector
 
 I.CAMERAS.update({
-    "subway1": ((9.3, 3.00, 3.2), (-0.6, 0.35, -1.1), 24), "subway2": ((-9.3, 2.90, 3.2), (0.8, 0.40, -1.3), 24),
+    "subway1": ((9.3, 3.00, 3.2), (-0.6, 0.35, -1.1), 24), "subway2": ((-9.3, 2.90, 3.2), (0.8, 0.40, -1.3), 24), "subway3": ((4.7, 3.15, -2.2), (4.9, 0.3, 1.7), 17), "subway4": ((-4.7, 3.15, -2.2), (-4.9, 0.3, 1.7), 17),
     "train1": ((6.75, 1.98, 0.50), (-1.2, 0.62, -0.08), 21, 5.0), "train2": ((-6.75, 1.95, -0.50), (1.2, 0.60, 0.10), 21, -4.0),
     "sewer1": ((7.5, 3.40, 4.7), (-1.6, -0.35, -1.3), 23), "sewer2": ((-7.5, 3.30, 4.7), (1.6, -0.30, -1.5), 23),
-    "lab1": ((6.6, 3.00, 4.6), (-1.5, 0.60, -1.7), 22), "lab2": ((-7.0, 2.95, 3.55), (1.7, 0.55, -1.7), 22),
+    "lab1": ((6.6, 3.00, 4.6), (-1.5, 0.60, -1.7), 22), "lab2": ((-7.0, 2.95, 3.55), (1.7, 0.55, -1.7), 22), "lab3": ((7.0, 3.10, -4.9), (-1.6, 0.40, 1.5), 21),
 })
 
 
@@ -334,7 +334,7 @@ def room_lab():
     x0, z0, x1, z1, H = -7.4, -5.2, 7.4, 5.2, 3.5
     floor(x0, z0, x1, z1, "labfloor"), box(at(0, 0), (x0, -z1, H), (x1, -z0, H + .1), MATS["concgrey"])
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 14.8, H, "panelwhite", None, base="stainless"), K.slab(S, 14.8, H, "panelwhite", None, base="stainless")
+    K.slab(N, 14.8, H, "panelwhite", None, base="stainless"), K.slab(S, 14.8, H, "panelwhite", None, gaps=[(8.4, 1.0, 2.1, "metal", "I. VOSS")], base="stainless")
     K.slab(W, 10.4, H, "panelwhite", None, gaps=[(3.4, 1.4, 2.3, "metal", "WATER")], base="stainless"), K.slab(E, 10.4, H, "panelwhite", None, gaps=[(7.0, 1.7, 2.3, "lift")], base="stainless")
     for F, L in ((N, 14.8), (S, 14.8), (W, 10.4), (E, 10.4)):                        # panel seams, hazard stripe
         for i in range(1, int(L / 1.2)):

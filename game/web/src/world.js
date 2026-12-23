@@ -3,16 +3,18 @@ import * as THREE from 'three';
 import { ROOMS } from './rooms.js';
 import { itemModel, propModel, trunkModel } from './models.js';
 import { contact, overlay } from './fx.js';
+import { ITEMS } from './data.js';
 export { overlay };
 import { PLATES } from './plates.js';
+import VIS from './vis.json';
 
 export const ASPECT = 16 / 9, NEAR = 0.1, FAR = 90;
-const loader = new THREE.TextureLoader(), cache = {};
-const loadTex = (url, data) => (cache[url] ??= new Promise((ok, no) => loader.load(url, (t) => {
+const gv = new THREE.Vector3(), loader = new THREE.TextureLoader();
+const loadTex = (url, data) => new Promise((ok, no) => loader.load(url, (t) => {
   if (data) { t.colorSpace = THREE.NoColorSpace; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.premultiplyAlpha = false; }
   else { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
   t.needsUpdate = true; ok(t);
-}, undefined, no)));
+}, undefined, no));
 
 /** A small, very soft copy of a plate: the light a figure standing there would be bathed in. */
 function ambient(img) {
@@ -37,6 +39,11 @@ class Kit {
   ambient(sky, ground, i) { this.scene.add(new THREE.HemisphereLight(sky, ground, i)); }
 }
 
+/** A four-pointed star, for the wink of light off something worth picking up. */
+let starTex; const star = () => (starTex ??= (() => { const c = document.createElement('canvas'), n = 128, x = (c.width = c.height = n, c.getContext('2d')), d = x.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = Math.abs(i - n / 2 + 0.5) / (n / 2), v = Math.abs(j - n / 2 + 0.5) / (n / 2), r = Math.hypot(u, v), f = Math.max(0, 1 - r), a = f * f * (Math.exp(-v * 34) * (1 - u) + Math.exp(-u * 34) * (1 - v)) * 1.5 + Math.exp(-r * r * 60) + 0.22 * Math.exp(-r * r * 9) * f, k = (j * n + i) * 4; d.data[k] = d.data[k + 1] = d.data[k + 2] = 255; d.data[k + 3] = Math.min(1, a) * 255; } x.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); })());
+let chevTex; const chevron = () => (chevTex ??= (() => { const c = document.createElement('canvas'), x = (c.width = c.height = 96, c.getContext('2d')); x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round'; x.shadowColor = '#fff'; x.shadowBlur = 14; x.lineWidth = 7; for (const y of [30, 50]) { x.globalAlpha = y > 40 ? 1 : 0.55; x.beginPath(); x.moveTo(26, y); x.lineTo(48, y + 20); x.lineTo(70, y); x.stroke(); } return new THREE.CanvasTexture(c); })());
+const spark = (map, color, k = 1) => { const m = new THREE.Sprite(overlay(new THREE.SpriteMaterial({ map, color: new THREE.Color(color).multiplyScalar(k), depthWrite: false, fog: false, opacity: 0 }), true)); m.renderOrder = 5; return m; };
+
 const plateVert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const plateMat = () => new THREE.ShaderMaterial({
   uniforms: { map: { value: null }, depth: { value: null }, zn: { value: 0.5 }, near: { value: NEAR }, far: { value: FAR }, gain: { value: 1 } }, vertexShader: plateVert, depthFunc: THREE.AlwaysDepth,
@@ -48,13 +55,18 @@ const toThree = new THREE.Matrix4().makeRotationX(-Math.PI / 2);       // Blende
 
 export class World {
   constructor(renderer) { this.r = renderer; this.camera = new THREE.PerspectiveCamera(45, ASPECT, NEAR, FAR); this.plate = null; this.cols = []; this.flicker = []; }
-  async preload(progress) {
-    const jobs = [...Object.values(PLATES).flatMap(([c, d]) => [loadTex(c), loadTex(d, true)])]; let n = 0;
-    await Promise.all(jobs.map((j) => j.then(() => progress?.(++n / jobs.length))));
-    this.plates = Object.fromEntries(await Promise.all(Object.entries(PLATES).map(async ([k, [c, d, j]]) => [k, { c: await loadTex(c), d: await loadTex(d, true), j }])));
+  plates = Object.fromEntries(Object.entries(PLATES).map(([k, [, , j]]) => [k, { j }]));
+  /** One background, picture and depth, decoded and ready. */
+  fetch(k) { const p = this.plates[k]; return (p.job ??= Promise.all([loadTex(PLATES[k][0]), loadTex(PLATES[k][1], true)]).then(([c, d]) => { p.c = c; p.d = d; return p; })); }
+  /** The backgrounds of a room. The rooms next door follow in the background, and whatever is further off is let go. */
+  async need(id) {
+    const of = (r) => [...new Set(ROOMS[r].cams.map((c) => c.plate))], next = ROOMS[id].doors.filter((d) => d.to).map((d) => d.to.room), keep = new Set([id, ...next].flatMap(of));
+    for (const [k, p] of Object.entries(this.plates)) if (p.c && !keep.has(k) && !this.hold && p !== this.plates[this.cam?.plate]) { p.c.dispose(); p.d.dispose(); p.amb?.tex.dispose(); p.c = p.d = p.job = p.amb = null; }
+    await Promise.all(of(id).map((k) => this.fetch(k))); for (const k of of(id)) { this.r.initTexture(this.plates[k].c); this.r.initTexture(this.plates[k].d); }
+    (async () => { for (const r of next) for (const k of of(r)) { if (this.id !== id && this.id !== undefined && !this.hold) { await new Promise((q) => setTimeout(q, 60)); } await this.fetch(k); } })();
   }
   load(id, state) {
-    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null;
+    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null; this.camAge = 9; this.guide = null;
     const k = (this.kit = new Kit(this, this.scene)); this.def.build(k, state);
     const q = (this.plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), plateMat())); q.frustumCulled = false; q.renderOrder = -1000; this.scene.add(q);
     for (const [x0, z0, x1, z1, y] of this.def.catchers) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
@@ -66,7 +78,16 @@ export class World {
   }
   addProp(p) { const m = propModel(p.kind), y = this.floorY(...p.pos); m.position.set(p.pos[0], y, p.pos[1]); m.rotation.y = p.pos[0] * 3; this.scene.add(m, contact(p.pos[0], y, p.pos[1], 0.42)); const col = { x: p.pos[0], z: p.pos[1], hw: 0.13, hd: 0.13, h: 1.2, c: 1, s: 0 }; this.cols.push(col); this.props[p.id] = { ...p, m, col, r: p.kind === 'gas' ? 0.20 : 0.15 }; }
   removeProp(id) { const p = this.props[id]; if (!p) return; p.m.removeFromParent(); this.cols.splice(this.cols.indexOf(p.col), 1); delete this.props[id]; this.buildNav(); }
-  addItem(it) { const m = itemModel(it.file ? 'file' : it.item); const g = new THREE.Group(); g.add(m); g.position.set(...it.pos); g.rotation.y = it.ry ?? 0; if (it.lay) m.rotation.z = Math.PI / 2; const s = it.scale ?? 1.25; m.scale.setScalar(s); this.scene.add(g); if (!it.lay) { const c = contact(0, 0.004, 0, 0.22 * s / 1.25 * (it.file ? 1.1 : 1), 0.5); g.add(c); } this.items[it.id] = g; }
+  addItem(it) { const m = itemModel(it.file ? 'file' : it.item); const g = new THREE.Group(); g.add(m); g.position.set(...it.pos); g.rotation.y = it.ry ?? 0; if (it.lay) m.rotation.z = Math.PI / 2; const s = it.scale ?? 1.25; m.scale.setScalar(s); this.scene.add(g); if (!it.lay) { const c = contact(0, 0.004, 0, 0.22 * s / 1.25 * (it.file ? 1.1 : 1), 0.5); g.add(c); }
+    const key = !it.file && ITEMS[it.item]?.type === 'key', top = new THREE.Box3().setFromObject(m).max.y - it.pos[1], w = spark(star(), key ? '#ffcf6a' : it.file ? '#bcd6ff' : '#fff4dc', key ? 1.7 : 1.35); w.position.set(0, Math.max(0.05, Math.min(0.30, top * 0.8)), 0); g.add(w); w.userData = { t: Math.random() * 2, key }; g.userData.glint = w; this.items[it.id] = g; }
+  /** Every item winks now and then: a slow glow, and a quick star that turns as it opens. */
+  glints(dt) {
+    for (const g of Object.values(this.items)) { const w = g.userData.glint; if (!w) continue; const u = w.userData, P = u.key ? 1.7 : 2.3; u.t = (u.t + dt) % P; const k = Math.min(1, u.t / 0.62), f = Math.sin(k * Math.PI), d = Math.max(1, w.getWorldPosition(gv).distanceTo(this.camera.position)), s = (0.10 + 0.26 * f) * Math.min(2.1, 0.55 + d * 0.17); w.scale.setScalar(s * (u.key ? 1.25 : 1)); w.material.opacity = 0.26 + 0.74 * f; w.material.rotation = k * 0.9;
+      w.position.x = w.position.z = 0; g.worldToLocal(gv.lerp(this.camera.position, 0.12 / d)); w.position.x = gv.x; w.position.z = gv.z; }
+    if (this.guide) { const m = this.guide; m.t = (m.t + dt) % 1.6; const k = m.t / 1.6; m.s.position.y = m.y + 0.07 * Math.sin(k * 6.283); m.s.material.opacity = 0.34 + 0.3 * Math.sin(k * 6.283 + 1); m.s.scale.setScalar(0.34 * Math.min(2, 0.6 + m.s.position.distanceTo(this.camera.position) * 0.13)); }
+  }
+  /** A pale arrow over the next thing to go to: a door on the way, or the thing itself. */
+  mark(at, y = 2.25) { if (!at) { this.guide?.s.removeFromParent(); this.guide = null; return; } if (this.guide?.at === at) return; this.mark(null); const s = spark(chevron(), '#ffd88a', 1.2), Y = this.floorY(...at) + y, c = this.def.bounds, mx = (c[0] + c[2]) / 2, mz = (c[1] + c[3]) / 2, d = Math.hypot(mx - at[0], mz - at[1]) || 1, k = Math.min(0.35, d); s.position.set(at[0] + (mx - at[0]) / d * k, Y, at[1] + (mz - at[1]) / d * k); this.scene.add(s); this.guide = { s, at, y: Y, t: 0 }; }
   removeItem(id) { this.items[id]?.removeFromParent(); delete this.items[id]; }
   floorY(x, z) { return this.def.floorY?.(x, z) ?? 0; }
 
@@ -125,19 +146,28 @@ export class World {
   }
 
   // ---- cameras
-  updateCamera(p, force) {
-    const inside = (c) => p.x >= c.zone[0] && p.z >= c.zone[1] && p.x <= c.zone[2] && p.z <= c.zone[3];
-    if (!force && this.cam && inside(this.cam)) return false;
-    const c = this.def.cams.find(inside) ?? this.cam ?? this.def.cams[0];
-    if (c === this.cam && !force) return false;
-    this.cam = c;
-    const { c: col, d, j } = this.plates[c.plate], u = this.plate.material.uniforms; u.map.value = col; u.depth.value = d; u.zn.value = j.near;
-    const p1 = this.plates[c.plate]; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1);
+  /** How well a camera shows someone standing there: what the pre-computed grid says (0 to 8 parts of the body visible), a bonus where the
+   *  camera is meant to be used, and a bonus for the one already running so that the picture does not flicker between two. */
+  camScore(c, p, at) { const v = VIS[this.id]?.[c.plate], z = c.zone, home = z && p.x >= z[0] && p.z >= z[1] && p.x <= z[2] && p.z <= z[3]; return (v ? +v[at] || 0 : home ? 8 : 0) + (home ? 3 : 0) + (c === this.cam ? 2.5 : 0); }
+  updateCamera(p, force, dt = 0) {
+    this.camAge += dt; const [i, j] = this.cell(p), at = j * this.nav.w + i, cams = this.def.cams, now = this.cam ? this.camScore(this.cam, p, at) : -1; let c = null, best = -1;
+    for (const q of cams) { const s = this.camScore(q, p, at); if (s > best + 1e-6) { best = s; c = q; } }
+    if (!force && this.cam && (c === this.cam || (this.camAge < 0.5 && now > 5))) return false;
+    return this.setCam(c ?? cams[0]);
+  }
+  setCam(c) {
+    this.cam = c; this.camAge = 0;
+    const p1 = this.plates[c.plate], { c: col, d, j } = p1; this.aim(j); if (!col) { this.plate.visible = false; this.look = null; this.fetch(c.plate).then(() => this.cam === c && this.setCam(c)); return true; }
+    const u = this.plate.material.uniforms; this.plate.visible = true; u.map.value = col; u.depth.value = d; u.zn.value = j.near; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1);
+    return true;
+  }
+  /** Put the live camera where the photograph was taken from. */
+  aim(j) {
     this.camera.fov = 2 * Math.atan(Math.tan((j.fovX * Math.PI) / 360) / ASPECT) * 180 / Math.PI;
     new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
-    this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true); this.fill.position.copy(this.camera.position); this.camera.getWorldDirection(this.fill.target.position).add(this.camera.position); return true;
+    this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true); this.fill.position.copy(this.camera.position); this.camera.getWorldDirection(this.fill.target.position).add(this.camera.position);
   }
-  tick(dt, t) { for (const f of this.flicker) { f.t -= dt; if (f.t < 0) { f.t = Math.random() < 0.85 ? 0.05 + Math.random() * 0.1 : 1 + Math.random() * 3; f.l.intensity = f.base * (f.t > 0.5 ? 1 : 0.25 + Math.random() * 0.8); } } this.def.tick?.(this, dt, t); }
+  tick(dt, t) { this.glints(dt); for (const f of this.flicker) { f.t -= dt; if (f.t < 0) { f.t = Math.random() < 0.85 ? 0.05 + Math.random() * 0.1 : 1 + Math.random() * 3; f.l.intensity = f.base * (f.t > 0.5 ? 1 : 0.25 + Math.random() * 0.8); } } this.def.tick?.(this, dt, t); }
 }
 
 /** Offscreen render, then one pass that puts the live figures through the same film as the photograph behind them (tools/grade.py):

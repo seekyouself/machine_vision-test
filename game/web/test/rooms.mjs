@@ -1,0 +1,8 @@
+// One picture per camera of the named rooms, the player standing where that camera is the one in use: node test/rooms.mjs <out dir> room,room
+import { launch, game } from './lib.mjs';
+const out = process.argv[2], rooms = process.argv[3].split(','), b = await launch(), n = Math.min(3, rooms.length);
+await Promise.all(Array.from({ length: n }, async (_, k) => { const { page, errors } = await game(b, { w: 960, h: 540 });
+  for (const id of rooms.filter((_, i) => i % n === k)) { const cams = await page.evaluate(async (id) => { const g = __g, W = g.world; await W.need(id); const d = Object.values(g.rooms).flatMap((r) => r.doors).find((q) => q.to?.room === id).to; put(id, ...d.pos, d.yaw); const seen = {}; const { w, h, g: G, x0, z0, s } = W.nav; const cs = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!G[j * w + i]) cs.push([x0 + (i + 0.5) * s, z0 + (j + 0.5) * s]); for (const c of cs) { if (!W.route({ x: d.pos[0], z: d.pos[1] }, { x: c[0], z: c[1] })) continue; W.cam = null; W.updateCamera({ x: c[0], z: c[1] }, true); (seen[W.cam.plate] ??= []).push(c); } window.__spots = seen; return Object.keys(seen); }, id);
+    for (const c of cams) { await page.evaluate((c) => { const g = __g, L = __spots[c], m = L.reduce((a, q) => [a[0] + q[0] / L.length, a[1] + q[1] / L.length], [0, 0]), p = L.sort((a, b) => Math.hypot(a[0] - m[0], a[1] - m[1]) - Math.hypot(b[0] - m[0], b[1] - m[1]))[0]; g.world.cam = null; at(p[0], p[1], 0.6); g.s.hp = 100; for (let i = 0; i < 8; i++) { g.update(1 / 30); } g.draw(); }, c); await page.waitForTimeout(120); await page.evaluate(() => __g.draw()); await page.screenshot({ path: `${out}/g_${c}.jpg`, type: 'jpeg', quality: 88 }); } }
+  if (errors.length) console.log(errors.slice(0, 3)); }));
+await b.close();

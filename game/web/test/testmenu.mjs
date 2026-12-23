@@ -2,7 +2,7 @@
 import { launch, game } from './lib.mjs';
 const out = process.argv[2], b = await launch(), { page, errors } = await game(b, { w: 960, h: 540 }), sh = async (n) => out && (await page.waitForTimeout(350), await page.screenshot({ path: `${out}/t_${n}.jpg`, type: 'jpeg', quality: 88 }));
 await page.addStyleTag({ content: '*{animation:none!important;transition:none!important}' });
-const R = {}, pickItem = (t) => page.evaluate(async (t) => { for (let i = 0; i < 40; i++) { const s = document.querySelector('.screen .opt.sel')?.textContent ?? ''; if (s.includes(t)) { await key('act'); return true; } await key(document.querySelector('.cols') ? 'right' : 'down'); } return false; }, t);
+const R = {}, pickItem = (t) => page.evaluate(async (t) => { for (let i = 0; i < 60; i++) { const s = document.querySelector('.panel .opt.sel')?.textContent ?? ''; if (s.includes(t)) { await key('act'); return true; } await key(document.querySelector('.listed') ? 'right' : 'down'); } return false; }, t);
 R.open = await page.evaluate(async () => { step(0.034, [], ['debug']); for (let i = 0; i < 4; i++) await tick(); return !!document.querySelector('.test'); });
 R.god = await pickItem('无限生命'); R.ammo = await pickItem('无限弹药'); await sh('main');
 R.weapons = await pickItem('获取武器') && await pickItem('全部武器'); await sh('weapons'); await pickItem('返回'); await pickItem('获取弹药'); await pickItem('急救喷雾'); await sh('ammo'); await pickItem('返回'); await pickItem('钥匙和剧情'); for (const k of ['断线钳', '绿道职员卡', '公园钥匙', '手术室钥匙']) await pickItem(k); await pickItem('返回');

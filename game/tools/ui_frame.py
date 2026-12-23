@@ -1,6 +1,6 @@
 """Status-screen hardware and title logo, rendered as plates for the web UI.
 
-    python ui_frame.py <asset_dir> <font_dir> <out_dir> [frame] [logo] [--size 1600x900] [--samples 48]
+    python ui_frame.py <asset_dir> <font_dir> <out_dir> [frame] [logo] [panel] [button] [buttonon] [dialog] [--size 1600x900] [--samples 48]
 
 Panel units: 16 x 9, y down from the top like the page. LAYOUT is shared with the stylesheet.
 """
@@ -160,6 +160,68 @@ def frame():
     lamp("AREA", (-9, -9, 9), 5200, (1, 0.80, 0.55), 3.0, aim=(-1, 0, 0)), lamp("AREA", (11, -7, -1), 900, (0.50, 0.68, 1), 4.0, aim=(4, 0, 0)), lamp("AREA", (0, -14, 0), 520, (1, 0.9, 0.75), 9.0, aim=(0, 0, 0))
 
 
+PANEL = {"title": (0.92, 0.62, 11.40, 1.52), "stamp": (12.02, 0.62, 15.08, 1.52), "list": (0.92, 2.20, 5.42, 8.30), "body": (6.14, 2.20, 15.08, 6.94), "note": (6.14, 7.46, 15.08, 8.30)}
+
+
+def panel():
+    """The same case with its other lid down: a name strip, a leather bay for the keys, one wide window and a strip for notes."""
+    L = PANEL
+    rect(-1, -1, 17, 10, -0.6, -0.30, "shell2")
+    rect(0.12, 0.12, 15.88, 8.88, -0.4, 0.0, "shell", 0.09)
+    rect(0.30, 0.28, 15.70, 1.84, 0.0, 0.10, "shell2", 0.05), rect(0.30, 1.88, 5.76, 8.72, 0.0, 0.08, "shell2", 0.05), rect(5.80, 1.88, 15.70, 8.72, 0.0, 0.07, "shell", 0.05)
+    bezel(L["title"], 0.15, 0.10, 0.24, "steelw"), bezel(L["stamp"], 0.15, 0.10, 0.24, "steelw", inner="leather")
+    bezel(L["list"], 0.18, 0.08, 0.28, "steelw", inner="leather", bevel=0.07)
+    bezel(L["body"], 0.20, 0.07, 0.30, "shell2", bevel=0.09), bezel(L["note"], 0.15, 0.07, 0.24, "steelw")
+    for x, y in ((0.46, 0.42), (15.54, 0.42), (0.46, 8.58), (15.54, 8.58), (11.71, 0.42), (11.71, 1.70), (5.78, 2.02), (5.78, 8.58), (5.92, 7.18), (15.42, 7.18), (15.42, 2.02), (0.52, 2.02), (0.52, 1.70), (15.48, 1.70)):
+        screw(x, y, 0.08, 0.10)
+    for x in (0.92 + i * 4.5 for i in range(2)):
+        for y in (2.20, 5.25, 8.30):
+            screw(x + (-0.10 if x < 2 else 0.10), y, 0.28, 0.06, "brassw")
+    for sx, sy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        X, Y = (lambda v: v if not sx else 16 - v), (lambda v: v if not sy else 9 - v)
+        for (a, b), (c, d) in (((0.02, 0.02), (1.15, 0.24)), ((0.02, 0.02), (0.24, 1.15))):
+            rect(min(X(a), X(c)), min(Y(b), Y(d)), max(X(a), X(c)), max(Y(b), Y(d)), -0.1, 0.16, "brassw", 0.05)
+        screw(X(0.95), Y(0.13), 0.16, 0.06, "steelw"), screw(X(0.13), Y(0.95), 0.16, 0.06, "steelw")
+    text(P(13.55, 1.09, 0.03), "FIELD KIT 17", 0.40, MATS["engrave"], depth=0.004)
+    text(P(10.6, 7.23, 0.075), "- NOTES -", 0.28, MATS["engrave"], depth=0.003)
+    tube([P(x, y, o).translation for x, y, o in ((5.90, 2.6, 0.12), (5.88, 2.9, 0.24), (5.88, 6.2, 0.22), (5.90, 6.7, 0.12))], 0.04, MATS["copper"])
+    for y in (3.4, 4.6, 5.8):
+        rect(5.80, y - 0.045, 5.97, y + 0.045, 0.05, 0.27, "steelw", 0.02)
+    lights()
+
+
+def lights():
+    lamp("AREA", (-9, -9, 9), 5200, (1, 0.80, 0.55), 3.0, aim=(-1, 0, 0)), lamp("AREA", (11, -7, -1), 900, (0.50, 0.68, 1), 4.0, aim=(4, 0, 0)), lamp("AREA", (0, -14, 0), 520, (1, 0.9, 0.75), 9.0, aim=(0, 0, 0))
+
+
+def button(on=False):
+    """One long key of the bay, 12 x 1.8, jewel lamp at the left. Lettered by the page."""
+    rect(2.0, 3.6, 14.0, 5.4, 0.0, 0.42, "key", 0.12)
+    e = 0.07
+    for q in ((2.18, 3.78, 13.82, 3.78 + e), (2.18, 5.22 - e, 13.82, 5.22), (2.18, 3.78, 2.18 + e, 5.22), (13.82 - e, 3.78, 13.82, 5.22)):
+        rect(*q, 0.38, 0.46, "brassw", 0.02)
+    F = P(3.0, 4.5, 0.42) @ RX(90)
+    lathe(F, [(0.34, 0), (0.34, 0.14), (0.25, 0.22), (0.23, 0.16)], MATS["brassw"], 40)
+    plain("lit", (1, 0.16, 0.05), 0.2, emit=9), lathe(F, [(0.23, 0.10), (0.19, 0.24), (0.10, 0.30), (0, 0.32)], MATS["lit" if on else "lens"], 32)
+    lights()
+    if on:
+        lamp("AREA", (-5.0, -2.2, 0), 60, (1, 0.34, 0.12), 0.8, aim=(-3.0, 0, 0)), lamp("AREA", (1.5, -4.5, -3.0), 420, (1, 0.42, 0.16), 6.0, aim=(1.0, 0, 0))
+
+
+def buttonon():
+    button(True)
+
+
+def dialog():
+    """Frame for boxes that open over the picture; stretched by its middle."""
+    r = (1.0, 1.0, 15.0, 8.0)
+    bezel(r, 0.42, 0.0, 0.42, "shell2", inner=None, bevel=0.14), bezel((0.74, 0.74, 15.26, 8.26), 0.06, 0.42, 0.50, "brassw", inner=None, lip=None, bevel=0.02)
+    for x in (0.80, 15.20):
+        for y in (0.80, 8.20):
+            rect(x - 0.36, y - 0.36, x + 0.36, y + 0.36, 0.40, 0.54, "brassw", 0.05), screw(x, y, 0.54, 0.20, "steelw")
+    lights()
+
+
 def logo():
     worn("logometal", (0.20, 0.155, 0.10), (0.60, 0.48, 0.30), 2.0, 0.34, 0.9)
     text(P(8, 3.7), "霍林湾", 5.6, MATS["logometal"], depth=0.16)
@@ -189,7 +251,7 @@ def render(path, size, samples, alpha):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("assets", type=Path), p.add_argument("fonts", type=Path), p.add_argument("out", type=Path)
-    p.add_argument("what", nargs="*", default=["frame", "logo"])
+    p.add_argument("what", nargs="*", default=["frame", "logo", "panel", "button", "buttonon", "dialog"])
     p.add_argument("--size", default="1600x900"), p.add_argument("--samples", type=int, default=48)
     a = p.parse_args()
     FONTS = a.fonts.resolve()
@@ -199,5 +261,5 @@ if __name__ == "__main__":
         kit.ASSETS = a.assets.resolve()
         bpy.ops.wm.read_factory_settings(use_empty=True)
         materials(FONTS)
-        {"frame": frame, "logo": logo}[what]()
-        render(a.out.resolve() / f"ui_{what}.png", [int(v) for v in a.size.split("x")], a.samples, what == "logo")
+        globals()[what]()
+        render(a.out.resolve() / f"ui_{what}.png", [int(v) for v in a.size.split("x")], a.samples, what not in ("frame", "panel"))

@@ -12,10 +12,10 @@ from rooms_city import body
 from rooms_civic import extras, street_extras
 
 I.CAMERAS.update({
-    "ward1": ((6.1, 2.62, 3.0), (-1.9, 0.55, -0.6), 21), "ward2": ((-6.1, 2.62, 3.0), (1.9, 0.55, -0.6), 21),
-    "pharm1": ((2.75, 2.65, 2.35), (-1.0, 0.72, -0.85), 20), "morgue1": ((3.25, 2.70, 2.75), (-1.1, 0.55, -0.8), 20),
+    "ward1": ((6.1, 2.62, 3.0), (-1.9, 0.55, -0.6), 21), "ward2": ((-6.1, 2.62, 3.0), (1.9, 0.55, -0.6), 21), "ward3": ((6.1, 2.62, -2.9), (-1.8, 0.40, 0.9), 21),
+    "pharm1": ((2.75, 2.65, 2.35), (-1.0, 0.72, -0.85), 20), "morgue1": ((3.25, 2.70, 2.75), (-1.1, 0.55, -0.8), 20), "morgue2": ((-3.3, 2.70, 2.75), (1.1, 0.50, -0.7), 20), "pharm2": ((-2.75, 2.65, 2.35), (1.0, 0.65, -0.8), 20),
     "theatre1": ((5.0, 3.7, 4.2), (-1.1, 0.55, -0.9), 21), "theatre2": ((-5.0, 3.7, 4.2), (1.1, 0.55, -0.9), 21),
-    "tunnel1": ((6.7, 2.05, 0.35), (-1.5, 0.62, -0.15), 21),
+    "tunnel1": ((6.7, 2.05, 0.35), (-1.5, 0.62, -0.15), 21), "tunnel2": ((-7.9, 2.05, 0.35), (0.6, 0.55, 0.05), 21),
     "basin1": ((7.6, 4.3, 5.1), (-1.6, 0.0, -1.0), 22), "basin2": ((-7.6, 4.3, 5.1), (1.6, 0.0, -1.0), 22),
     "pier1": ((8.6, 4.2, 5.0), (-2.4, 0.7, -1.6), 23), "pier2": ((-8.6, 3.9, 4.8), (2.6, 0.7, -1.7), 23),
 })
@@ -119,7 +119,7 @@ def room_morgue():
     x0, z0, x1, z1, H = -3.8, -3.1, 3.8, 3.1, 2.9
     floor(x0, z0, x1, z1, "tiledirty"), A.torn_ceiling(x0, z0, x1, z1, H, "concmoss", [(-1.4, .6, .5, .35)])
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 7.6, H, "tilesq", None), K.slab(S, 7.6, H, "tilesq", "paintgreen", 1.8, band="enamel"), K.slab(E, 6.2, H, "tilesq", "paintgreen", 1.8, band="enamel"), K.slab(W, 6.2, H, "tilesq", "paintgreen", 1.8, [(1.6, 1.3, 2.2, "swing", "rustpaint")], band="enamel")
+    K.slab(N, 7.6, H, "tilesq", None), K.slab(S, 7.6, H, "tilesq", "paintgreen", 1.8, band="enamel"), K.slab(E, 6.2, H, "tilesq", "paintgreen", 1.8, [(3.9, .95, 2.05, "metal", "PUMPS")], band="enamel"), K.slab(W, 6.2, H, "tilesq", "paintgreen", 1.8, [(1.6, 1.3, 2.2, "swing", "rustpaint")], band="enamel")
     # cold drawers, 6 x 3; some were opened from the inside
     B = N @ T((1.0, -.05, .12))
     box(B, (-.06, -.02, -.12), (5.70, .05, 2.42), MATS["stainless"], .01)
@@ -141,7 +141,7 @@ def room_morgue():
         cylinder(F, .16, .80, MATS["tilesq"], .13, 20), box(F, (-.42, -1.05, .80), (.42, 1.05, .86), MATS["stainless"], .02)
         for u, v, p, q in ((-.42, -1.05, -.39, 1.05), (.39, -1.05, .42, 1.05), (-.42, 1.02, .42, 1.05), (-.42, -1.05, .42, -1.02)):
             box(F, (u, v, .86), (p, q, .90), MATS["stainless"])
-    body(at(-1.3, .05, .88, 4)), A.garment(1.5, .3, "linen", 0, .87, 1.6), A.trace(1.5, 1.7, "drag0", .8, 175, length=2.0), flat(1.5, .1, .868, .7, .9, "blood"), put("tool_cart", (2.75, .6, 0, 80), s=.85), A.iv_stand(.35, -1.2, 20)
+    body(at(-1.3, .05, .88, 4)), A.garment(1.5, .3, "linen", 0, .87, 1.6), A.trace(1.5, 1.7, "drag0", .8, 175, length=2.0), flat(1.5, .1, .868, .7, .9, "blood"), put("tool_cart", (3.35, -.75, 0, 88), s=.8), A.iv_stand(.35, -1.2, 20)
     for i, (x, z, a) in enumerate(((-3.1, 2.2, 90), (-3.0, 2.75, 86), (-.4, 2.65, 92), (1.7, 2.7, 84))):
         A.body_bag(x + (.6 if i < 2 else 0), z, a, .24 if i == 1 else 0)
     A.corpse("sit_worker", 3.4, 2.4, 250, pool=.8), A.mark(E @ T((5.0, -.03, 1.2)), "spatter2", .9), A.mark(S @ T((2.6, -.03, 2.0)), "w_notsleep", 1.6, -2), quad(E @ T((1.4, -.03, 2.1)), 1.1, .38, "sg_morgue"), A.picture(E @ T((2.7, -.03, 1.6)), "doc1", .24, 3, 0), A.picture(E @ T((3.0, -.03, 1.55)), "doc3", .24, -5, 0), put("metal_office_desk", (3.35, -1.9, 0, -90), s=.85), papers(3.3, -1.9, .68, 6, .16), put("bleach_bottle", (3.3, -1.5, .66))
@@ -197,11 +197,11 @@ def room_tunnel():
     floor(x0, z0, x1, z1, "sewerfloor"), box(at(0, 0), (x0, -z1, H), (x1, -z0, H + .1), MATS["concmoss"])
     N, S = at(x0, z0), at(x1, z1, 0, 180)
     W, E = at(x0, z1, 0, 90), at(x1, z0, 0, -90)
-    K.slab(N, 15.9, H, "mossbrick", None, [(12.7, 1.2, 2.1, "metal", "CH. 3")]), K.slab(S, 15.9, H, "mossbrick", None), K.slab(W, 3.2, H, "concmoss", None, [(1.5, 1.2, 2.1, "metal", "LINE H")]), K.slab(E, 3.2, H, "concmoss", None)
+    K.slab(N, 15.9, H, "mossbrick", None, [(12.7, 1.2, 2.1, "metal", "CH. 3")]), K.slab(S, 15.9, H, "mossbrick", None, [(8.4, 1.0, 2.05, "metal", "PUMPS")]), K.slab(W, 3.2, H, "concmoss", None, [(1.5, 1.2, 2.1, "metal", "LINE H")]), K.slab(E, 3.2, H, "concmoss", None)
     for x in range(-8, 8, 2):
         box(at(x, 0), (-.10, -z1 + -.0, 2.45), (.10, -z0, H), MATS["concmoss"], .01), box(at(x, z0 + .08), (-.12, -.08, 0), (.12, .08, H), MATS["concmoss"], .015), box(at(x, z1 - .08), (-.12, -.08, 0), (.12, .08, H), MATS["concmoss"], .015)
     pipe_run([(-8.4, 2.36, -1.45), (7.3, 2.36, -1.45)], .10, "rust"), pipe_run([(-8.4, 1.85, -1.50), (3.1, 1.85, -1.50), (3.1, 2.62, -1.50)], .08, "rustpaint"), pipe_run([(-8.4, 1.62, -1.52), (2.8, 1.62, -1.52), (2.8, 2.62, -1.52)], .05, "copper")
-    pipe_run([(-8.4, 2.25, 1.32), (7.3, 2.25, 1.32)], .10, "rustpaint"), pipe_run([(-8.4, .22, 1.36), (7.3, .22, 1.36)], .12, "rust")
+    pipe_run([(-8.4, 2.25, 1.32), (7.3, 2.25, 1.32)], .10, "rustpaint"), pipe_run([(-8.4, .22, 1.36), (-1.75, .22, 1.36), (-1.75, -.1, 1.36)], .12, "rust"), pipe_run([(-.25, -.1, 1.36), (-.25, .22, 1.36), (7.3, .22, 1.36)], .12, "rust")
     for i in range(6):
         wire([(-8.4, 2.36 - i * .028, 1.44), (-3 + i, 2.30 - i * .03, 1.43), (2, 2.36 - i * .03, 1.44), (7.3, 2.34 - i * .03, 1.44)], .010, "black")
     # narrow rail and a hand trolley that carried the wounded
@@ -217,7 +217,7 @@ def room_tunnel():
     put("metal_toolbox", (1.8, -1.2, 0, 20)), put("wooden_crate_01", (-6.8, -1.2, 0, 8), s=.8), put("wooden_crate_02", (4.6, 1.1, 0, 4), s=.8), put("Barrel_01", (5.6, -1.2)), put("rubber_boots", (2.3, 1.1, 0, 60)), put("power_box_01", N @ T((6.6, 0, 1.4)), wall=True), quad(N @ T((7.5, -.03, 1.6)), .36, .43, "sg_volt"), put("wooden_ladder", at(-7.4, 1.2, 0, 180) @ RX(-10)), quad(N @ T((10.6, -.03, 1.95)), .9, .35, "sg_sewer")
     for x, w in ((-5, 2.4), (-.5, 3.0), (3.8, 2.6)):
         flat(x, rnd.uniform(-.4, .4), .004, w, 1.5, "puddle")
-    papers(0, 0, .003, 10, 2.4), debris(0, 0, 0, 200, 2.6, "mossbrick", .016), A.rubble(-1.0, 1.0, .35, .6, mat="mossbrick", wood=False), put("street_rat", (.2, .9, 0, 130)), A.shoe(1.4, .3), A.shoe(-1.6, -.6, side=True), A.shoe(4.0, -.5)
+    papers(0, 0, .003, 10, 2.4), debris(0, 0, 0, 200, 2.6, "mossbrick", .016), A.rubble(-5.0, .9, .35, .6, mat="mossbrick", wood=False), put("street_rat", (.2, .9, 0, 130)), A.shoe(1.4, .3), A.shoe(-1.6, -.6, side=True), A.shoe(4.0, -.5)
     for x, e in ((-7.0, 150), (-3.0, 110), (1.0, 170), (5.0, 150)):
         K.caged_bulb(at(x, -.5, H - .01) @ RX(180), e, True)
     lamp("POINT", at(-7.8, .3, 1.8).translation, 12, (.5, .7, 1), .2), lamp("AREA", at(7.0, .6, 2.5).translation, 45, (.5, .7, 1), .8, aim=at(2, 0, 0).translation), A.shaft((-.8, H, .2), (-.8, 0, .2), .3, .5, strength=.05), lamp("SPOT", at(-.8, .2, H - .02).translation, 60, (.5, .66, 1), .08, aim=at(-.8, .2, 0).translation, angle=60, blend=.7)

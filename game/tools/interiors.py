@@ -27,9 +27,9 @@ PRINTS = None
 # name: (position, target, focal length); game coordinates x, y (up), z
 CAMERAS = {
     "office1": ((2.72, 2.40, 2.20), (-0.95, 0.62, -0.95), 23), "office2": ((-2.72, 2.30, 2.15), (1.75, 0.62, -0.75), 23),
-    "hall1": ((2.55, 2.42, 0.72), (-5.0, 0.50, -0.12), 27), "hall2": ((-2.45, 2.42, -0.72), (5.6, 0.55, 0.12), 27), "hall3": ((6.35, 2.50, 0.85), (5.85, 0.30, -4.3), 26),
-    "storage1": ((3.20, 2.62, 2.65), (-1.0, 0.45, -0.55), 23), "storage2": ((3.20, 2.45, -0.35), (-1.7, 0.60, -2.30), 23),
-    "hotel1": ((5.15, 3.30, 4.15), (-1.5, 0.45, -0.55), 21), "hotel2": ((-5.05, 3.05, 0.00), (1.6, 0.55, -2.95), 22),
+    "hall1": ((2.55, 2.42, 0.72), (-5.0, 0.50, -0.12), 27), "hall2": ((-2.45, 2.42, -0.72), (5.6, 0.55, 0.12), 27), "hall3": ((6.35, 2.50, 0.85), (5.85, 0.30, -4.3), 26), "hall4": ((5.10, 2.40, -6.70), (6.0, 0.40, -1.9), 22),
+    "storage1": ((3.20, 2.62, 2.65), (-1.0, 0.45, -0.55), 23), "storage2": ((3.20, 2.45, -0.35), (-1.7, 0.60, -2.30), 23), "storage3": ((-3.20, 2.55, -2.70), (1.0, 0.45, 1.0), 21),
+    "hotel1": ((5.15, 3.30, 4.15), (-1.5, 0.45, -0.55), 21), "hotel2": ((-5.05, 3.05, 0.00), (1.6, 0.55, -2.95), 22), "hotel3": ((-5.10, 3.20, 4.10), (1.7, 0.45, -0.5), 21),
 }
 
 
@@ -971,7 +971,7 @@ def room_hotel():
     floor(-5.5, -4.5, 5.5, 4.5, "checker"), A.torn_ceiling(-5.5, -4.5, 5.5, 4.5, H, "ceil", [(0.15, 0.35, 1.25, 0.95), (-4.2, 2.6, 0.7, 0.8)])
     N, SO, W, E = (wall_frame(s, -5.5, -4.5, 5.5, 4.5) for s in "NSWE")
     wall(N, 11, H, "paperred", rail=True, base="mahogany"), wall(SO, 11, H, "paperred", [(8.5, 1.6, 2.3, "glass"), (3.6, 1.7, 2.1, "window", 1.05, 0.0, "velvetred", 3)], rail=True, base="mahogany")
-    wall(W, 9, H, "paperred", [(2.2, 1.4, 2.0, "window", 1.10, 0.0, "velvetred")], rail=True, base="mahogany"), wall(E, 9, H, "paperred", [(3.3, 1.7, 2.3, "double")], rail=True, base="mahogany")
+    wall(W, 9, H, "paperred", [(2.2, 1.4, 2.0, "window", 1.10, 0.0, "velvetred")], rail=True, base="mahogany"), wall(E, 9, H, "paperred", [(3.3, 1.7, 2.3, "double"), (5.05, 1.05, 2.15, "lift")], rail=True, base="mahogany")
     for x in (-2.4, 2.4):
         column(at(x, 1.0) @ Matrix.Diagonal((0.72, 0.72, 1, 1)), H), box(at(x, 0), (-0.17, -4.5, H - 0.26), (0.17, 4.5, H), MATS["mahogany"], 0.02)
     box(at(0, 1.0), (-5.5, -0.15, H - 0.22), (5.5, 0.15, H), MATS["mahogany"], 0.02)
@@ -998,11 +998,10 @@ def room_hotel():
     put("sofa_02", (4.52, 2.20, 0, -90), s=1.06), put("ArmChair_01", (3.05, 3.55, 0, 158), mat=None)
     ht = put("gothic_coffee_table", (0.20, 3.55, 0, 4), s=0.80)
     put("ceramic_vase_02", (-0.12, 3.85, ht), s=0.7), papers(0.05, 3.42, ht, 3, 0.09, ("newspaper", "doc1"))
-    put("ClassicConsole_01", (5.16, 0.35, 0, -90), s=0.95), put("marble_bust_01", (5.16, 0.35, 0.90, -90), s=1.05), put("brass_vase_01", (5.14, 0.86, 0.90), s=0.55)
     put("vintage_grandfather_clock_01", (-1.55, -4.22), s=1.08), put("horse_statue_01", (-2.45, -4.22, 1.15, 20), s=1.7), put("GothicCommode_01", (-2.50, -4.18), s=0.95)
     put("potted_plant_01", (-5.05, 3.95), s=1.15), put("potted_plant_02", (4.9, -4.0), s=1.3), put("potted_plant_01", (2.35, 4.02, 0, 80), s=1.0)
     put("vintage_suitcase", (-1.62, 3.95, 0, 24), only="suitcase_01"), put("vintage_suitcase", at(-1.05, 3.60, 0.12, -30) @ RX(90), only="suitcase_02"), put("wheelchair_01", (4.75, -2.95, 0, -120))
-    for F, x, z, w, n_, t in ((W, 5.0, 2.05, 1.15, "fancy_picture_frame_02", 0), (W, 0.75, 2.0, 0.7, "fancy_picture_frame_01", 4), (N, 2.55, 2.10, 1.05, "fancy_picture_frame_02", 3), (N, 9.9, 2.0, 0.95, "fancy_picture_frame_02", -3), (E, 5.0, 2.15, 1.05, "ornate_mirror_01", 0), (E, 6.9, 2.1, 1.1, "fancy_picture_frame_01", 0), (SO, 5.7, 2.0, 0.9, "fancy_picture_frame_02", 0)):
+    for F, x, z, w, n_, t in ((W, 5.0, 2.05, 1.15, "fancy_picture_frame_02", 0), (W, 0.75, 2.0, 0.7, "fancy_picture_frame_01", 4), (N, 2.55, 2.10, 1.05, "fancy_picture_frame_02", 3), (N, 9.9, 2.0, 0.95, "fancy_picture_frame_02", -3), (E, 6.9, 2.1, 1.1, "fancy_picture_frame_01", 0), (SO, 5.7, 2.0, 0.9, "fancy_picture_frame_02", 0)):
         painting(F @ T((x, 0, z)), w, w, n_, t)
     flat(1.4, 0.0, 0.009, 1.5, 1.1, "blood", 25), flat(2.6, -0.7, 0.008, 2.3, 0.7, "blooddry", 28), quad(E @ T((4.35, -0.05, 1.2)), 0.8, 1.6, "bloodwall"), flat(-2.6, -2.2, 0.008, 1.1, 0.9, "blooddry")
     papers(-0.6, -1.2, 0.002, 9, 0.6, ("doc0", "doc1", "doc2", "newspaper")), papers(-3.6, 2.6, 0.002, 6, 0.5, ("newspaper", "doc3")), papers(3.6, -1.4, 0.002, 5, 0.5), debris(-4.0, -1.0, 0, 110, 0.7), debris(0.8, 2.4, 0, 60, 1.4, size=0.015), debris(-3.0, 4.1, 0, 60, 0.4, "shard", 0.02)
@@ -1027,7 +1026,7 @@ def room_hotel():
         A.picture(N @ T((2.55 + (i % 3) * 0.17, -0.03, 1.38 - (i // 3) * 0.20)), f"photo{i}", 0.12, rnd.uniform(-9, 9))
     lamp("POINT", at(0.15, -2.58, c + 0.22).translation, 16, (1, 0.62, 0.30), 0.04), lamp("POINT", at(2.85, -2.66, c + 0.36).translation, 9, (1, 0.45, 0.14), 0.02)
     sky((-6.6, -1.2, 0.4), (-6.55, 4.0, 4.4))
-    for F, x, on in ((N, 4.75, True), (N, 9.15, False), (W, 3.75, True), (W, 6.4, False), (E, 1.9, False), (E, 4.4, True), (E, 5.95, False), (N, 1.65, False)):
+    for F, x, on in ((N, 4.75, True), (N, 9.15, False), (W, 3.75, True), (W, 6.4, False), (E, 1.9, False), (E, 4.30, True), (E, 5.95, False), (N, 1.65, False)):
         sconce(F @ T((x, 0, 2.05)), on, 15)
     lamp("AREA", at(-3.0, 5.0, 2.0).translation, 90, (1, 0.05, 0.05), 1.2, aim=at(-3, 1.0, 0.2).translation), lamp("SPOT", (-9.5, -0.6, 5.0), 3600, (0.42, 0.60, 1.0), 0.12, aim=(-3.6, -2.1, 0.2), angle=26, blend=0.3)
 

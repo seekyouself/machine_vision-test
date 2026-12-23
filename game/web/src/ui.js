@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { ITEMS, WEAPONS, FILES, condition } from './data.js';
 import { AREAS, ROOMS } from './rooms.js';
-import { ART, DOORS, FRAME, LOGO, PAPER } from './art.js';
+import { ART, DOORS, FRAME, LOGO, PAPER, PANEL, KEY, KEYON, DIALOG } from './art.js';
+import { PLATES } from './plates.js';
+import { left, unlocked } from './guide.js';
 
 const el = (cls, html = '', parent) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent?.append(d); return d; };
 const pt = (e) => e.stopPropagation();
@@ -13,9 +15,9 @@ const clampLoop = (i, n) => ((i % n) + n) % n;
 export class UI {
   constructor(g, root) {
     this.g = g; this.root = root; this.stack = [];
-    const css = document.createElement('style'); css.textContent = Object.entries(ART).map(([k, u]) => `.art-${k}{background-image:url(${u})}`).join('') + Object.entries(DOORS).map(([k, u]) => `.door-${k}{background-image:url(${u})}`).join('') + `.kit{background-image:url(${FRAME})}.logo{background-image:url(${LOGO})}.sheet{background-image:url(${PAPER})}`; document.head.append(css);
-    this.door = el('doorcut', '', root); this.fade = el('fade', '', root); this.hud = el('hud', '', root); this.hintBox = el('hint', '', root); this.strug = el('struggle', '<b>连按任意键挣脱！</b><i></i>', root);
-    this.warm = el('warm', Object.keys(ART).map((k) => `<i class="art art-${k}"></i>`).join('') + Object.keys(DOORS).map((k) => `<i class="door-${k}"></i>`).join('') + '<i class="kit"></i><i class="sheet"></i>', root);   // decode the art before it is needed
+    const css = document.createElement('style'); css.textContent = Object.entries(ART).map(([k, u]) => `.art-${k}{background-image:url(${u})}`).join('') + Object.entries(DOORS).map(([k, u]) => `.door-${k}{background-image:url(${u})}`).join('') + `.kit{background-image:url(${FRAME})}.panel{background-image:url(${PANEL})}.keys .opt{background-image:url(${KEY})}.keys .opt.sel{background-image:url(${KEYON})}.msg{border-image-source:url(${DIALOG})}.logo{background-image:url(${LOGO})}.sheet{background-image:url(${PAPER})}`; document.head.append(css);
+    this.door = el('doorcut', '', root); this.fade = el('fade', '', root); this.hud = el('hud', '', root); this.hintBox = el('hint', '', root); this.promptBox = el('prompt', '', root); this.goalBox = el('goal', '', root); this.strug = el('struggle', '<b>连按任意键挣脱！</b><i></i>', root);
+    this.warm = el('warm', Object.keys(ART).map((k) => `<i class="art art-${k}"></i>`).join('') + Object.keys(DOORS).map((k) => `<i class="door-${k}"></i>`).join('') + '<i class="kit"></i><i class="sheet"></i><i class="panel"></i><b class="keys"><i class="opt"></i><i class="opt sel"></i></b>', root);   // decode the art before it is needed
   }
   // ---- plumbing
   open(node, handler) { this.stack.push({ node, handler }); this.root.append(node); node.addEventListener('mousedown', pt); this.g.input.modal = handler; this.g.input.flush(); }
@@ -101,32 +103,39 @@ export class UI {
       const os = ['是', '否'].map((t, i) => { const d = el('plate', t, box); d.onmouseenter = () => { s = i; draw(); }; d.onmousedown = (e) => { pt(e); end(i); }; return d; }), draw = () => os.forEach((d, i) => d.classList.toggle('sel', i === s)), end = (i) => { this.snd(i ? 'cancel' : 'ok'); this.close(); r(i === 0); };
       this.open(D.n, (a) => { if (['up', 'down', 'left', 'right'].includes(a)) { s ^= 1; this.snd('move'); draw(); } else if (a === 'act') end(s); else if (['back', 'aim', 'pause', 'inv'].includes(a)) end(1); }); draw(); });
   }
-  /** Vertical menu; returns the index, or -1 when cancelled. */
-  menu(node, items, { cancel = true, start = 0, onSide, cols = 1 } = {}) {
-    return new Promise((r) => { const box = node.querySelector('.menu'); let s = start; const draw = () => { box.innerHTML = ''; items.forEach((o, i) => { const t = typeof o === 'function' ? o() : o, d = el('opt' + (i === s ? ' sel' : ''), t, box); d.onmouseenter = () => { if (s !== i) { s = i; [...box.children].forEach((c, j) => c.classList.toggle('sel', j === s)); } }; d.onmousedown = (e) => { pt(e); end(i); }; }); box.children[s]?.scrollIntoView({ block: 'nearest' }); }, end = (i) => { this.snd(i < 0 ? 'cancel' : 'ok'); this.close(); r(i); };
+  /** Vertical menu; returns the index, or -1 when cancelled. onSide(i, d) for left and right, onSel(i) whenever another line is lit. */
+  menu(node, items, { cancel = true, start = 0, onSide, onSel, cols = 1 } = {}) {
+    return new Promise((r) => { const box = node.querySelector('.menu'); let s = Math.max(0, Math.min(items.length - 1, start)); const draw = () => { box.innerHTML = ''; items.forEach((o, i) => { const t = typeof o === 'function' ? o() : o, d = el('opt' + (i === s ? ' sel' : ''), t, box); d.onmouseenter = () => { if (s !== i) { s = i; [...box.children].forEach((c, j) => c.classList.toggle('sel', j === s)); onSel?.(s); } }; d.onmousedown = (e) => { pt(e); end(i); }; }); box.children[s]?.scrollIntoView({ block: 'nearest' }); onSel?.(s); }, end = (i) => { this.snd(i < 0 ? 'cancel' : 'ok'); this.close(); r(i); };
       this.open(node, (a) => { const N = items.length; if (a === 'up') s = s >= cols ? s - cols : N - 1; else if (a === 'down') s = s === N - 1 ? 0 : Math.min(N - 1, s + cols); else if (a === 'act') return end(s); else if ((a === 'back' || a === 'aim' || a === 'pause') && cancel) return end(-1); else if (cols > 1 && (a === 'left' || a === 'right')) s = (s + (a === 'left' ? N - 1 : 1)) % N; else if (a === 'left' || a === 'right') onSide?.(s, a === 'left' ? -1 : 1); else return; this.snd('move'); draw(); }); draw(); });
   }
+  /** The kit's other lid: keys down the left, one wide window, a strip for notes. With list = true the menu goes into the window instead. */
+  panel(cls, title, stamp = '', { list = false, cols = 1 } = {}) {
+    const n = el(`panel ${cls}${list ? ' listed' : ''}`, `<h2>${title}</h2><div class="stamp">${stamp}</div><div class="${list ? 'bay' : 'keys menu'}"></div><div class="body">${list ? `<div class="menu rows" style="grid-template-columns:repeat(${cols},1fr)"></div>` : ''}</div><div class="note"><p></p></div>`), q = (s) => n.querySelector(s);
+    return { n, body: q('.body'), bay: q('.bay'), note: (t) => { q('.note p').innerHTML = t; } };
+  }
+  /** The photograph of a room, as its first camera sees it. */
+  photo(id) { const im = PLATES[ROOMS[id]?.cams[0].plate]?.[0]; return im ? `<div class="photo" style="background-image:url('${im}')"></div>` : '<div class="photo none"></div>'; }
   read(id) {
     const f = FILES[id]; return new Promise((r) => { const n = el('screen paper', '<div class="sheet"><h2></h2><pre></pre><small></small></div><footer></footer>'), $ = (q) => n.querySelector(q); let i = 0; const draw = () => { $('h2').textContent = f.title; $('pre').textContent = f.pages[i]; $('small').textContent = `— ${i + 1} / ${f.pages.length} —`; $('footer').textContent = `${i ? '◀ 上一页　　' : ''}${i < f.pages.length - 1 ? '下一页 ▶' : '确认键关闭'}`; $('.sheet').style.transform = `rotate(${i % 2 ? 0.7 : -0.6}deg)`; }; const go = (a) => { if (a === 'left' && i) i--; else if ((a === 'right' || a === 'act') && i < f.pages.length - 1) i++; else if (a === 'act' || a === 'back' || a === 'aim' || a === 'inv' || a === 'pause') { this.close(); return r(); } this.snd('slot'); draw(); }; this.open(n, go); n.addEventListener('mousedown', () => go('act')); draw(); });
   }
 
   // ---- inventory
   inventory(tab = 0) {
-    const g = this.g; if (this.busy) return; g.audio.play('ok');
+    const g = this.g; if (this.busy) return; if (tab === 2) return this.mapPage(); g.audio.play('ok');
     return new Promise((res) => {
-      const D = this.device('inv', tab), { n, main } = D; let sel = Math.max(0, g.s.inv.findIndex(Boolean)), cmds = null, ci = 0, comb = -1, fi = 0, note = '', area;
+      const D = this.device('inv', tab), { n, main } = D; let sel = Math.max(0, g.s.inv.findIndex(Boolean)), cmds = null, ci = 0, comb = -1, fi = 0, note = '';
       D.slots.forEach((d, i) => { d.onmouseenter = () => { if (tab === 0 && !cmds && !D.spin) { sel = i; draw(); } }; d.onmousedown = (e) => { pt(e); if (cmds || D.spin) return back(); tab = 0; sel = i; ok(); }; });
       const draw = () => {
+        if (tab === 2) { this.close(); return this.mapPage().then((k) => (k === 'inv' ? this.inventory(0) : null)).then(res); }
         D.setTab(tab); D.status(); D.fill(tab === 0 ? sel : -1, comb); n.classList.toggle('dimtray', tab !== 0);
-        if (tab === 1) { main.innerHTML = '<div class="files"></div>'; const list = main.firstChild; g.s.files.forEach((id, i) => { const d = el('opt' + (i === fi ? ' sel' : ''), `<em>${String(i + 1).padStart(2, '0')}</em>${FILES[id].title}`, list); d.onmousedown = (e) => { pt(e); fi = i; ok(); }; }); return D.say(g.s.files.length ? '选择要阅读的文件。' : '还没有找到文件。'); }
-        if (tab === 2) { main.innerHTML = '<canvas class="mapc" width="1290" height="522"></canvas>'; area ??= ROOMS[g.s.room].area ?? 0; this.drawMap(main.firstChild, area); return D.say(`${AREAS[area]}　　现在位置：${ROOMS[g.s.room].name}　　（←→ 翻页）`); }
+        if (tab === 1) { main.innerHTML = '<div class="files"></div>'; const list = main.firstChild; fi = Math.min(fi, Math.max(0, g.s.files.length - 1)); g.s.files.forEach((id, i) => { const d = el('opt' + (i === fi ? ' sel' : ''), `<em>${String(i + 1).padStart(2, '0')}</em>${FILES[id].title}`, list); d.onmousedown = (e) => { pt(e); fi = i; ok(); }; }); list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); return D.say(g.s.files.length ? '选择要阅读的文件。' : '还没有找到文件。'); }
         const it = g.s.inv[sel], I = it && ITEMS[it.id];
         main.innerHTML = `<div class="big${D.spin ? ' zoom' : ''}">${it ? this.art(it.id, D.spin ? D.rot : 0) : ''}</div><div class="side"><h3>${I?.name ?? ''}</h3><div class="cmd"></div></div>`; const cmd = main.querySelector('.cmd');
         cmds?.forEach(([t], i) => { const d = el('plate' + (i === ci ? ' sel' : ''), t, cmd); d.onmouseenter = () => { if (ci !== i) { ci = i; [...cmd.children].forEach((c, j) => c.classList.toggle('sel', j === ci)); } }; d.onmousedown = (ev) => { pt(ev); ci = i; ok(); }; });
         D.say(note || (comb >= 0 ? `把“${ITEMS[g.s.inv[comb].id].name}”和哪个物品组合？` : D.spin ? I.examine ?? I.desc : I?.desc ?? '')); note = '';
       };
       const ok = async () => {
-        if (tab === 1) { const id = g.s.files[fi]; if (id) await this.read(id); return; } if (tab === 2 || D.spin) return back();
+        if (tab === 1) { const id = g.s.files[fi]; if (id) await this.read(id); return; } if (D.spin) return back();
         const it = g.s.inv[sel];
         if (comb >= 0) { const r = g.combine(comb, sel); comb = -1; this.snd(r ? 'ok' : 'deny'); if (!r) note = '这两样东西没法组合。'; return draw(); }
         if (cmds) { const c = cmds[ci][1]; cmds = null; c(); return draw(); }
@@ -136,22 +145,47 @@ export class UI {
       };
       const back = () => { if (D.spin) { D.spin = null; draw(); } else if (cmds) { cmds = null; draw(); } else if (comb >= 0) { comb = -1; draw(); } else { this.close(); res(); } this.snd('cancel'); };
       this.open(n, (a) => {
-        if (a === 'inv' || a === 'run') { if (D.spin || cmds || comb >= 0) return back(); if (a === 'inv' && tab === 2) return back(); tab = (tab + 1) % 3; this.snd('slot'); return draw(); } if (a === 'back' || a === 'aim' || a === 'pause' || (a === 'map' && tab === 2)) return back(); if (a === 'act') return ok();
+        if (a === 'inv' || a === 'run') { if (D.spin || cmds || comb >= 0) return back(); tab = (tab + 1) % 3; this.snd('slot'); return draw(); } if (a === 'back' || a === 'aim' || a === 'pause') return back(); if (a === 'map') { tab = 2; return draw(); } if (a === 'act') return ok();
         if (D.spin) { if (a === 'left') D.rot -= 1.5; if (a === 'right') D.rot += 1.5; return; }
         const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a]; if (!d) return; this.snd('move');
-        if (tab === 1) fi = Math.max(0, Math.min(g.s.files.length - 1, fi + d[1])); else if (tab === 2) area = Math.max(0, Math.min(AREAS.length - 1, area + d[0])); else if (cmds) ci = (ci + d[1] + cmds.length) % cmds.length; else { const x = Math.max(0, Math.min(1, (sel % 2) + d[0])), y = Math.max(0, Math.min(3, (sel >> 1) + d[1])); sel = y * 2 + x; } draw();
+        if (tab === 1) fi = Math.max(0, Math.min(g.s.files.length - 1, fi + d[0] + d[1] * 2)); else if (cmds) ci = (ci + d[1] + cmds.length) % cmds.length; else { const x = Math.max(0, Math.min(1, (sel % 2) + d[0])), y = Math.max(0, Math.min(3, (sel >> 1) + d[1])); sel = y * 2 + x; } draw();
       });
       D.tabs.forEach((b, i) => (b.onmousedown = (e) => { pt(e); if (i === 3) { D.spin = cmds = null; comb = -1; return back(); } D.spin = cmds = null; comb = -1; tab = i; this.snd('slot'); draw(); })); draw();
     });
   }
-  drawMap(cv, area) {
-    const g = this.g, x = cv.getContext('2d'), S = 51, K = 1.18, X = (v) => 26 + v * S, top = Math.min(...Object.values(ROOMS).filter((r) => (r.area ?? 0) === area).map((r) => r.map[1])), Y = (v) => 16 + (v - top) * S * K; x.clearRect(0, 0, cv.width, cv.height); x.textAlign = 'center';
-    x.strokeStyle = 'rgba(150,190,170,.07)'; x.lineWidth = 1; for (let i = 0; i < cv.width; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, cv.height); x.stroke(); } for (let i = 0; i < cv.height; i += 26) { x.beginPath(); x.moveTo(0, i); x.lineTo(cv.width, i); x.stroke(); }
-    for (const [id, r] of Object.entries(ROOMS)) { if (!g.s.visited[id] || (r.area ?? 0) !== area) continue; const [a, b, w, h] = r.map, here = id === g.s.room; x.fillStyle = here ? 'rgba(150,52,34,.62)' : r.safe ? 'rgba(52,104,84,.5)' : 'rgba(96,112,104,.30)'; x.strokeStyle = here ? '#f0a27c' : '#9db4a6'; x.lineWidth = 3; x.fillRect(X(a), Y(b), w * S, h * S * K); x.strokeRect(X(a), Y(b), w * S, h * S * K); x.lineWidth = 1; x.strokeRect(X(a) + 5, Y(b) + 5, w * S - 10, h * S * K - 10); x.fillStyle = '#e9e2cc'; x.font = `${w < 3.6 ? 22 : 25}px HB, serif`; const nm = r.name.split(' '); nm.forEach((t, i) => x.fillText(t, X(a) + w * S / 2, Y(b) + h * S * K / 2 + 9 + (i - (nm.length - 1) / 2) * 30));
-      const [bx0, bz0, bx1, bz1] = r.bounds, px = (q) => X(a) + (q - bx0) / (bx1 - bx0) * w * S, pz = (q) => Y(b) + (q - bz0) / (bz1 - bz0) * h * S * K;
-      for (const d of r.doors) { const locked = (d.key && !g.flag('door_' + d.id)) || (d.flag && !g.flag(d.flag)); x.fillStyle = locked ? '#e0482e' : '#67cf88'; x.fillRect(px(d.at[0]) - 7, pz(d.at[1]) - 7, 14, 14); x.strokeStyle = '#0b0f0c'; x.lineWidth = 2; x.strokeRect(px(d.at[0]) - 7, pz(d.at[1]) - 7, 14, 14); }
-      if (here) { const p = g.player; x.save(); x.translate(px(p.pos.x), pz(p.pos.z)); x.rotate(-p.yaw); x.fillStyle = '#ffe9a0'; x.strokeStyle = '#201408'; x.beginPath(); x.moveTo(0, 14); x.lineTo(10, -10); x.lineTo(0, -4); x.lineTo(-10, -10); x.closePath(); x.fill(); x.stroke(); x.restore(); } }
-    x.textAlign = 'left'; x.font = '21px HB, serif'; let u = 28; for (const [c, t] of [['#e0482e', '锁着'], ['#67cf88', '可通行'], ['#ffe9a0', '你的位置']]) { x.fillStyle = c; x.fillRect(u, 488, 14, 14); x.fillStyle = '#c9c2ac'; x.fillText(t, u + 24, 503); u += 130; }
+  /** The map has a page of its own: the district in the window, the task and the locked doors in the bay. */
+  mapPage() {
+    const g = this.g; g.audio.play('ok'); let area = ROOMS[g.s.room].area ?? 0; const P = this.panel('mapp', '', 'MAP', { list: true }), h = P.n.querySelector('h2'), st = P.n.querySelector('.stamp'); P.body.innerHTML = '<canvas class="mapc" width="1341" height="711"></canvas>'; const cv = P.body.firstChild;
+    const shut = Object.entries(ROOMS).flatMap(([id, r]) => r.doors.filter((d) => d.key && g.flag('saw_' + d.id) && !unlocked(g, d) && (!d.flag || g.flag(d.flag))).map((d) => [r, d, ITEMS[d.key].name, g.has(d.key) || g.s.box.some((q) => q.id === d.key)]));
+    P.bay.innerHTML = `<section><h5>目标</h5><p>${g.goal?.text ?? ''}</p></section><section><h5>现在位置</h5><p>${ROOMS[g.s.room].name}</p></section>${shut.length ? `<section><h5>还锁着的门</h5>${shut.slice(0, 3).map(([r, d, k, have]) => `<p class="lk">${r.name}<b class="${have ? 'have' : ''}">${have ? '已有' : '需要'} ${k}</b></p>`).join('')}</section>` : ''}<section class="lg">${[['#a8432e', '还有东西没拿'], ['#37708f', '已经搜完'], ['#e8452b', '门锁着'], ['#6fd68f', '门可以走'], ['#ffcf6a', '该走的路'], ['#9fe0b0', '可以记录']].map(([c, t]) => `<i><u style="background:${c}"></u>${t}</i>`).join('')}</section>`;
+    return new Promise((res) => { const turn = (d) => { area = clampLoop(area + d, AREAS.length); draw(); }, draw = () => { h.innerHTML = `<a>◀</a><span>${AREAS[area]}</span><a>▶</a>`; h.children[0].onmousedown = (e) => { pt(e); turn(-1); }; h.children[2].onmousedown = (e) => { pt(e); turn(1); }; st.textContent = `${area + 1} / ${AREAS.length}`; const to = g.path?.find((q) => (ROOMS[q.room].area ?? 0) !== (ROOMS[q.door.to.room].area ?? 0)); P.note(!g.path?.length ? '目标就在这里。' : to ? `先从“${ROOMS[to.room].name}”去${AREAS[ROOMS[to.door.to.room].area ?? 0]}。　左右键翻页` : `下一站：${ROOMS[g.path[0].door.to.room].name}。　左右键翻页`); this.drawMap(cv, area, performance.now() / 1000); };
+      const live = () => { if (cv.isConnected) { this.drawMap(cv, area, performance.now() / 1000); setTimeout(live, 90); } }, end = (k) => { this.snd('cancel'); this.close(); res(k); };
+      this.open(P.n, (a) => { if (a === 'left' || a === 'right') { this.snd('slot'); turn(a === 'left' ? -1 : 1); } else if (a === 'inv') end('inv'); else if (['back', 'aim', 'pause', 'map', 'act'].includes(a)) end(); }); draw(); live(); });
+  }
+  /** One district. Red rooms still hold something, blue ones are done with; the gold line is the way to go. */
+  drawMap(cv, area, t = 0) {
+    const g = this.g, x = cv.getContext('2d'), W = cv.width, H = cv.height, all = Object.entries(ROOMS).filter(([, r]) => (r.area ?? 0) === area), seen = (id) => !!g.s.visited[id], goal = g.goal ?? {}, path = g.path ?? [];
+    const known = new Set(all.filter(([id]) => seen(id)).map(([id]) => id)), near = new Set(); for (const [id, r] of Object.entries(ROOMS)) if (seen(id)) for (const d of r.doors) if (d.to && !seen(d.to.room) && (ROOMS[d.to.room].area ?? 0) === area) near.add(d.to.room); for (const h of path) for (const id of [h.room, h.door.to.room]) if (!seen(id) && (ROOMS[id].area ?? 0) === area) near.add(id);
+    const m = all.map(([, r]) => r.map), x0 = Math.min(...m.map((q) => q[0])), y0 = Math.min(...m.map((q) => q[1])), x1 = Math.max(...m.map((q) => q[0] + q[2])), y1 = Math.max(...m.map((q) => q[1] + q[3])), K = 1.16, S = Math.min((W - 90) / (x1 - x0), (H - 90) / ((y1 - y0) * K)), ox = (W - (x1 - x0) * S) / 2, oy = 48 + (H - 90 - (y1 - y0) * S * K) / 2;
+    const at = (id, p) => { const r = ROOMS[id], [a, b, w, h] = r.map, [bx0, bz0, bx1, bz1] = r.bounds, k = (v, lo, hi) => Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return [ox + (a - x0 + k(p[0], bx0, bx1) * w) * S, oy + (b - y0 + k(p[1], bz0, bz1) * h) * S * K]; }, rects = (id) => (ROOMS[id].outline ?? [ROOMS[id].bounds]).map((o) => { const [u, v] = at(id, [o[0], o[1]]), [p, q] = at(id, [o[2], o[3]]); return [u, v, p - u, q - v]; });
+    x.clearRect(0, 0, W, H); x.lineWidth = 1; x.strokeStyle = 'rgba(150,190,170,.06)'; for (let i = 0; i < W; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); } for (let i = 0; i < H; i += 26) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    const drawn = new Set(); for (const id of known) for (const d of ROOMS[id].doors) { if (!d.to || !(known.has(d.to.room) || near.has(d.to.room))) continue; const key = [id, d.to.room].sort().join(); if (drawn.has(key)) continue; drawn.add(key); const back = ROOMS[d.to.room].doors.find((q) => q.to?.room === id), A = at(id, d.at), B = back ? at(d.to.room, back.at) : at(d.to.room, d.to.pos); x.strokeStyle = 'rgba(190,204,180,.42)'; x.lineWidth = 5; x.setLineDash([]); x.beginPath(); x.moveTo(...A); x.lineTo(...B); x.stroke(); }
+    const shape = (id, fill, line, w, dash = []) => { const R = rects(id); x.setLineDash(dash); x.strokeStyle = line; x.lineWidth = w * 2; for (const r of R) x.strokeRect(...r); x.setLineDash([]); x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; for (const r of R) x.fillRect(...r); x.restore(); x.fillStyle = fill; x.beginPath(); for (const r of R) x.rect(...r); x.fill(); };
+    const label = (id, c) => { const r = ROOMS[id], R = rects(id).sort((a, b) => b[2] * b[3] - a[2] * a[3])[0], sp = r.name.indexOf(' '), big = 26, one = (x.font = `${big}px HB, serif`, x.measureText(r.name).width < R[2] - 16), nm = one || sp < 0 ? [r.name] : [r.name.slice(0, sp), r.name.slice(sp + 1)]; x.textAlign = 'center'; x.font = `${big}px HB, serif`; nm.forEach((q, i) => { const X = R[0] + R[2] / 2, Y = R[1] + R[3] / 2 + big * 0.36 + (i - (nm.length - 1) / 2) * big * 1.16; x.lineWidth = 6; x.strokeStyle = 'rgba(14,10,8,.85)'; x.strokeText(q, X, Y); x.fillStyle = c; x.fillText(q, X, Y); }); };
+    for (const id of near) { shape(id, 'rgba(120,120,110,.10)', 'rgba(170,170,150,.5)', 1, [7, 7]); const R = rects(id)[0]; x.fillStyle = 'rgba(200,196,170,.55)'; x.font = '32px HB, serif'; x.textAlign = 'center'; x.fillText('？', R[0] + R[2] / 2, R[1] + R[3] / 2 + 9); }
+    for (const id of known) { const n = left(g, id), here = id === g.s.room; shape(id, n ? 'rgba(150,54,38,.50)' : 'rgba(46,96,128,.50)', here ? '#ffd98c' : n ? '#d98d74' : '#8fb9cc', here ? 2.5 : 1.5); if (ROOMS[id].spots?.some((q) => q.id === 'type')) { const R = rects(id)[0]; x.fillStyle = '#9fe0b0'; x.font = '20px HB, serif'; x.textAlign = 'left'; x.fillText('记录', R[0] + 9, R[1] + 26); } }
+    for (const id of known) for (const d of ROOMS[id].doors) { const [u, v] = at(id, d.at), shut = !unlocked(g, d); x.fillStyle = shut ? '#e8452b' : '#6fd68f'; x.strokeStyle = '#0b0f0c'; x.lineWidth = 2; x.fillRect(u - 8, v - 8, 16, 16); x.strokeRect(u - 8, v - 8, 16, 16); }
+    // the way
+    const P = g.player.pos, legs = [], exits = []; let cur = [g.s.room, [P.x, P.z]]; const mid = (id, a, b) => { const o = ROOMS[id].outline; if (!o) return []; const inn = (r, p) => p[0] >= r[0] - 0.3 && p[0] <= r[2] + 0.3 && p[1] >= r[1] - 0.3 && p[1] <= r[3] + 0.3, i = o.findIndex((r) => inn(r, a)), j = o.findIndex((r) => inn(r, b)); if (i < 0 || j < 0 || i === j || (inn(o[i], b) && i >= 0)) return []; const A = o[i], B = o[j]; return [[(Math.max(A[0], B[0]) + Math.min(A[2], B[2])) / 2, (Math.max(A[1], B[1]) + Math.min(A[3], B[3])) / 2]]; };
+    const leg = (id, a, b) => { if ((ROOMS[id].area ?? 0) !== area) return; const q = [a, ...mid(id, a, b), b].map((p) => at(id, p)); legs.push(q); };
+    for (const h of path) { leg(h.room, cur[1], h.door.at); const back = h.door.to.pos; if ((ROOMS[h.room].area ?? 0) === area && (ROOMS[h.door.to.room].area ?? 0) === area) legs.push([at(h.room, h.door.at), at(h.door.to.room, back)]); else if ((ROOMS[h.room].area ?? 0) === area) { exits.push(() => { const [u, v] = at(h.room, h.door.at); x.font = '25px HB, serif'; x.textAlign = u > W * 0.7 ? 'right' : 'left'; x.lineWidth = 5; x.strokeStyle = 'rgba(8,8,6,.9)'; const s = `→ ${AREAS[ROOMS[h.door.to.room].area ?? 0]}`, X = u + (u > W * 0.7 ? -14 : 14), Y = Math.max(34, v - 18); x.strokeText(s, X, Y); x.fillStyle = '#ffdf9a'; x.fillText(s, X, Y); }); } cur = [h.door.to.room, back]; }
+    let end = null; if (goal.room) { const r = ROOMS[goal.room], it = goal.item && r.items.find((i) => i.id === goal.item), sp = goal.spot && r.spots.find((s) => s.id === goal.spot), dr = goal.door && r.doors.find((d) => d.id === goal.door), q = it ? [it.pos[0], it.pos[2]] : (sp ?? dr)?.at ?? (path.length ? path[path.length - 1].door.to.pos : null); if (q && (path.length || goal.room === g.s.room)) { leg(goal.room, cur[1], q); if ((r.area ?? 0) === area) end = at(goal.room, q); } }
+    for (const [w, c, dash] of [[12, 'rgba(10,8,4,.75)', []], [5.5, '#ffcf6a', [18, 13]]]) { x.lineWidth = w; x.strokeStyle = c; x.setLineDash(dash); x.lineDashOffset = -t * 34; for (const q of legs) { x.beginPath(); q.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.stroke(); } } x.setLineDash([]);
+    for (const id of known) label(id, '#f6efdc'); for (const id of known) for (const d of ROOMS[id].doors) if (d.key && !unlocked(g, d) && g.flag('saw_' + d.id) && (!d.flag || g.flag(d.flag))) { const [u, v] = at(id, d.at), t = ITEMS[d.key].name; x.font = '21px HB, serif'; x.textAlign = u > W * 0.85 ? 'right' : u < W * 0.12 ? 'left' : 'center'; x.lineWidth = 6; x.strokeStyle = 'rgba(14,8,6,.92)'; const Y = d.at[1] < (ROOMS[id].bounds[1] + ROOMS[id].bounds[3]) / 2 ? v - 14 : v + 30; x.strokeText(t, u, Y); x.fillStyle = '#ffab92'; x.fillText(t, u, Y); }
+    exits.forEach((f) => f());
+    if (end) { const k = (t % 1.4) / 1.4; x.strokeStyle = `rgba(255,214,120,${1 - k})`; x.lineWidth = 3; x.beginPath(); x.arc(...end, 10 + k * 30, 0, 7); x.stroke(); x.fillStyle = '#ffd98c'; x.strokeStyle = '#1a1206'; x.lineWidth = 3; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 6 : 17; x.lineTo(end[0] + Math.sin(a) * r, end[1] - Math.cos(a) * r); } x.closePath(); x.stroke(); x.fill(); }
+    if (known.has(g.s.room)) { x.save(); x.translate(...at(g.s.room, [P.x, P.z])); x.rotate(-g.player.yaw); x.fillStyle = '#fff'; x.strokeStyle = '#201408'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, 20); x.lineTo(14, -14); x.lineTo(0, -6); x.lineTo(-14, -14); x.closePath(); x.stroke(); x.fill(); x.restore(); }
   }
 
   // ---- item box: the box in the window, what you carry in the tray
@@ -167,13 +201,36 @@ export class UI {
         if (!side) { if (a === 'left') i % 2 ? i-- : toBox(N - 1); else if (a === 'right') i % 2 ? toBox(0) : i++; else if (a === 'up' && i > 1) i -= 2; else if (a === 'down' && i < 6) i += 2; }
         else if (a === 'left') j % N ? j-- : toInv(1); else if (a === 'right') j % N < N - 1 ? j++ : toInv(0); else if (a === 'up' && j >= N) j -= N; else if (a === 'down' && j + N < total()) j += N; this.snd('move'); draw(); }); this.snd('box'); draw(); });
   }
-  slots(mode) { const g = this.g, D = this.device('saves', 1); D.main.innerHTML = '<div class="menu"></div>'; D.say(mode === 'save' ? '记录在哪一行？每次记录消耗一条打字机色带。' : '读取哪一次记录？'); return this.menu(D.n, g.saveList().map((s, i) => `<em>${String(i + 1).padStart(2, '0')}</em>${s ? `<span>${s.name}</span><span>${s.time}</span><span>第 ${s.saves} 次</span><span>${s.date}</span>` : '<span class="nil">— 空 —</span>'}`)); }
+  async slots(mode) {
+    const g = this.g, L = g.saveList(), P = this.panel('saves', mode === 'save' ? '记录进度' : '读取进度', mode === 'save' ? 'RECORD' : 'RESUME'), row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+    return this.menu(P.n, L.map((s, i) => `<em>${String(i + 1).padStart(2, '0')}</em>${s ? s.name.split(' ')[0] : '<s>空</s>'}`), { onSel: (i) => { const s = L[i]; P.body.innerHTML = s ? `${this.photo(s.room)}<dl>${row('地点', s.name)}${row('用时', s.time)}${row('记录', `第 ${s.saves} 次`)}${row('日期', s.date)}</dl>` : '<div class="empty">这一格还没有记录</div>'; P.note(mode === 'save' ? (s ? '这一格有记录了。再写一次会盖掉它。' : '每次记录消耗一条打字机色带。') : s?.goal ? `目标：${s.goal}` : ''); } });
+  }
 
-  // ---- full-screen pages
-  async controls() { const n = el('screen ctl', '<h2>操作说明</h2><table><tr><td>W / S</td><td>前进 / 后退</td><td>A / D</td><td>原地转身</td></tr><tr><td>Shift</td><td>跑（按住）</td><td>Q，或后退 + Shift</td><td>快速转身 180°</td></tr><tr><td>K / 空格 / 鼠标右键</td><td>举枪（按住）</td><td>举枪时 W / S</td><td>瞄准上方 / 下方</td></tr><tr><td>E / J / 回车 / 左键</td><td>调查；举枪时射击</td><td>R</td><td>装填</td></tr><tr><td>Tab / I</td><td>物品、文件、地图</td><td>Esc</td><td>暂停</td></tr></table><p>坦克操作：前进永远是角色面朝的方向，和镜头无关。<br>近距离向上瞄准可以爆头；向下打腿可能让普通僵尸断腿，变成爬行的。<br>支持手柄：左摇杆移动，RT 举枪，A 确认 / 射击，X 跑，Y 物品栏。</p><div class="menu"></div>'); await this.menu(n, ['返回']); }
-  async settings() { const g = this.g, o = g.opt, n = el('screen set', '<h2>设置</h2><div class="menu"></div><small>左右键调整</small>'), bar = (v) => '▮'.repeat(Math.round(v * 10)) + '▯'.repeat(10 - Math.round(v * 10)); const items = [() => `音量　<i>${bar(o.vol)}</i>`, () => `亮度　<i>${bar((o.bright - 0.6) / 0.8)}</i>`, () => `画质　<i>${['低', '中', '高'][o.q]}</i>`, '返回']; for (let s = 0; ;) { s = await this.menu(n, items, { start: Math.max(0, s), onSide: (i, d) => { if (i === 0) o.vol = Math.max(0, Math.min(1, o.vol + d * 0.1)); if (i === 1) o.bright = Math.max(0.6, Math.min(1.4, o.bright + d * 0.08)); if (i === 2) o.q = Math.max(0, Math.min(2, o.q + d)); g.applyOptions(); } }); if (s < 0 || s === 3) return; if (s === 2) { o.q = (o.q + 1) % 3; g.applyOptions(); } } }
-  title() { const has = this.g.saveList().some(Boolean); return this.menu(el('screen title', '<div class="logo"></div><div class="menu"></div><small>方向键选择　回车确认</small>'), ['新游戏', has ? '读取进度' : '<s>读取进度</s>', '操作说明', '设置'], { cancel: false, start: has ? 1 : 0 }); }
-  pause() { return this.menu(el('screen pausem', '<h2>暂停</h2><div class="menu"></div>'), ['继续', '操作说明', '设置', '测试菜单', '回到标题']); }
-  dead() { return this.menu(el('screen deadm', '<h1>你死了</h1><div class="menu"></div>'), ['读取进度', '回到标题'], { cancel: false }); }
-  ended(t) { return this.menu(el('screen endm', `<h1>天亮了</h1><p>${t}</p><div class="menu"></div>`), ['回到标题'], { cancel: false }); }
+  // ---- pages on the panel
+  async controls() {
+    const P = this.panel('ctl', '操作说明', 'MANUAL'), k = (...c) => c.map((q) => `<kbd>${q}</kbd>`).join(''), row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`, pages = [
+      [`<table>${row(k('W', 'S'), '前进 / 后退')}${row(k('A', 'D'), '原地转身')}${row(k('Shift'), '按住跑')}${row(k('Q'), '快速转身 180°')}${row(k('E', 'J', '回车'), '调查、开门、拾取')}</table><table>${row(k('K', '空格', '右键'), '按住举枪')}${row(k('E', 'J', '左键'), '举枪时射击')}${row(k('W', 'S'), '举枪时瞄准上方 / 下方')}${row(k('R'), '装填')}${row(k('Tab'), '物品、文件')}${row(k('M'), '地图')}${row(k('Esc'), '暂停')}</table>`, '坦克操作：前进永远是角色面朝的方向，和镜头无关。'],
+      [`<table>${row(k('左摇杆'), '移动、转身')}${row(k('X'), '按住跑')}${row(k('LB'), '快速转身')}${row(k('A'), '调查 / 射击')}</table><table>${row(k('RT'), '按住举枪')}${row(k('RB'), '装填')}${row(k('Y'), '物品栏')}${row(k('BACK'), '地图')}${row(k('START'), '暂停')}</table>`, '手柄插上后按任意键即可使用。'],
+      ['<ul><li>近距离向上瞄准可以爆头；向下打腿，普通僵尸会断腿变成爬行的。</li><li>被抓住时连按调查键挣脱。挣脱以后，它会愣上好几秒。</li><li>会闪光的都能拿走：<b>金色</b>是钥匙和机关道具，<b>白色</b>是补给，<b>蓝色</b>是文件。</li><li>拿到钥匙，记得回头试试以前锁着的门。地图上会写着哪扇门要哪把钥匙。</li><li>地图里红色的房间还有东西没拿，蓝色的已经搜完。</li></ul>', '金色虚线是该走的路。不想要指引，可以在设置里关掉。']];
+    for (let s = 0; ;) { s = await this.menu(P.n, ['键盘和鼠标', '手柄', '要点', '返回'], { start: s, onSel: (i) => { const p = pages[Math.min(i, 2)]; if (i < 3) { P.body.innerHTML = p[0]; P.note(p[1]); } } }); if (s < 0 || s === 3) return; }
+  }
+  async settings() {
+    const g = this.g, o = g.opt, P = this.panel('set', '设置', 'SETTINGS'), Q = ['低', '中', '高'], sw = (b) => (b ? '开' : '关'), step = (i, d) => { if (i === 0) o.vol = Math.round(Math.max(0, Math.min(1, o.vol + d * 0.1)) * 10) / 10; if (i === 1) o.bright = Math.max(0.6, Math.min(1.4, o.bright + d * 0.08)); if (i === 2) o.q = Math.max(0, Math.min(2, o.q + d)); if (i === 3) o.tips = !o.tips; if (i === 4) o.guide = !o.guide; g.applyOptions(); };
+    const val = [() => Math.round(o.vol * 100) + '%', () => Math.round((o.bright - 0.6) / 0.8 * 100) + '%', () => Q[o.q], () => sw(o.tips), () => sw(o.guide)], names = ['音量', '亮度', '画质', '操作提示', '路线指引'], lv = [() => o.vol, () => (o.bright - 0.6) / 0.8, () => (o.q + 1) / 3, () => +o.tips, () => +o.guide];
+    const say = ['音乐、环境声和枪声一起调。', '调到刚好能看清右边照片里的暗处。', '画面卡顿就调低。只影响清晰度，不影响玩法。', '走近能调查的东西时，画面底部显示它是什么。', '下一扇该走的门上方有一个淡金色箭头，地图上有金色路线。'];
+    const show = (i) => { if (i > 4) { P.body.innerHTML = ''; return P.note('左右键调整，设置会自动保存。'); } const n = i < 2 ? 10 : i === 2 ? 3 : 1, on = Math.round(lv[i]() * n); P.body.innerHTML = `<h3>${names[i]}</h3><div class="gauge">${Array.from({ length: n }, (_, k) => `<i class="${k < on ? 'on' : ''}"></i>`).join('')}</div><strong>${val[i]()}</strong>${i === 1 || i === 2 ? this.photo(g.s.room) : ''}`; if (i === 1) P.body.querySelector('.photo').style.filter = `brightness(${o.bright})`; P.note(say[i]); };
+    for (let s = 0; ;) { s = await this.menu(P.n, [...names.map((t, i) => () => `${t}<i>${val[i]()}</i>`), '返回'], { start: s, onSide: step, onSel: show }); if (s < 0 || s === 5) return; if (s === 2) { o.q = (o.q + 1) % 3; g.applyOptions(); } else if (s > 2) step(s, 1); }
+  }
+  title() { const has = this.g.saveList().some(Boolean); return this.menu(el('screen title', '<div class="logo"></div><div class="keys menu"></div><small>方向键选择　回车确认</small>'), ['新游戏', has ? '读取进度' : '<s>读取进度</s>', '操作说明', '设置'], { cancel: false, start: has ? 1 : 0 }); }
+  pause(start = 0) {
+    const g = this.g, P = this.panel('pausem', '暂停', 'PAUSED'), c = condition(g.s.hp), n = Object.keys(g.s.visited).length, N = Object.keys(ROOMS).length;
+    P.body.innerHTML = `${this.photo(g.s.room)}<dl><dt>地点</dt><dd>${ROOMS[g.s.room].name}</dd><dt>状态</dt><dd style="color:${g.s.poison ? '#b77af0' : c.c}">${g.s.poison ? '中毒' : c.name}</dd><dt>用时</dt><dd>${g.clock(g.s.time)}</dd><dt>去过</dt><dd>${n} / ${N} 处</dd></dl>`; P.note(`目标：${g.goal?.text ?? ''}`);
+    return this.menu(P.n, ['继续', '操作说明', '设置', '测试菜单', '回到标题'], { start });
+  }
+  dead() { return this.menu(el('screen deadm', '<h1>你死了</h1><div class="keys menu"></div>'), ['读取进度', '回到标题'], { cancel: false }); }
+  ended(t) { return this.menu(el('screen endm', `<h1>天亮了</h1><p>${t}</p><div class="keys menu"></div>`), ['回到标题'], { cancel: false }); }
+  // ---- small words over the picture
+  /** What the action key would do here. */
+  prompt(t) { if (t === this.promptT) return; this.promptT = t; if (t) this.promptBox.innerHTML = `<kbd>E</kbd>${t}`; this.promptBox.classList.toggle('on', !!t); }
+  goalToast(t) { const b = this.goalBox; b.innerHTML = `<b>目标</b><span>${t}</span>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
 }

@@ -2,7 +2,7 @@
 
     python make_ui.py <render_dir> <font_dir> <web_dir>
 
-render_dir holds final_ui/ui_{frame,logo}.png, items_final/*.webp and doors/*.webp. Rerun after changing any
+render_dir holds final_ui/ui_{frame,logo,panel,button,buttonon,dialog}.png, items_final/*.webp and doors/*.webp. Rerun after changing any
 on-screen text: the Chinese font is cut down to the characters the sources use.
 """
 import shutil
@@ -42,6 +42,12 @@ if (src / "final_ui/ui_frame.png").exists():
     Image.open(src / "final_ui/ui_frame.png").convert("RGB").save(A / "ui_frame.webp", quality=86, method=5)
     im = Image.open(src / "final_ui/ui_logo.png").convert("RGBA")
     im.crop(im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()).save(A / "ui_logo.webp", quality=88, method=5)
+if (src / "final_ui/ui_panel.png").exists():
+    Image.open(src / "final_ui/ui_panel.png").convert("RGB").save(A / "ui_panel.webp", quality=86, method=5)
+    for n, w in (("button", 620), ("buttonon", 620), ("dialog", None)):
+        im = Image.open(src / f"final_ui/ui_{n}.png").convert("RGBA")
+        im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
+        (im.resize((w, round(im.height * w / im.width)), Image.LANCZOS) if w else im).save(A / f"ui_{n}.webp", quality=88, method=5)
 for f in [*(src / "items_final").glob("*.webp")]:
     shutil.copy(f, A / "items" / f.name)
 for f in (src / "doors").glob("door_*.webp"):

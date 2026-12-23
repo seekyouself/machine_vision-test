@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 const args = process.argv.slice(2), write = args.includes('--write'), quiet = args.includes('--quiet'), only = args.find((a) => !a.startsWith('--'))?.split(',');
 const b = await launch(), { page, errors } = await game(b, { w: 160, h: 90, start: false });
 const res = await page.evaluate(async (only) => {
-  const g = __g, W = g.world, out = {}, cache = {}, V = g.player.pos.constructor;
+  const g = __g, W = g.world; W.hold = true; const out = {}, cache = {}, V = g.player.pos.constructor;
   const depth = (k) => (cache[k] ??= (() => { const im = W.plates[k].d.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data, n: W.plates[k].j.near }; })());
   for (const id of Object.keys(g.rooms)) {
     if (only && !only.includes(id)) continue; W.load(id, { rooms: {}, flags: {} }); const { w, h, g: G, x0, z0, s } = W.nav, reach = new Uint8Array(w * h), Q = [];
@@ -14,10 +14,11 @@ const res = await page.evaluate(async (only) => {
     for (const q of starts) { const [i, j] = W.nearestOpen(...W.cell({ x: q[0], z: q[1] })); if (!reach[j * w + i]) { reach[j * w + i] = 1; Q.push([i, j]); } }
     while (Q.length) { const [i, j] = Q.pop(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + c, m = y * w + x; if (x < 0 || y < 0 || x >= w || y >= h || G[m] || reach[m]) continue; reach[m] = 1; Q.push([x, y]); } }
     const cams = W.def.cams, plates = [...new Set(cams.map((c) => c.plate))], vis = {}, prim = new Uint8Array(w * h);
-    for (const pl of plates) { const c = cams.find((q) => q.plate === pl); W.cam = null; const keep = c.zone; c.zone = [-99, -99, 99, 99]; const all = cams.splice(0, cams.length, c); W.updateCamera({ x: 0, z: 0 }, true); cams.splice(0, 1, ...all); c.zone = keep; const D = depth(pl), cam = W.camera, R = [cam.matrixWorld.elements[0], cam.matrixWorld.elements[2]], v = new V(), view = new V(), grid = new Uint8Array(w * h);
+    for (const pl of plates) await W.fetch(pl); for (const pl of plates) { const c = cams.find((q) => q.plate === pl); W.setCam(c); const D = depth(pl), cam = W.camera, R = [cam.matrixWorld.elements[0], cam.matrixWorld.elements[2]], v = new V(), view = new V(), grid = new Uint8Array(w * h);
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!reach[j * w + i]) continue; const X = x0 + (i + 0.5) * s, Z = z0 + (j + 0.5) * s, Y = W.floorY(X, Z); let n = 0; for (const [y, o] of [[0.35, 0], [0.75, 0.1], [0.75, -0.1], [1.1, 0.14], [1.1, -0.14], [1.4, 0.14], [1.4, -0.14], [1.62, 0]]) { v.set(X + R[0] * o, Y + y, Z + R[1] * o); view.copy(v).applyMatrix4(cam.matrixWorldInverse); const dep = -view.z; v.project(cam); if (dep < 0.4 || Math.abs(v.x) > 0.97 || Math.abs(v.y) > 0.97) continue; const px = Math.min(D.w - 1, (v.x * 0.5 + 0.5) * D.w | 0), py = Math.min(D.h - 1, (0.5 - v.y * 0.5) * D.h | 0), k = (py * D.w + px) * 4, inv = (D.d[k] * 256 + D.d[k + 1]) / 65535 / D.n; if (1 / Math.max(inv, 1e-4) > dep - 0.12) n++; } grid[j * w + i] = n; }
       vis[pl] = [...grid]; }
-    const px = new Array(w * h).fill(''); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (reach[j * w + i]) { const X = x0 + (i + 0.5) * s, Z = z0 + (j + 0.5) * s; px[j * w + i] = (cams.find((c) => X >= c.zone[0] && Z >= c.zone[1] && X <= c.zone[2] && Z <= c.zone[3]) ?? cams[0]).plate; }
+    const px = new Array(w * h).fill(''); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (reach[j * w + i]) { const X = x0 + (i + 0.5) * s, Z = z0 + (j + 0.5) * s; const p = cams.map((c) => { const z = c.zone, v = vis[c.plate][j * w + i]; return [v + (z && X >= z[0] && Z >= z[1] && X <= z[2] && Z <= z[3] ? 3 : 0), c.plate]; }); px[j * w + i] = p.reduce((a, b) => (b[0] > a[0] ? b : a))[1]; }
+    for (const pl of plates) { const p = W.plates[pl]; p.c.dispose(); p.d.dispose(); p.c = p.d = p.job = null; } delete cache[id];
     out[id] = { w, h, x0, z0, s, reach: [...reach], plates, vis, px };
   } return out;
 }, only);

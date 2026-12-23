@@ -10,6 +10,7 @@ import { Fx } from './fx.js';
 import { ITEMS, WEAPONS, COMBINE, combineKey, condition, FILES, PLAYER } from './data.js';
 import { built, paint, character, CHARACTER_KINDS, M } from './models.js';
 import { testMenu } from './testmenu.js';
+import { objective, way, unlocked } from './guide.js';
 import { FIRST_WORDS, LAST_WORDS } from './story.js';
 
 const KEY = 'hollinbay.', clone = (o) => JSON.parse(JSON.stringify(o));
@@ -19,44 +20,45 @@ const fresh = () => ({ v: 1, room: START.room, pos: START.pos, yaw: START.yaw, h
 class Game {
   constructor(root) {
     this.root = root; const r = (this.r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(r.domElement);
-    this.opt = { vol: 0.7, bright: 1, q: 1, ...store.get('opt') }; this.input = new Input(root); this.audio = new Audio(); this.input.onFirst = () => this.audio.start(); this.ui = new UI(this, root); this.fx = new Fx(); this.post = new Post(r); this.world = new World(r);
+    this.opt = { vol: 0.7, bright: 1, q: 1, tips: true, guide: true, ...store.get('opt') }; this.input = new Input(root); this.audio = new Audio(); this.input.onFirst = () => this.audio.start(); this.ui = new UI(this, root); this.fx = new Fx(); this.post = new Post(r); this.world = new World(r);
     this.enemies = []; this.hazards = []; this.shots = []; this.s = fresh(); this.hurtFx = 0; this.shakeV = 0; this.state = 'boot'; this.cheat = {}; this.lock = 0; this.waits = []; this.t = 0; addEventListener('resize', () => this.resize());
   }
   applyOptions() { this.audio.setVolume(this.opt.vol); this.post.mat.uniforms.bright.value = this.opt.bright; store.set('opt', this.opt); this.resize(); }
   resize() { const W = innerWidth, H = innerHeight, w = Math.min(W, H * 16 / 9) | 0, h = (w * 9 / 16) | 0; Object.assign(this.root.style, { width: w + 'px', height: h + 'px', fontSize: h / 45 + 'px' }); const k = [0.6, 1, Math.min(2, devicePixelRatio || 1)][this.opt.q]; this.r.setSize(w, h, false); this.r.domElement.style.width = '100%'; this.post.size(Math.max(2, w * k) | 0, Math.max(2, h * k) | 0); }
   async boot() {
-    this.applyOptions(); const bar = document.querySelector('#load i'); await Promise.all([this.world.preload((p) => (bar.style.width = p * 50 + '%')), paint()]);
+    this.applyOptions(); const bar = document.querySelector('#load i'); await Promise.all([this.world.need('street').then(() => (bar.style.width = '40%')), paint()]);
     const now = ['player', 'shambler', 'worker', 'dog', 'runner', 'crawler']; for (const [i, k] of now.entries()) { character(k); bar.style.width = 50 + (i + 1) / now.length * 50 + '%'; await new Promise((r) => setTimeout(r)); }
     this.later = CHARACTER_KINDS.filter((k) => !built(k)); const more = () => { if (!this.later.length) return; if (this.state === 'title' || this.cut || this.ui.busy) character(this.later.shift()); setTimeout(more, 350); }; setTimeout(more, 1500);   // the rest while a menu is up
     this.player = new Player(this); document.querySelector('#load').remove(); let last = performance.now();
     const loop = (n) => { const dt = Math.min(0.05, (n - last) / 1000); last = n; if (!this.manual) this.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); this.title();
   }
   async title() {
-    this.state = 'title'; this.audio.ambience('title'); this.s = fresh(); this.enter('street', [-3.2, -8.0], 0, true); this.player.rig.root.visible = false; this.world.cam = this.world.def.cams[2]; this.world.updateCamera({ x: 0, z: -8 }, true); await this.ui.fadeTo(0, 900);
+    this.state = 'title'; this.audio.ambience('title'); this.s = fresh(); await this.world.need('street'); this.enter('street', [-3.2, -8.0], 0, true); this.player.rig.root.visible = false; this.world.setCam(this.world.def.cams.find((c) => c.plate === 'street')); await this.ui.fadeTo(0, 900);
     for (;;) { const c = await this.ui.title(); if (c === 0) return this.begin(fresh()); if (c === 1) { const s = await this.pickSave('load'); if (s) return this.begin(s); } if (c === 2) await this.ui.controls(); if (c === 3) await this.ui.settings(); }
   }
   async pickSave() { if (!this.saveList().some(Boolean)) return null; const i = await this.ui.slots('load'); return i < 0 ? null : store.get('save' + i); }
-  async begin(s) { this.lock++; await this.ui.fadeTo(1, 500); this.s = clone(s); this.player.reset(); this.player.rig.root.visible = true; this.player.equipModel(); this.enter(s.room, s.pos, s.yaw); this.state = 'play'; await this.ui.fadeTo(0, 700); this.lock--; if (!s.time) await this.ui.say(FIRST_WORDS); }
+  async begin(s) { this.lock++; await this.ui.fadeTo(1, 500); this.s = clone(s); await this.world.need(s.room); this.player.reset(); this.player.rig.root.visible = true; this.player.equipModel(); this.enter(s.room, s.pos, s.yaw); this.state = 'play'; await this.ui.fadeTo(0, 700); this.lock--; if (!s.time) await this.ui.say(FIRST_WORDS); }
 
   // ---- rooms
   enter(id, pos, yaw, title) {
     this.s.room = id; if (!title) this.s.visited[id] = 1; const R = (this.s.rooms[id] ??= { taken: {}, en: {} }), def = ROOMS[id]; this.world.scene?.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose?.(); });
     this.world.load(id, this.s); const sc = this.world.scene; this.fx.reset(sc); this.hazards = []; this.shots = []; sc.add(this.player.rig.root); this.enemies = [];
     if (!title) { for (const e of def.enemies ?? []) if (!e.hidden || R.en[e.id]) this.enemies.push(new Enemy(this, e, R.en[e.id])); for (const it of def.items ?? []) if (!R.taken[it.id]) this.world.addItem(it); }
-    this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.calm?.(this) ?? def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
+    this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); this.goalT = 0; if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.calm?.(this) ?? def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
   }
   leave() { const R = this.s.rooms[this.s.room]; for (const e of this.enemies) R.en[e.id] = e.save(); }
   spawn(id) { const sp = this.world.def.enemies.find((e) => e.id === id); if (this.enemies.some((e) => e.id === id)) return; const e = new Enemy(this, sp); e.awake = true; e.set('chase'); this.enemies.push(e); }
   async useDoor(d) {
-    if (d.flag && !this.flag(d.flag)) { this.audio.play('locked'); return this.ui.say([d.lockMsg]); }
+    if (d.flag && !this.flag(d.flag)) { this.setFlag('saw_' + d.id); this.audio.play('locked'); return this.ui.say([].concat(d.lockMsg)); }
+    if (d.bolt && !this.flag(d.bolt)) { this.setFlag(d.bolt); this.audio.play('unlock'); await this.ui.say([].concat(d.boltMsg ?? '拔开了门闩。')); }
     if (d.end) return this.ending();
     if (d.run) return d.run(this);
     if (d.key && !this.flag('door_' + d.id)) {
-      if (!this.has(d.key)) { this.audio.play('locked'); return this.ui.say([d.keyMsg ?? d.lockMsg ?? '门锁着。']); }
+      if (!this.has(d.key)) { this.setFlag('saw_' + d.id); this.audio.play('locked'); return this.ui.say([].concat(d.keyMsg ?? d.lockMsg ?? '门锁着。')); }
       this.audio.play('unlock'); this.setFlag('door_' + d.id); await this.ui.say([d.useMsg ?? `用${ITEMS[d.key].name}打开了门锁。`]); await d.onUnlock?.(this);
       const still = Object.values(ROOMS).some((R) => R.doors.some((q) => q.key === d.key && !this.flag('door_' + q.id))); if (!still && (await this.ui.choice(`${ITEMS[d.key].name}不再需要了，丢掉吗？`, ['丢掉', '留着'])) === 0) this.take(d.key); return;
     }
-    this.lock++; this.leave(); await this.ui.fadeTo(1, 220); await this.doorCut(d.style ?? 'wood'); this.enter(d.to.room, d.to.pos, d.to.yaw); this.player.inv = 1; await this.ui.fadeTo(0, 350); try { await this.world.def.onEnter?.(this); } finally { this.lock--; }
+    this.lock++; this.leave(); await this.ui.fadeTo(1, 220); await Promise.all([this.world.need(d.to.room), this.doorCut(d.style ?? 'wood')]); this.enter(d.to.room, d.to.pos, d.to.yaw); this.player.inv = 1; await this.ui.fadeTo(0, 350); try { await this.world.def.onEnter?.(this); } finally { this.lock--; }
   }
   /** The classic loading door: a pre-rendered door swinging open in the dark. */
   async doorCut(style) {
@@ -65,11 +67,24 @@ class Game {
   wait(s) { return this.fast ? Promise.resolve() : new Promise((r) => this.waits.push([this.t + s, r])); }
 
   // ---- interaction
-  async interact() {
+  /** Whatever can be touched from here, best first: [distance, kind, thing]. */
+  reach() {
     const p = this.player, f = { x: p.pos.x + Math.sin(p.yaw) * 0.5, z: p.pos.z + Math.cos(p.yaw) * 0.5 }, D = this.world.def, R = this.s.rooms[this.s.room], near = (a, r) => { const d = Math.min(Math.hypot(a[0] - f.x, a[1] - f.z), Math.hypot(a[0] - p.pos.x, a[1] - p.pos.z) + 0.1); return d < r ? d : Infinity; };
-    const cand = [...(D.items ?? []).filter((i) => !R.taken[i.id]).map((i) => [near(i.at ?? [i.pos[0], i.pos[2]], 0.62), 'item', i]), ...D.doors.map((d) => [near(d.at, d.r ?? 0.75), 'door', d]), ...(D.spots ?? []).map((s) => [near(s.at, s.r), 'spot', s])].filter((c) => c[0] < Infinity).sort((a, b) => (a[1] === 'item' ? -1 : 0) - (b[1] === 'item' ? -1 : 0) || a[0] - b[0]);
-    if (!cand.length || this.lock) return; const [, kind, o] = cand[0]; this.lock++;
-    try { if (kind === 'door') await this.useDoor(o); else if (kind === 'spot') await o.run(this); else await this.pickup(o, R); } finally { this.lock--; }
+    const fits = (i) => i.file || !this.put(clone(this.s.inv), i.item, ITEMS[i.item].type === 'weapon' ? 1 : i.n ?? 1, 0, true), first = (c) => (c[1] === 'item' && fits(c[2]) ? 1 : 0);   // what does not fit must not stand in the way of a door or a valve
+    return [...(D.items ?? []).filter((i) => !R.taken[i.id]).map((i) => [near(i.at ?? [i.pos[0], i.pos[2]], 0.62), 'item', i]), ...D.doors.map((d) => [near(d.at, d.r ?? 0.75), 'door', d]), ...(D.spots ?? []).map((s) => [near(s.at, s.r), 'spot', s])].filter((c) => c[0] < Infinity).sort((a, b) => first(b) - first(a) || a[0] - b[0]);
+  }
+  async interact() {
+    const cand = this.reach(), R = this.s.rooms[this.s.room]; if (!cand.length || this.lock) return; const [, kind, o] = cand[0]; this.lock++;
+    try { if (kind === 'door') await this.useDoor(o); else if (kind === 'spot') await o.run(this); else await this.pickup(o, R); } finally { this.lock--; this.goalT = 0; }
+  }
+  /** A few times a second: what is next, which way it lies, and what is within reach. */
+  direct(dt) {
+    if ((this.goalT -= dt) > 0) return; this.goalT = 0.15; const o = objective(this), id = this.s.room; this.goal = o; if (o.text !== this.s.goal) { this.s.goal = o.text; this.ui.goalToast(o.text); }
+    this.path = way(this, id, o.room); const here = o.room === id, D = this.world.def, door = this.path?.[0]?.door ?? (here && o.door && D.doors.find((d) => d.id === o.door)), it = here && o.item && !this.s.rooms[id]?.taken[o.item] && D.items.find((i) => i.id === o.item), sp = here && o.spot && D.spots.find((s) => s.id === o.spot);
+    const boss = this.enemies.some((e) => e.def.boss && !e.dead); this.world.mark(!this.opt.guide || boss ? null : door ? door.at : it ? (it.mark ??= [it.pos[0], it.pos[2]]) : sp ? sp.at : null, door ? 2.2 : it ? it.pos[1] + 0.62 : 1.9);
+    const c = this.lock || this.player.deadT || this.player.grab || this.player.aimT > 0 ? null : this.reach()[0]; let t = '';
+    if (c) { const [, k, q] = c; if (k === 'item') t = q.file ? '查看文件' : `拾取　${ITEMS[q.item].name}`; else if (k === 'spot') t = q.id === 'type' ? '打字机' : q.id === 'box' ? '道具箱' : '调查'; else { const shut = !unlocked(this, q), n = q.to && this.s.visited[q.to.room] ? ROOMS[q.to.room].name : q.end ? '上船' : '门'; t = n + (shut && this.flag('saw_' + q.id) ? '<i>锁着</i>' : '') + (q === door && this.opt.guide ? '<u>◆</u>' : ''); } }
+    this.ui.prompt(this.opt.tips ? t : '');
   }
   async pickup(o, R) {
     this.player.pick = 0.01; this.player.pickLow = !(o.pos?.[1] - this.player.pos.y > 0.45); await this.wait(0.35); if (o.file) { this.audio.play('slot'); await this.readFile(o.file); this.addFile(o.file); R.taken[o.id] = 1; this.world.removeItem(o.id); return; }
@@ -82,7 +97,7 @@ class Game {
     if (!this.count('ribbon')) return this.ui.say(['一台老式打字机。', '有色带的话，就能在这里记录进度。']); if ((await this.ui.choice('使用打字机色带记录进度？', ['记录', '算了'])) !== 0) return; const i = await this.ui.slots('save'); if (i < 0) return; const ok = this.save(i); for (let k = 0; k < 9; k++) setTimeout(() => this.audio.play('type'), k * 85); setTimeout(() => this.audio.play('bell'), 820); await this.ui.say([ok ? '进度已记录。' : '浏览器不允许保存数据，这次记录只在关闭页面前有效。']);
   }
   save(i) { this.take('ribbon', 1); this.leave(); const s = this.s; s.saves++; s.pos = [this.player.pos.x, this.player.pos.z]; s.yaw = this.player.yaw; s.date = Date.now(); return store.set('save' + i, clone(s)); }
-  saveList() { return Array.from({ length: 8 }, (_, i) => { const s = store.get('save' + i); return s && { name: ROOMS[s.room]?.name ?? s.room, time: this.clock(s.time), saves: s.saves, date: new Date(s.date).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }; }); }
+  saveList() { return Array.from({ length: 8 }, (_, i) => { const s = store.get('save' + i); return s && { room: s.room, goal: s.goal, name: ROOMS[s.room]?.name ?? s.room, time: this.clock(s.time), saves: s.saves, date: new Date(s.date).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }; }); }
   clock(t) { const p = (n) => String(n | 0).padStart(2, '0'); return `${p(t / 3600)}:${p((t / 60) % 60)}:${p(t % 60)}`; }
 
   // ---- inventory
@@ -91,7 +106,7 @@ class Game {
   equipped() { return this.s.equip == null ? null : this.s.inv[this.s.equip]; }
   equip(i) { this.s.equip = i; this.player.reload = 0; this.player.equipModel(); }
   put(list, id, n, mag, max) { const I = ITEMS[id]; if (I.stack) for (const s of list) if (s?.id === id && s.n < I.stack) { const k = Math.min(n, I.stack - s.n); s.n += k; n -= k; if (!n) return 0; } while (n > 0) { let i = list.findIndex((s) => !s); if (i < 0) { if (max) return n; i = list.length; } const k = I.type === 'weapon' ? 1 : Math.min(n, I.stack ?? 1); list[i] = { id, n: k, ...(I.type === 'weapon' && WEAPONS[id].mag ? { mag } : {}) }; n = I.type === 'weapon' ? 0 : n - k; } return 0; }
-  async give(id, n = 1) { const gun = ITEMS[id].type === 'weapon', trial = clone(this.s.inv); if (this.put(trial, id, gun ? 1 : n, gun ? n : 0, true)) { this.audio.play('deny'); await this.ui.say(['身上放不下了。可以把东西存进道具箱。']); return false; } this.s.inv = trial; return true; }
+  async give(id, n = 1) { const gun = ITEMS[id].type === 'weapon', trial = clone(this.s.inv); if (this.put(trial, id, gun ? 1 : n, gun ? n : 0, true)) { this.audio.play('deny'); await this.ui.say(['身上放不下了。可以把东西存进道具箱。']); return false; } this.s.inv = trial; if (ITEMS[id].type === 'key') this.setFlag('got_' + id); return true; }
   take(id, n = 1) { for (let i = 0; i < this.s.inv.length && n > 0; i++) { const s = this.s.inv[i]; if (s?.id !== id) continue; const k = Math.min(n, s.n); s.n -= k; n -= k; if (!s.n) { this.s.inv[i] = null; if (this.s.equip === i) this.s.equip = null; } } }
   toBox(i) { const s = this.s.inv[i]; this.put(this.s.box, s.id, s.n, s.mag, false); this.s.inv[i] = null; if (this.s.equip === i) this.s.equip = null; return true; }
   fromBox(j) { const s = this.s.box[j], t = clone(this.s.inv), left = this.put(t, s.id, s.n, s.mag, true); if (left === s.n) return false; this.s.inv = t; if (left) s.n = left; else this.s.box.splice(j, 1); return true; }
@@ -112,7 +127,7 @@ class Game {
   spit(e, to) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M('#8a9a30', 0.2, 0, '#2c3408')), a = e.pos.clone().setY(e.pos.y + 1.45), T = 0.62; m.position.copy(a); this.world.scene.add(m); this.shots.push({ m, t: 0, T, v: new THREE.Vector3((to.x - a.x) / T, (to.y + 0.9 - a.y) / T + 4.9 * T, (to.z - a.z) / T) }); }
   async gameOver() { this.lock++; await this.wait(2.6); await this.ui.fadeTo(1, 1400); for (;;) { const c = await this.ui.dead(); if (c === 0) { const s = await this.pickSave(); if (!s) continue; this.lock--; return this.begin(s); } this.lock--; return this.title(); } }
   async ending() { this.lock++; this.audio.play('unlock'); await this.ui.say(LAST_WORDS(this)); await this.ui.fadeTo(1, 1200); const s = this.s; await this.ui.ended(`用时 ${this.clock(s.time)}　　击倒 ${s.kills}　　命中率 ${s.shots ? Math.round(Math.min(1, s.hits / s.shots) * 100) : 0}%　　记录 ${s.saves} 次`); this.lock--; this.title(); }
-  async pauseMenu() { for (;;) { const c = await this.ui.pause(); if (c <= 0) return; if (c === 1) await this.ui.controls(); if (c === 2) await this.ui.settings(); if (c === 3) { if (await testMenu(this)) return; continue; } if (c === 4) { this.lock++; await this.ui.fadeTo(1, 400); this.lock--; return this.title(); } } }
+  async pauseMenu() { for (let c = 0; ;) { c = await this.ui.pause(c); if (c <= 0) return; if (c === 1) await this.ui.controls(); if (c === 2) await this.ui.settings(); if (c === 3) { if (await testMenu(this)) return; continue; } if (c === 4) { this.lock++; await this.ui.fadeTo(1, 400); this.lock--; return this.title(); } } }
 
   // ---- frame
   update(dt) {
@@ -128,9 +143,9 @@ class Game {
       }
       const c = condition(this.s.hp); if (c.k === 1 && !P.deadT && (this.hb = (this.hb ?? 0) - dt) < 0) { this.hb = 1.05; this.audio.play('heart'); }
       this.volt = Math.max(0, (this.volt ?? 0) - dt); if (!idle && !P.deadT) this.world.def.onStep?.(this);
-      this.ui.updateHud(); this.fx.tick(dt); this.world.updateCamera(this.player.pos);
+      this.ui.updateHud(); this.fx.tick(dt); this.world.updateCamera(this.player.pos, false, dt); this.direct(dt);
     }
-    this.world.tick(dt, this.t); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.4); this.shakeV *= Math.exp(-dt * 7); if (!this.ui.busy) this.input.flush();
+    if (!run || this.lock) this.ui.prompt(''); this.world.tick(dt, this.t); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.4); this.shakeV *= Math.exp(-dt * 7); if (!this.ui.busy) this.input.flush();
   }
   /** A blow that lands stops the clock for a few hundredths of a second. */
   frame(dt) { if (this.freeze > 0) { this.freeze -= dt; dt *= 0.06; } this.update(dt); this.draw(); }
@@ -142,4 +157,4 @@ class Game {
   debug() { const W = this.world; if (this.dbg) { this.dbg.removeFromParent(); this.dbg = null; return; } const g = (this.dbg = new THREE.Group()), L = new THREE.LineBasicMaterial({ color: '#0f0', depthTest: false }), Y = new THREE.LineBasicMaterial({ color: '#ff0', depthTest: false }); for (const c of W.cols) { const m = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(c.hw * 2, Math.min(c.h, 2), c.hd * 2)), L); m.position.set(c.x, Math.min(c.h, 2) / 2, c.z); m.rotation.y = Math.atan2(c.s, c.c); g.add(m); } const ring = (a, r) => { const m = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 24 }, (_, i) => new THREE.Vector3(Math.cos(i / 3.82) * r, 0.05, Math.sin(i / 3.82) * r))), Y); m.position.set(a[0], W.floorY(...a), a[1]); g.add(m); }; for (const d of W.def.doors) ring(d.at, d.r ?? 0.75); for (const s of W.def.spots ?? []) ring(s.at, s.r); for (const i of W.def.items ?? []) ring(i.at ?? [i.pos[0], i.pos[2]], 0.62); W.scene.add(g); }
 }
 Game.prototype.enemyClass = Enemy;
-const g = new Game(document.querySelector('#stage')); window.__g = g; g.rooms = ROOMS; g.boot().catch((e) => { document.querySelector('#load')?.append(' 出错了：' + e.message); throw e; });
+const g = new Game(document.querySelector('#stage')); window.__g = g; g.rooms = ROOMS; g.items = ITEMS; g.objective = () => objective(g); g.way = (a, b) => way(g, a, b); g.boot().catch((e) => { document.querySelector('#load')?.append(' 出错了：' + e.message); throw e; });

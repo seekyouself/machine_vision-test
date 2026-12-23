@@ -10,10 +10,10 @@ from kit import MATS, RZ, T, box, cylinder, lamp, plain, rnd, text
 from mathutils import Matrix, Vector
 
 I.CAMERAS.update({
-    "hospital1": ((5.55, 2.55, 2.75), (-2.2, 0.35, -1.0), 22), "hospital2": ((-5.6, 2.50, 2.75), (2.6, 0.45, -1.35), 22),
-    "garage1": ((7.2, 2.50, 4.8), (-1.4, -0.30, -1.5), 23), "garage2": ((-7.2, 2.45, 4.7), (2.0, -0.30, -1.8), 23),
+    "hospital1": ((5.55, 2.55, 2.75), (-2.2, 0.35, -1.0), 22), "hospital2": ((-5.6, 2.50, 2.75), (2.6, 0.45, -1.35), 22), "hospital3": ((5.6, 2.50, -2.85), (-1.4, 0.40, 0.9), 21),
+    "garage1": ((7.2, 2.50, 4.8), (-1.4, -0.30, -1.5), 23), "garage2": ((-7.2, 2.45, 4.7), (2.0, -0.30, -1.8), 23), "garage3": ((-7.5, 2.55, -5.1), (1.6, -0.2, 0.7), 21), "garage4": ((7.5, 2.55, -5.1), (-1.6, -0.2, 0.7), 21),
     "apartment1": ((3.75, 2.40, 2.50), (-1.7, 0.45, -0.85), 21), "apartment2": ((-3.75, 2.35, 2.50), (1.9, 0.55, -1.0), 21),
-    "park1": ((-8.6, 3.30, 5.9), (0.4, 0.55, -1.6), 24), "park2": ((8.3, 3.10, 5.4), (1.7, 0.70, -2.9), 23),
+    "park1": ((-8.6, 3.30, 5.9), (0.4, 0.55, -1.6), 24), "park2": ((8.3, 3.10, 5.4), (1.7, 0.70, -2.9), 23), "park3": ((8.2, 3.50, -7.3), (-0.4, 0.4, -1.2), 22),
 })
 
 
@@ -24,16 +24,17 @@ def room_hospital():
     floor(x0, z0, x1, z1, "lino")
     K.tile_ceiling(x0, z0, x1, z1, H, .13, .08)
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 12, H, "tilewhite", "paintgreen", 1.35, band="enamel"), K.slab(S, 12, H, "tilewhite", "paintgreen", 1.35, [(10.0, 1.7, 2.2, "swing", "rustpaint", False, 24)], band="enamel")
+    K.slab(N, 12, H, "tilewhite", "paintgreen", 1.35, [(4.62, .95, 2.1, "wood")], band="enamel"), K.slab(S, 12, H, "tilewhite", "paintgreen", 1.35, [(10.0, 1.7, 2.2, "swing", "rustpaint", False, 24)], band="enamel")
     K.slab(W, 6.4, H, "tilewhite", "paintgreen", 1.35, band="enamel"), K.slab(E, 6.4, H, "tilewhite", "paintgreen", 1.35, [(4.4, 1.9, 2.25, "swing", "rustpaint", True)], band="enamel")
-    for F, L in ((N, 12), (S, 9.0), (W, 6.4)):                               # bed bumpers
-        box(F, (0, -.05, .84), (L, 0, .98), MATS["bench"], .012)
+    for F, a, L in ((N, 0, 4.0), (N, 5.24, 12), (S, 0, 9.0), (W, 0, 6.4)):                               # bed bumpers
+        box(F, (a, -.05, .84), (L, 0, .98), MATS["bench"], .012)
+    quad(N @ T((4.62, -.03, 2.42)), 1.1, .30, "sg_records")
     # triage desk
     D = at(-4.35, -1.75)
     box(D, (-1.3, -.35, 0), (1.3, .35, 1.02), MATS["panelwhite"], .01), box(D, (-1.36, -.42, 1.02), (1.36, .42, 1.06), MATS["stainless"], .008), box(D, (-1.3, -.36, .08), (1.3, -.345, .22), MATS["stainless"])
     K.screen(D @ T((-.75, .12, 1.06)) @ RZ(172), "screen1", energy=0), papers(-4.1, -1.75, 1.065, 12, .22), put("clipboard", (-3.5, -1.8, 1.06, 20)), put("korean_public_payphone_01", N @ T((3.3, 0, 1.45)), wall=True)
     A.drop("medical_box", -3.4, -1.55, 100, (0, 0), 1.06, .6), A.corpse("sit_medic", -2.80, -1.70, 82, pool=1.0), A.mark(at(-3.02, -1.72, .62, 90), "spatter1", .5), put("metal_stool_01", (-4.6, -2.45), s=.58)
-    A.picture(at(-5.95, -.6, 1.75, 90), "sg_triage", .74, 0, 0), A.mark(N @ T((1.75, -.01, 2.12)), "w_nobeds", 2.1, -2), A.picture(N @ T((3.95, 0, 1.75)), "poster0", .30, 4)
+    A.picture(at(-5.95, -.6, 1.75, 90), "sg_triage", .74, 0, 0), A.mark(N @ T((1.75, -.01, 2.12)), "w_nobeds", 2.1, -2), A.picture(N @ T((3.95, 0, 1.75)), "poster0", .26, 4)
     quad(at(0.215, .2, 2.52, 90), 1.9, .38, "sg_emergency"), quad(at(0.2, .2, 2.52, -90), 1.9, .38, "sg_emergency")
     for z in (-.5, .9):
         tube([at(.2, z, 2.7).translation, at(.2, z, H).translation], .004, MATS["iron"])
