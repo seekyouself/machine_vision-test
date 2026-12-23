@@ -1,0 +1,3276 @@
+{
+ "rooms": {
+  "office": {
+   "name": "管理员室",
+   "region": "A",
+   "floor": "1F",
+   "status": "keep",
+   "area": 0,
+   "cams": 2
+  },
+  "hall": {
+   "name": "公寓走廊",
+   "region": "A",
+   "floor": "1F",
+   "status": "keep",
+   "area": 0,
+   "cams": 4
+  },
+  "storage": {
+   "name": "仓库",
+   "region": "A",
+   "floor": "1F",
+   "status": "keep",
+   "area": 0,
+   "cams": 3
+  },
+  "street": {
+   "name": "坎纳里街",
+   "region": "A",
+   "floor": "街面",
+   "status": "keep",
+   "area": 0,
+   "cams": 5
+  },
+  "hotel": {
+   "name": "奥尔德旅馆 大堂",
+   "region": "A",
+   "floor": "1F",
+   "status": "keep",
+   "area": 0,
+   "cams": 3
+  },
+  "diner": {
+   "name": "马洛餐馆",
+   "region": "A",
+   "floor": "1F",
+   "status": "keep",
+   "area": 0,
+   "cams": 3
+  },
+  "kitchen": {
+   "name": "餐馆 后厨",
+   "region": "A",
+   "floor": "1F",
+   "status": "keep",
+   "area": 0,
+   "cams": 3
+  },
+  "drug": {
+   "name": "科尔文药店",
+   "region": "A",
+   "floor": "1F",
+   "status": "keep",
+   "area": 0,
+   "cams": 2
+  },
+  "upper": {
+   "name": "旅馆 二楼走廊",
+   "region": "A",
+   "floor": "2F",
+   "status": "keep",
+   "area": 0,
+   "cams": 3
+  },
+  "r203a": {
+   "name": "旅馆 203 室",
+   "region": "A",
+   "floor": "2F",
+   "status": "keep",
+   "area": 0,
+   "cams": 2
+  },
+  "r206a": {
+   "name": "旅馆 经理室",
+   "region": "A",
+   "floor": "2F",
+   "status": "keep",
+   "area": 0,
+   "cams": 2
+  },
+  "garage": {
+   "name": "地下停车场 P2",
+   "region": "B",
+   "floor": "B2",
+   "status": "keep",
+   "area": 1,
+   "cams": 4,
+   "map": [
+    0.4,
+    10.0,
+    4.6,
+    2.6
+   ]
+  },
+  "astair": {
+   "name": "老公寓 楼梯间",
+   "region": "B",
+   "floor": "3F",
+   "status": "keep",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    2.4,
+    8.1,
+    1.5,
+    1.7
+   ]
+  },
+  "apartment": {
+   "name": "304 室",
+   "region": "B",
+   "floor": "3F",
+   "status": "keep",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    2.4,
+    6.3,
+    2.4,
+    1.6
+   ]
+  },
+  "flat": {
+   "name": "301 室",
+   "region": "B",
+   "floor": "3F",
+   "status": "keep",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    0.0,
+    8.1,
+    2.2,
+    1.7
+   ]
+  },
+  "squad": {
+   "name": "侦探室与拘留室",
+   "region": "B",
+   "floor": "1F",
+   "status": "keep",
+   "area": 1,
+   "cams": 4,
+   "map": [
+    4.5,
+    3.7,
+    2.5,
+    1.9
+   ]
+  },
+  "chief": {
+   "name": "局长办公室",
+   "region": "B",
+   "floor": "2F",
+   "status": "keep",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    10.8,
+    1.4,
+    2.3,
+    1.9
+   ]
+  },
+  "hospital": {
+   "name": "圣艾格尼丝医院 急诊",
+   "region": "C",
+   "floor": "1F",
+   "status": "keep",
+   "area": 2,
+   "cams": 3,
+   "map": [
+    2.0,
+    4.2,
+    3.4,
+    1.9
+   ]
+  },
+  "records": {
+   "name": "病案室",
+   "region": "C",
+   "floor": "1F",
+   "status": "keep",
+   "area": 2,
+   "cams": 3,
+   "map": [
+    2.2,
+    2.3,
+    2.2,
+    1.7
+   ]
+  },
+  "hstair": {
+   "name": "医院 楼梯间",
+   "region": "C",
+   "floor": "全层",
+   "status": "keep",
+   "area": 2,
+   "cams": 2,
+   "map": [
+    0.0,
+    4.2,
+    1.8,
+    1.9
+   ]
+  },
+  "ward": {
+   "name": "C 隔离病区",
+   "region": "C",
+   "floor": "3F",
+   "status": "keep",
+   "area": 2,
+   "cams": 3,
+   "map": [
+    9.4,
+    2.0,
+    3.8,
+    1.6
+   ]
+  },
+  "pharm": {
+   "name": "配药室",
+   "region": "C",
+   "floor": "3F",
+   "status": "keep",
+   "area": 2,
+   "cams": 2,
+   "map": [
+    13.4,
+    2.1,
+    1.7,
+    1.4
+   ]
+  },
+  "theatre": {
+   "name": "手术室",
+   "region": "C",
+   "floor": "3F",
+   "status": "keep",
+   "area": 2,
+   "cams": 2,
+   "map": [
+    9.9,
+    0.0,
+    2.8,
+    1.8
+   ]
+  },
+  "morgue": {
+   "name": "停尸间",
+   "region": "C",
+   "floor": "B1",
+   "status": "keep",
+   "area": 2,
+   "cams": 2,
+   "map": [
+    -2.6,
+    4.4,
+    2.4,
+    1.6
+   ]
+  },
+  "park": {
+   "name": "奥尔德公园",
+   "region": "S",
+   "floor": "街面",
+   "status": "keep",
+   "area": 3,
+   "cams": 3,
+   "map": [
+    2.3,
+    1.6,
+    3.8,
+    2.5
+   ]
+  },
+  "subway": {
+   "name": "坎纳里街站",
+   "region": "S",
+   "floor": "B1",
+   "status": "keep",
+   "area": 3,
+   "cams": 4,
+   "map": [
+    2.3,
+    4.4,
+    4.8,
+    1.4
+   ]
+  },
+  "train": {
+   "name": "末班列车",
+   "region": "S",
+   "floor": "B1",
+   "status": "keep",
+   "area": 3,
+   "cams": 2,
+   "map": [
+    2.9,
+    6.1,
+    3.6,
+    0.9
+   ]
+  },
+  "tunnel": {
+   "name": "检修隧道",
+   "region": "S",
+   "floor": "B1",
+   "status": "keep",
+   "area": 3,
+   "cams": 2,
+   "map": [
+    6.8,
+    6.1,
+    4.4,
+    0.9
+   ]
+  },
+  "pump": {
+   "name": "泵房",
+   "region": "S",
+   "floor": "B1",
+   "status": "keep",
+   "area": 3,
+   "cams": 2,
+   "map": [
+    8.2,
+    7.3,
+    2.2,
+    1.4
+   ]
+  },
+  "sewer": {
+   "name": "污水处理厂 三号渠",
+   "region": "S",
+   "floor": "B2",
+   "status": "keep",
+   "area": 3,
+   "cams": 2,
+   "map": [
+    11.5,
+    5.4,
+    3.7,
+    1.9
+   ]
+  },
+  "basin": {
+   "name": "沉淀池",
+   "region": "S",
+   "floor": "B2",
+   "status": "keep",
+   "area": 3,
+   "cams": 2,
+   "map": [
+    11.5,
+    3.1,
+    3.7,
+    2.0
+   ]
+  },
+  "pier": {
+   "name": "三号码头",
+   "region": "P",
+   "floor": "水面",
+   "status": "keep",
+   "area": 4,
+   "cams": 2,
+   "map": [
+    12.2,
+    3.4,
+    5.0,
+    1.7
+   ]
+  },
+  "tramhill": {
+   "name": "电车坡",
+   "region": "B",
+   "floor": "街面 +0→+2.4 m",
+   "status": "new",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    5.2,
+    9.0,
+    1.8,
+    3.8
+   ],
+   "rank": 3
+  },
+  "plaza": {
+   "name": "海关广场",
+   "region": "B",
+   "floor": "街面 +2.4 m，门廊 +0.9 m",
+   "status": "new",
+   "area": 1,
+   "cams": 3,
+   "map": [
+    5.2,
+    6.4,
+    6.4,
+    2.4
+   ],
+   "rank": 4
+  },
+  "police": {
+   "name": "海港分局 大厅",
+   "region": "B",
+   "floor": "1F 0 m ／ 平台 +2.1 m ／ 2F 回廊 +4.2 m",
+   "status": "rebuild",
+   "area": 1,
+   "cams": 5,
+   "map": [
+    7.2,
+    2.6,
+    3.4,
+    3.6
+   ],
+   "rank": 1
+  },
+  "longroom": {
+   "name": "报关厅",
+   "region": "B",
+   "floor": "1F 0 m",
+   "status": "new",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    10.8,
+    3.6,
+    3.8,
+    1.9
+   ],
+   "rank": 20
+  },
+  "clockroom": {
+   "name": "钟室",
+   "region": "B",
+   "floor": "2F +4.2 m",
+   "status": "new",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    7.8,
+    0.9,
+    2.2,
+    1.4
+   ],
+   "rank": 19
+  },
+  "pupper": {
+   "name": "西侧二楼走廊",
+   "region": "B",
+   "floor": "2F +4.2 m",
+   "status": "new",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    3.4,
+    0.5,
+    3.4,
+    1.3
+   ],
+   "rank": 21
+  },
+  "pbreak": {
+   "name": "值班休息室",
+   "region": "B",
+   "floor": "2F +4.2 m",
+   "status": "new",
+   "area": 1,
+   "cams": 1,
+   "map": [
+    4.4,
+    -1.1,
+    1.5,
+    1.3
+   ],
+   "rank": 24
+  },
+  "pyard": {
+   "name": "骑警院",
+   "region": "B",
+   "floor": "1F 0 m ／ 铁楼梯顶 +3.0 m",
+   "status": "new",
+   "area": 1,
+   "cams": 3,
+   "map": [
+    0.2,
+    2.6,
+    2.6,
+    2.8
+   ],
+   "rank": 13
+  },
+  "evidence": {
+   "name": "证物库",
+   "region": "B",
+   "floor": "1F 0 m",
+   "status": "new",
+   "area": 1,
+   "cams": 1,
+   "map": [
+    2.9,
+    4.0,
+    1.4,
+    1.4
+   ],
+   "rank": 22
+  },
+  "bonded": {
+   "name": "保税地窖",
+   "region": "B",
+   "floor": "B1 −4 m",
+   "status": "new",
+   "area": 1,
+   "cams": 2,
+   "map": [
+    11.8,
+    6.4,
+    3.2,
+    1.9
+   ],
+   "rank": 23
+  },
+  "chapel": {
+   "name": "圣像街",
+   "region": "C",
+   "floor": "上城街面 0→+1.6 m",
+   "status": "new",
+   "area": 2,
+   "cams": 3,
+   "map": [
+    0.0,
+    7.0,
+    5.0,
+    2.6
+   ],
+   "rank": 12
+  },
+  "forecourt": {
+   "name": "医院前庭",
+   "region": "C",
+   "floor": "上城 +1.6 m",
+   "status": "new",
+   "area": 2,
+   "cams": 2,
+   "map": [
+    5.2,
+    7.2,
+    4.4,
+    2.6
+   ],
+   "rank": 5
+  },
+  "atrium": {
+   "name": "圣艾格尼丝 门诊大厅",
+   "region": "C",
+   "floor": "1F 0 m ／ 二楼平台 +3.2 m",
+   "status": "new",
+   "area": 2,
+   "cams": 4,
+   "map": [
+    5.6,
+    4.0,
+    3.4,
+    3.0
+   ],
+   "rank": 6
+  },
+  "kids": {
+   "name": "二楼 儿科",
+   "region": "C",
+   "floor": "2F +3.2 m",
+   "status": "new",
+   "area": 2,
+   "cams": 2,
+   "map": [
+    5.8,
+    2.0,
+    2.6,
+    1.7
+   ],
+   "rank": 18
+  },
+  "viaduct": {
+   "name": "高架桥下",
+   "region": "S",
+   "floor": "街面 +1.8→0 m",
+   "status": "new",
+   "area": 3,
+   "cams": 2,
+   "map": [
+    0.0,
+    0.0,
+    2.0,
+    4.2
+   ],
+   "rank": 14
+  },
+  "intake": {
+   "name": "收货与洗消",
+   "region": "D",
+   "floor": "B4 −28 m",
+   "status": "new",
+   "area": 4,
+   "cams": 2,
+   "map": [
+    6.2,
+    7.2,
+    1.6,
+    3.0
+   ],
+   "rank": 8
+  },
+  "shaft": {
+   "name": "中央竖井",
+   "region": "D",
+   "floor": "B4 −28 m（竖井再往下 20 m）",
+   "status": "new",
+   "area": 4,
+   "cams": 5,
+   "map": [
+    5.0,
+    3.2,
+    4.0,
+    3.9
+   ],
+   "rank": 2
+  },
+  "lounge": {
+   "name": "接待厅与员工餐厅",
+   "region": "D",
+   "floor": "B4",
+   "status": "new",
+   "area": 4,
+   "cams": 2,
+   "map": [
+    1.8,
+    6.4,
+    2.9,
+    1.9
+   ],
+   "rank": 16
+  },
+  "voss": {
+   "name": "沃斯的套间",
+   "region": "D",
+   "floor": "B4",
+   "status": "rebuild",
+   "area": 4,
+   "cams": 2,
+   "map": [
+    9.3,
+    6.4,
+    2.4,
+    1.7
+   ],
+   "rank": 17
+  },
+  "cold": {
+   "name": "低温生物翼",
+   "region": "D",
+   "floor": "B4",
+   "status": "new",
+   "area": 4,
+   "cams": 2,
+   "map": [
+    1.2,
+    3.6,
+    3.7,
+    2.4
+   ],
+   "rank": 15
+  },
+  "grow": {
+   "name": "温室翼",
+   "region": "D",
+   "floor": "B4 ／ 平台 +1.6 m",
+   "status": "new",
+   "area": 4,
+   "cams": 3,
+   "map": [
+    9.3,
+    2.2,
+    2.3,
+    3.6
+   ],
+   "rank": 10
+  },
+  "control": {
+   "name": "总控与观察廊",
+   "region": "D",
+   "floor": "B3.5（+4.4 m，高出环廊一层）",
+   "status": "new",
+   "area": 4,
+   "cams": 2,
+   "map": [
+    8.3,
+    0.6,
+    3.2,
+    1.2
+   ],
+   "rank": 11
+  },
+  "lab": {
+   "name": "标本厅",
+   "region": "D",
+   "floor": "B4 ／ 入口平台 +2.6 m",
+   "status": "rebuild",
+   "area": 4,
+   "cams": 3,
+   "map": [
+    6.0,
+    0.0,
+    2.1,
+    3.1
+   ],
+   "rank": 7
+  },
+  "testroom": {
+   "name": "测试舱",
+   "region": "D",
+   "floor": "B4",
+   "status": "new",
+   "area": 4,
+   "cams": 3,
+   "map": [
+    5.6,
+    -2.8,
+    2.8,
+    2.6
+   ],
+   "rank": 9
+  },
+  "avenue": {
+   "name": "海关大街",
+   "region": "-",
+   "floor": "-",
+   "status": "drop",
+   "cams": 3
+  }
+ },
+ "doors": [
+  {
+   "from": "office",
+   "to": "hall",
+   "kind": "wood",
+   "door_from": "o1",
+   "door_to": "h1",
+   "at_from": [
+    2.8,
+    0.6
+   ],
+   "at_to": [
+    -5.0,
+    0.95
+   ]
+  },
+  {
+   "from": "hall",
+   "to": "storage",
+   "kind": "metal",
+   "door_from": "h2",
+   "door_to": "s1",
+   "at_from": [
+    0.0,
+    -0.95
+   ],
+   "at_to": [
+    0.0,
+    2.85
+   ],
+   "lock": {
+    "key": "storageKey"
+   }
+  },
+  {
+   "from": "hall",
+   "to": "street",
+   "kind": "metal",
+   "door_from": "h3",
+   "door_to": "t1",
+   "at_from": [
+    5.9,
+    -6.8
+   ],
+   "at_to": [
+    -18.6,
+    -15.2
+   ]
+  },
+  {
+   "from": "street",
+   "to": "hotel",
+   "kind": "glass",
+   "door_from": "t2",
+   "door_to": "l1",
+   "at_from": [
+    6.3,
+    -13.9
+   ],
+   "at_to": [
+    -3.0,
+    4.3
+   ],
+   "lock": {
+    "flag": "power"
+   }
+  },
+  {
+   "from": "street",
+   "to": "diner",
+   "kind": "glass",
+   "door_from": "t3",
+   "door_to": "di1",
+   "at_from": [
+    5.95,
+    -5.35
+   ],
+   "at_to": [
+    -4.75,
+    1.5
+   ]
+  },
+  {
+   "from": "street",
+   "to": "drug",
+   "kind": "glass",
+   "door_from": "t4",
+   "door_to": "dr1",
+   "at_from": [
+    -6.25,
+    -11.13
+   ],
+   "at_to": [
+    3.75,
+    1.6
+   ],
+   "lock": {
+    "flag": "power"
+   }
+  },
+  {
+   "from": "hotel",
+   "to": "garage",
+   "kind": "metal",
+   "door_from": "l2",
+   "door_to": "g1",
+   "at_from": [
+    5.25,
+    -1.2
+   ],
+   "at_to": [
+    -7.7,
+    -1.2
+   ],
+   "lock": {
+    "key": "serviceKey",
+    "flag": "side"
+   }
+  },
+  {
+   "from": "hotel",
+   "to": "upper",
+   "kind": "metal",
+   "door_from": "l3",
+   "door_to": "up1",
+   "at_from": [
+    5.25,
+    0.55
+   ],
+   "at_to": [
+    -5.75,
+    0.0
+   ]
+  },
+  {
+   "from": "diner",
+   "to": "kitchen",
+   "kind": "wood",
+   "door_from": "di2",
+   "door_to": "ki1",
+   "at_from": [
+    3.9,
+    -3.25
+   ],
+   "at_to": [
+    2.5,
+    2.75
+   ]
+  },
+  {
+   "from": "upper",
+   "to": "r203a",
+   "kind": "wood",
+   "door_from": "up2",
+   "door_to": "ra1",
+   "at_from": [
+    -1.1,
+    -0.95
+   ],
+   "at_to": [
+    1.9,
+    2.25
+   ],
+   "lock": {
+    "key": "key203"
+   }
+  },
+  {
+   "from": "upper",
+   "to": "r206a",
+   "kind": "wood",
+   "door_from": "up3",
+   "door_to": "rb1",
+   "at_from": [
+    3.6,
+    -0.95
+   ],
+   "at_to": [
+    1.9,
+    2.25
+   ]
+  },
+  {
+   "from": "garage",
+   "to": "astair",
+   "kind": "metal",
+   "door_from": "g2",
+   "door_to": "as1",
+   "at_from": [
+    -5.4,
+    -5.3
+   ],
+   "at_to": [
+    -1.3,
+    2.9
+   ]
+  },
+  {
+   "from": "garage",
+   "to": "tramhill",
+   "kind": "metal",
+   "door_from": "g4",
+   "door_to": "tr1",
+   "at_from": [
+    7.6,
+    -3.4
+   ],
+   "at_to": [
+    -4.5,
+    10.4
+   ],
+   "lock": {
+    "key": "boltCutter"
+   },
+   "changed": true
+  },
+  {
+   "from": "astair",
+   "to": "apartment",
+   "kind": "wood",
+   "door_from": "as2",
+   "door_to": "a1",
+   "at_from": [
+    0.15,
+    -2.95
+   ],
+   "at_to": [
+    -1.4,
+    2.65
+   ]
+  },
+  {
+   "from": "astair",
+   "to": "flat",
+   "kind": "wood",
+   "door_from": "as3",
+   "door_to": "fl1",
+   "at_from": [
+    -2.95,
+    1.9
+   ],
+   "at_to": [
+    3.15,
+    1.6
+   ],
+   "lock": {
+    "key": "key301"
+   }
+  },
+  {
+   "from": "squad",
+   "to": "police",
+   "kind": "metal",
+   "door_from": "sq1",
+   "door_to": "po2",
+   "at_from": [
+    5.95,
+    2.4
+   ],
+   "at_to": [
+    -5.65,
+    0.5
+   ],
+   "lock_back": {
+    "flag": "shutter"
+   },
+   "changed": true
+  },
+  {
+   "from": "squad",
+   "to": "evidence",
+   "kind": "metal",
+   "door_from": "sq2",
+   "door_to": "ev2",
+   "at_from": [
+    -5.95,
+    -1.6
+   ],
+   "at_to": [
+    2.65,
+    -1.2
+   ],
+   "lock": {
+    "bolt": "evopen",
+    "side": "evidence"
+   },
+   "lock_back": {
+    "bolt": "evopen",
+    "side": "evidence"
+   },
+   "changed": true
+  },
+  {
+   "from": "chief",
+   "to": "police",
+   "kind": "wood",
+   "door_from": "cf1",
+   "door_to": "po5",
+   "at_from": [
+    -3.45,
+    1.4
+   ],
+   "at_to": [
+    8.3,
+    1.5
+   ],
+   "lock_back": {
+    "key": "chiefKey"
+   },
+   "changed": true
+  },
+  {
+   "from": "hospital",
+   "to": "records",
+   "kind": "metal",
+   "door_from": "h3",
+   "door_to": "rc1",
+   "at_from": [
+    -1.38,
+    -2.95
+   ],
+   "at_to": [
+    3.75,
+    1.5
+   ],
+   "lock": {
+    "key": "recordsKey"
+   }
+  },
+  {
+   "from": "hospital",
+   "to": "hstair",
+   "kind": "metal",
+   "door_from": "h2w",
+   "door_to": "hs1",
+   "at_from": [
+    5.6,
+    1.2
+   ],
+   "at_to": [
+    -1.38,
+    3.0
+   ],
+   "lock": {
+    "flag": "ward"
+   },
+   "lock_back": {
+    "flag": "ward"
+   }
+  },
+  {
+   "from": "hospital",
+   "to": "atrium",
+   "kind": "metal",
+   "door_from": "h1",
+   "door_to": "at2",
+   "at_from": [
+    -4,
+    2.95
+   ],
+   "at_to": [
+    -6.65,
+    3.2
+   ],
+   "changed": true
+  },
+  {
+   "from": "hstair",
+   "to": "ward",
+   "kind": "stairs",
+   "door_from": "hs2",
+   "door_to": "wa1",
+   "at_from": [
+    -2.35,
+    0.65
+   ],
+   "at_to": [
+    -6.55,
+    0.0
+   ]
+  },
+  {
+   "from": "hstair",
+   "to": "morgue",
+   "kind": "stairs",
+   "door_from": "hs3",
+   "door_to": "mo1",
+   "at_from": [
+    2.35,
+    0.7
+   ],
+   "at_to": [
+    -3.55,
+    1.5
+   ]
+  },
+  {
+   "from": "hstair",
+   "to": "kids",
+   "kind": "metal",
+   "door_from": "hs4",
+   "door_to": "kd1",
+   "at_from": [
+    0,
+    -3.35
+   ],
+   "at_to": [
+    -4.15,
+    0.6
+   ],
+   "lock": {
+    "key": "liftKey"
+   },
+   "oneway": true,
+   "changed": true
+  },
+  {
+   "from": "ward",
+   "to": "pharm",
+   "kind": "metal",
+   "door_from": "wa2",
+   "door_to": "ph1",
+   "at_from": [
+    6.55,
+    1.2
+   ],
+   "at_to": [
+    -2.85,
+    1.4
+   ]
+  },
+  {
+   "from": "ward",
+   "to": "theatre",
+   "kind": "metal",
+   "door_from": "wa3",
+   "door_to": "th1",
+   "at_from": [
+    0.8,
+    -3.15
+   ],
+   "at_to": [
+    0.0,
+    4.35
+   ],
+   "lock": {
+    "key": "theatreKey"
+   },
+   "lock_back": {
+    "flag": "matron"
+   }
+  },
+  {
+   "from": "morgue",
+   "to": "pump",
+   "kind": "metal",
+   "door_from": "mo2",
+   "door_to": "pu2",
+   "at_from": [
+    3.5,
+    0.8
+   ],
+   "at_to": [
+    3.5,
+    -1.3
+   ],
+   "lock": {
+    "bolt": "hatch",
+    "side": "pump"
+   }
+  },
+  {
+   "from": "park",
+   "to": "subway",
+   "kind": "metal",
+   "door_from": "p2",
+   "door_to": "u1",
+   "at_from": [
+    6.55,
+    -4.4
+   ],
+   "at_to": [
+    -10.1,
+    2.1
+   ]
+  },
+  {
+   "from": "park",
+   "to": "viaduct",
+   "kind": "metal",
+   "door_from": "p1",
+   "door_to": "vi2",
+   "at_from": [
+    -6.4,
+    1.4
+   ],
+   "at_to": [
+    5.2,
+    6.4
+   ],
+   "lock_back": {
+    "key": "parkKey"
+   },
+   "changed": true
+  },
+  {
+   "from": "subway",
+   "to": "train",
+   "kind": "metal",
+   "door_from": "u2",
+   "door_to": "v1",
+   "at_from": [
+    1.4,
+    -2.25
+   ],
+   "at_to": [
+    0.0,
+    1.15
+   ]
+  },
+  {
+   "from": "train",
+   "to": "tunnel",
+   "kind": "metal",
+   "door_from": "v2",
+   "door_to": "tu1",
+   "at_from": [
+    4.4,
+    -1.15
+   ],
+   "at_to": [
+    -8.2,
+    0.0
+   ]
+  },
+  {
+   "from": "tunnel",
+   "to": "sewer",
+   "kind": "metal",
+   "door_from": "tu2",
+   "door_to": "w1",
+   "at_from": [
+    4.2,
+    -1.45
+   ],
+   "at_to": [
+    7.9,
+    3.4
+   ]
+  },
+  {
+   "from": "tunnel",
+   "to": "pump",
+   "kind": "metal",
+   "door_from": "tu3",
+   "door_to": "pu1",
+   "at_from": [
+    -1.0,
+    1.25
+   ],
+   "at_to": [
+    -2.3,
+    -2.5
+   ],
+   "lock": {
+    "key": "pumpKey"
+   }
+  },
+  {
+   "from": "sewer",
+   "to": "basin",
+   "kind": "metal",
+   "door_from": "w2",
+   "door_to": "ba1",
+   "at_from": [
+    -4.9,
+    -5.05
+   ],
+   "at_to": [
+    8.35,
+    2.0
+   ],
+   "lock": {
+    "flag": "drain"
+   }
+  },
+  {
+   "from": "basin",
+   "to": "intake",
+   "kind": "metal",
+   "door_from": "ba2",
+   "door_to": "in1",
+   "at_from": [
+    -6.0,
+    -5.35
+   ],
+   "at_to": [
+    0,
+    8.7
+   ],
+   "lock": {
+    "flag": "leech",
+    "key": "staffCard"
+   },
+   "changed": true
+  },
+  {
+   "from": "shaft",
+   "to": "pier",
+   "kind": "metal",
+   "door_from": "sh7",
+   "door_to": "pi1",
+   "at_from": [
+    8.15,
+    0
+   ],
+   "at_to": [
+    -10.5,
+    -1
+   ],
+   "lock": {
+    "flag": "evac"
+   },
+   "oneway": true,
+   "zone_from": "S",
+   "changed": true
+  },
+  {
+   "from": "tramhill",
+   "to": "plaza",
+   "kind": "walk",
+   "door_from": "tr2",
+   "door_to": "pl1",
+   "at_from": [
+    0,
+    -13.6
+   ],
+   "at_to": [
+    -9,
+    9.6
+   ],
+   "changed": true
+  },
+  {
+   "from": "plaza",
+   "to": "police",
+   "kind": "double",
+   "door_from": "pl2",
+   "door_to": "po1",
+   "at_from": [
+    0,
+    -9.5
+   ],
+   "at_to": [
+    0,
+    6.65
+   ],
+   "changed": true
+  },
+  {
+   "from": "police",
+   "to": "longroom",
+   "kind": "double",
+   "door_from": "po3",
+   "door_to": "lo1",
+   "at_from": [
+    5.65,
+    0.5
+   ],
+   "at_to": [
+    -8.65,
+    0
+   ],
+   "changed": true
+  },
+  {
+   "from": "police",
+   "to": "chapel",
+   "kind": "double",
+   "door_from": "po4",
+   "door_to": "ch1",
+   "at_from": [
+    0,
+    -6.65
+   ],
+   "at_to": [
+    -9,
+    9.65
+   ],
+   "lock": {
+    "flag": "scale"
+   },
+   "changed": true
+  },
+  {
+   "from": "police",
+   "to": "clockroom",
+   "kind": "wood",
+   "door_from": "po6",
+   "door_to": "cl1",
+   "at_from": [
+    7.3,
+    -6.65
+   ],
+   "at_to": [
+    3.15,
+    -1.2
+   ],
+   "lock": {
+    "key": "clockKey"
+   },
+   "changed": true
+  },
+  {
+   "from": "police",
+   "to": "pupper",
+   "kind": "wood",
+   "door_from": "po7",
+   "door_to": "pp1",
+   "at_from": [
+    -8.3,
+    1.5
+   ],
+   "at_to": [
+    6.55,
+    0
+   ],
+   "lock": {
+    "flag": "bell"
+   },
+   "lock_back": {
+    "flag": "bell"
+   },
+   "changed": true
+  },
+  {
+   "from": "longroom",
+   "to": "bonded",
+   "kind": "stairs",
+   "door_from": "lo2",
+   "door_to": "bo2",
+   "at_from": [
+    7.5,
+    -6.95
+   ],
+   "at_to": [
+    6.65,
+    -1.0
+   ],
+   "lock": {
+    "bolt": "cellar",
+    "side": "bonded"
+   },
+   "lock_back": {
+    "bolt": "cellar",
+    "side": "bonded"
+   },
+   "changed": true
+  },
+  {
+   "from": "pupper",
+   "to": "pbreak",
+   "kind": "wood",
+   "door_from": "pp2",
+   "door_to": "pb1",
+   "at_from": [
+    1.6,
+    -0.95
+   ],
+   "at_to": [
+    0.6,
+    1.85
+   ],
+   "changed": true
+  },
+  {
+   "from": "pupper",
+   "to": "pyard",
+   "kind": "metal",
+   "door_from": "pp3",
+   "door_to": "ya1",
+   "at_from": [
+    -5.7,
+    6.15
+   ],
+   "at_to": [
+    8.65,
+    -6.0
+   ],
+   "changed": true
+  },
+  {
+   "from": "pyard",
+   "to": "evidence",
+   "kind": "metal",
+   "door_from": "ya2",
+   "door_to": "ev1",
+   "at_from": [
+    8.65,
+    4.6
+   ],
+   "at_to": [
+    -2.65,
+    1.2
+   ],
+   "lock": {
+    "flag": "rider"
+   },
+   "changed": true
+  },
+  {
+   "from": "pyard",
+   "to": "bonded",
+   "kind": "stairs",
+   "door_from": "ya3",
+   "door_to": "bo1",
+   "at_from": [
+    -5.2,
+    -6.2
+   ],
+   "at_to": [
+    -6.65,
+    0
+   ],
+   "lock": {
+    "flag": "rider"
+   },
+   "changed": true
+  },
+  {
+   "from": "chapel",
+   "to": "forecourt",
+   "kind": "walk",
+   "door_from": "ch2",
+   "door_to": "fo1",
+   "at_from": [
+    13.4,
+    -2.6
+   ],
+   "at_to": [
+    -10.6,
+    3.0
+   ],
+   "changed": true
+  },
+  {
+   "from": "forecourt",
+   "to": "atrium",
+   "kind": "glass",
+   "door_from": "fo2",
+   "door_to": "at1",
+   "at_from": [
+    0,
+    -7.65
+   ],
+   "at_to": [
+    0,
+    7.65
+   ],
+   "changed": true
+  },
+  {
+   "from": "atrium",
+   "to": "viaduct",
+   "kind": "metal",
+   "door_from": "at3",
+   "door_to": "vi1",
+   "at_from": [
+    6.65,
+    2.0
+   ],
+   "at_to": [
+    0,
+    -13.65
+   ],
+   "lock": {
+    "key": "staffCard"
+   },
+   "oneway": true,
+   "changed": true
+  },
+  {
+   "from": "atrium",
+   "to": "kids",
+   "kind": "wood",
+   "door_from": "at4",
+   "door_to": "kd2",
+   "at_from": [
+    2.6,
+    -7.65
+   ],
+   "at_to": [
+    1.5,
+    3.05
+   ],
+   "lock": {
+    "bolt": "kids",
+    "side": "kids"
+   },
+   "lock_back": {
+    "bolt": "kids",
+    "side": "kids"
+   },
+   "changed": true
+  },
+  {
+   "from": "intake",
+   "to": "shaft",
+   "kind": "lab",
+   "door_from": "in2",
+   "door_to": "sh1",
+   "at_from": [
+    0,
+    -8.65
+   ],
+   "at_to": [
+    0,
+    8.15
+   ],
+   "lock": {
+    "flag": "band"
+   },
+   "zone_to": "S",
+   "changed": true
+  },
+  {
+   "from": "shaft",
+   "to": "lounge",
+   "kind": "lab",
+   "door_from": "sh2",
+   "door_to": "lg1",
+   "at_from": [
+    -5.76,
+    5.76
+   ],
+   "at_to": [
+    5.65,
+    1.6
+   ],
+   "lock": {
+    "flag": "band"
+   },
+   "zone_from": "S",
+   "changed": true
+  },
+  {
+   "from": "shaft",
+   "to": "cold",
+   "kind": "lab",
+   "door_from": "sh3",
+   "door_to": "co1",
+   "at_from": [
+    -8.15,
+    0
+   ],
+   "at_to": [
+    7.55,
+    2.6
+   ],
+   "lock": {
+    "flag": "subject"
+   },
+   "lock_back": {
+    "flag": "warden"
+   },
+   "zone_from": "S",
+   "changed": true
+  },
+  {
+   "from": "shaft",
+   "to": "cold",
+   "kind": "lab",
+   "door_from": "sh4",
+   "door_to": "co2",
+   "at_from": [
+    -5.76,
+    -5.76
+   ],
+   "at_to": [
+    7.55,
+    -2.6
+   ],
+   "lock": {
+    "flag": "thaw"
+   },
+   "lock_back": {
+    "flag": "thaw"
+   },
+   "zone_from": "N",
+   "changed": true
+  },
+  {
+   "from": "shaft",
+   "to": "lab",
+   "kind": "lab",
+   "door_from": "sh5",
+   "door_to": "la2",
+   "at_from": [
+    0,
+    -8.15
+   ],
+   "at_to": [
+    0.8,
+    9.65
+   ],
+   "lock": {
+    "bolt": "spec",
+    "side": "lab"
+   },
+   "lock_back": {
+    "bolt": "spec",
+    "side": "lab"
+   },
+   "zone_from": "N",
+   "changed": true
+  },
+  {
+   "from": "shaft",
+   "to": "grow",
+   "kind": "lab",
+   "door_from": "sh6",
+   "door_to": "gr1",
+   "at_from": [
+    5.76,
+    -5.76
+   ],
+   "at_to": [
+    -5.65,
+    7.6
+   ],
+   "lock": {
+    "flag": "subject"
+   },
+   "zone_from": "N",
+   "changed": true
+  },
+  {
+   "from": "shaft",
+   "to": "voss",
+   "kind": "lab",
+   "door_from": "sh8",
+   "door_to": "vo1",
+   "at_from": [
+    5.76,
+    5.76
+   ],
+   "at_to": [
+    -3.65,
+    1.2
+   ],
+   "lock": {
+    "key": "staffCard"
+   },
+   "zone_from": "S",
+   "changed": true
+  },
+  {
+   "from": "grow",
+   "to": "control",
+   "kind": "lab",
+   "door_from": "gr2",
+   "door_to": "ct1",
+   "at_from": [
+    2.6,
+    -8.65
+   ],
+   "at_to": [
+    -6.65,
+    1.2
+   ],
+   "lock": {
+    "flag": "lights"
+   },
+   "changed": true
+  },
+  {
+   "from": "control",
+   "to": "lab",
+   "kind": "lab",
+   "door_from": "ct2",
+   "door_to": "la1",
+   "at_from": [
+    6.65,
+    1.6
+   ],
+   "at_to": [
+    -4.6,
+    9.65
+   ],
+   "lock": {
+    "flag": "warden"
+   },
+   "changed": true
+  },
+  {
+   "from": "lab",
+   "to": "testroom",
+   "kind": "lab",
+   "door_from": "la3",
+   "door_to": "te1",
+   "at_from": [
+    0,
+    -9.65
+   ],
+   "at_to": [
+    0,
+    6.7
+   ],
+   "lock": {
+    "flag": "revoked"
+   },
+   "changed": true
+  }
+ ],
+ "inner": [
+  {
+   "room": "shaft",
+   "zones": [
+    "S",
+    "N"
+   ],
+   "lock": {
+    "flag": "ring"
+   },
+   "note": "防火隔断，开关在 N"
+  }
+ ],
+ "keys": {
+  "carKey": {
+   "name": "17 号车钥匙",
+   "found_in": "diner",
+   "used_in": [
+    "street"
+   ],
+   "needs": []
+  },
+  "storageKey": {
+   "name": "仓库钥匙",
+   "found_in": "street",
+   "used_in": [
+    "h2"
+   ],
+   "needs": [
+    "carKey"
+   ]
+  },
+  "fuse": {
+   "name": "工业保险丝",
+   "found_in": "storage",
+   "used_in": [
+    "street"
+   ],
+   "needs": []
+  },
+  "key203": {
+   "name": "203 室钥匙",
+   "found_in": "drug",
+   "used_in": [
+    "up2"
+   ],
+   "needs": []
+  },
+  "serviceKey": {
+   "name": "员工通道钥匙",
+   "found_in": "r206a",
+   "used_in": [
+    "l2"
+   ],
+   "needs": [
+    "know346"
+   ]
+  },
+  "boltCutter": {
+   "name": "断线钳",
+   "found_in": "apartment",
+   "used_in": [
+    "hospital",
+    "g4"
+   ],
+   "needs": []
+  },
+  "key301": {
+   "name": "301 室钥匙",
+   "found_in": "squad",
+   "used_in": [
+    "as3"
+   ],
+   "needs": []
+  },
+  "chiefKey": {
+   "name": "局长室钥匙",
+   "found_in": "flat",
+   "used_in": [
+    "cf1"
+   ],
+   "needs": []
+  },
+  "clockKey": {
+   "name": "上弦钥匙",
+   "found_in": "chief",
+   "used_in": [
+    "clockroom",
+    "po6"
+   ],
+   "needs": []
+  },
+  "weightFish": {
+   "name": "鱼形官砝",
+   "found_in": "squad",
+   "used_in": [
+    "police"
+   ],
+   "needs": [
+    "know176"
+   ]
+  },
+  "weightLamp": {
+   "name": "灯形官砝",
+   "found_in": "clockroom",
+   "used_in": [
+    "police"
+   ],
+   "needs": [
+    "clockKey",
+    "knowEleven"
+   ]
+  },
+  "weightAnchor": {
+   "name": "锚形官砝",
+   "found_in": "pyard",
+   "used_in": [
+    "police"
+   ],
+   "needs": []
+  },
+  "recordsKey": {
+   "name": "病案室钥匙",
+   "found_in": "ward",
+   "used_in": [
+    "h3"
+   ],
+   "needs": []
+  },
+  "serum": {
+   "name": "抑制血清",
+   "found_in": "pharm",
+   "used_in": [
+    "pier"
+   ],
+   "needs": []
+  },
+  "crank": {
+   "name": "冷柜摇把",
+   "found_in": "records",
+   "used_in": [
+    "morgue"
+   ],
+   "needs": []
+  },
+  "liftKey": {
+   "name": "护士长的电梯钥匙",
+   "found_in": "morgue",
+   "used_in": [
+    "hs4"
+   ],
+   "needs": [
+    "crank",
+    "knowB"
+   ]
+  },
+  "theatreKey": {
+   "name": "手术室钥匙",
+   "found_in": "kids",
+   "used_in": [
+    "wa3"
+   ],
+   "needs": [
+    "knowSong"
+   ]
+  },
+  "staffCard": {
+   "name": "绿道职员卡",
+   "found_in": "theatre",
+   "used_in": [
+    "ba2",
+    "at3",
+    "sh8"
+   ],
+   "needs": []
+  },
+  "parkKey": {
+   "name": "公园钥匙",
+   "found_in": "viaduct",
+   "used_in": [
+    "p1"
+   ],
+   "needs": []
+  },
+  "pumpKey": {
+   "name": "泵房钥匙",
+   "found_in": "sewer",
+   "used_in": [
+    "tu3"
+   ],
+   "needs": []
+  },
+  "valveWheel": {
+   "name": "黄色手轮",
+   "found_in": "pump",
+   "used_in": [
+    "sewer"
+   ],
+   "needs": []
+  },
+  "form": {
+   "name": "撤销申请",
+   "found_in": "voss",
+   "used_in": [
+    "control"
+   ],
+   "needs": []
+  },
+  "vial": {
+   "name": "04 号原始血样",
+   "found_in": "cold",
+   "used_in": [
+    "lab"
+   ],
+   "needs": []
+  },
+  "signedForm": {
+   "name": "签过字的撤销申请",
+   "found_in": "control",
+   "used_in": [
+    "lab"
+   ],
+   "needs": [
+    "know1004",
+    "form"
+   ]
+  }
+ },
+ "flags": {
+  "trunk": {
+   "set_in": "street",
+   "needs": [
+    "carKey"
+   ]
+  },
+  "power": {
+   "set_in": "street",
+   "needs": [
+    "fuse"
+   ]
+  },
+  "side": {
+   "set_in": "hotel",
+   "needs": []
+  },
+  "know346": {
+   "set_in": "r203a",
+   "needs": []
+  },
+  "shutter": {
+   "set_in": "police",
+   "needs": []
+  },
+  "know176": {
+   "set_in": "chief",
+   "needs": []
+  },
+  "locker": {
+   "set_in": "squad",
+   "needs": [
+    "know176"
+   ]
+  },
+  "knowEleven": {
+   "set_in": "longroom",
+   "needs": []
+  },
+  "bell": {
+   "set_in": "clockroom",
+   "needs": [
+    "clockKey",
+    "knowEleven"
+   ]
+  },
+  "rider": {
+   "set_in": "pyard",
+   "needs": []
+  },
+  "evopen": {
+   "set_in": "evidence",
+   "needs": []
+  },
+  "cellar": {
+   "set_in": "bonded",
+   "needs": []
+  },
+  "scale": {
+   "set_in": "police",
+   "needs": [
+    "weightFish",
+    "weightLamp",
+    "weightAnchor"
+   ]
+  },
+  "ward": {
+   "set_in": "hospital",
+   "needs": [
+    "boltCutter"
+   ]
+  },
+  "knowSong": {
+   "set_in": "ward",
+   "needs": []
+  },
+  "serum": {
+   "set_in": "pharm",
+   "needs": []
+  },
+  "knowB": {
+   "set_in": "records",
+   "needs": []
+  },
+  "drawer": {
+   "set_in": "morgue",
+   "needs": [
+    "crank",
+    "knowB"
+   ]
+  },
+  "xylo": {
+   "set_in": "kids",
+   "needs": [
+    "knowSong"
+   ]
+  },
+  "kids": {
+   "set_in": "kids",
+   "needs": []
+  },
+  "matron": {
+   "set_in": "theatre",
+   "needs": []
+  },
+  "knowValve": {
+   "set_in": "sewer",
+   "needs": []
+  },
+  "hatch": {
+   "set_in": "pump",
+   "needs": []
+  },
+  "drain": {
+   "set_in": "sewer",
+   "needs": [
+    "valveWheel",
+    "knowValve"
+   ]
+  },
+  "leech": {
+   "set_in": "basin",
+   "needs": []
+  },
+  "band": {
+   "set_in": "intake",
+   "needs": []
+  },
+  "know1004": {
+   "set_in": "voss",
+   "needs": []
+  },
+  "subject": {
+   "set_in": "lounge",
+   "needs": []
+  },
+  "thaw": {
+   "set_in": "cold",
+   "needs": []
+  },
+  "ring": {
+   "set_in": "shaft",
+   "needs": []
+  },
+  "lights": {
+   "set_in": "grow",
+   "needs": []
+  },
+  "warden": {
+   "set_in": "control",
+   "needs": [
+    "know1004",
+    "form"
+   ]
+  },
+  "spec": {
+   "set_in": "lab",
+   "needs": []
+  },
+  "revoked": {
+   "set_in": "lab",
+   "needs": [
+    "signedForm",
+    "vial"
+   ]
+  },
+  "evac": {
+   "set_in": "testroom",
+   "needs": []
+  },
+  "free": {
+   "set_in": "pier",
+   "needs": []
+  },
+  "END": {
+   "set_in": "pier",
+   "needs": [
+    "free"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "n": 1,
+   "event": "carKey",
+   "room": "diner",
+   "route": [
+    "office",
+    "hall",
+    "street",
+    "diner"
+   ],
+   "needs": [],
+   "gives": [
+    "carKey"
+   ],
+   "keys_held": [
+    "carKey"
+   ],
+   "slots": 4,
+   "required": true,
+   "text": "拾取 17 号车钥匙"
+  },
+  {
+   "n": 2,
+   "event": "trunk",
+   "room": "street",
+   "route": [
+    "diner",
+    "street"
+   ],
+   "needs": [
+    "carKey"
+   ],
+   "gives": [
+    "storageKey",
+    "trunk"
+   ],
+   "keys_held": [
+    "storageKey"
+   ],
+   "slots": 5,
+   "required": true,
+   "text": "打开 17 号警车后备箱"
+  },
+  {
+   "n": 3,
+   "event": "fuse",
+   "room": "storage",
+   "route": [
+    "street",
+    "hall",
+    "storage"
+   ],
+   "needs": [],
+   "gives": [
+    "fuse"
+   ],
+   "keys_held": [
+    "fuse"
+   ],
+   "slots": 5,
+   "required": true,
+   "text": "仓库：霰弹枪、工业保险丝"
+  },
+  {
+   "n": 4,
+   "event": "power",
+   "room": "street",
+   "route": [
+    "storage",
+    "hall",
+    "street"
+   ],
+   "needs": [
+    "fuse"
+   ],
+   "gives": [
+    "power"
+   ],
+   "keys_held": [],
+   "slots": 4,
+   "required": true,
+   "text": "配电箱装保险丝，旅馆和药店来电"
+  },
+  {
+   "n": 5,
+   "event": "radio",
+   "room": "hotel",
+   "route": [
+    "street",
+    "hotel"
+   ],
+   "needs": [],
+   "gives": [
+    "side"
+   ],
+   "keys_held": [],
+   "slots": 3,
+   "required": true,
+   "text": "对讲机 → 追猎者（04 号第一次）→ 侧门变形"
+  },
+  {
+   "n": 6,
+   "event": "key203",
+   "room": "drug",
+   "route": [
+    "hotel",
+    "street",
+    "drug"
+   ],
+   "needs": [],
+   "gives": [
+    "key203"
+   ],
+   "keys_held": [
+    "key203"
+   ],
+   "slots": 4,
+   "required": true,
+   "text": "药店：203 室钥匙"
+  },
+  {
+   "n": 7,
+   "event": "corvin",
+   "room": "r203a",
+   "route": [
+    "drug",
+    "street",
+    "hotel",
+    "upper",
+    "r203a"
+   ],
+   "needs": [],
+   "gives": [
+    "know346"
+   ],
+   "keys_held": [],
+   "slots": 3,
+   "required": true,
+   "text": "科尔文的日记：钥匙柜线索"
+  },
+  {
+   "n": 8,
+   "event": "safe",
+   "room": "r206a",
+   "route": [
+    "r203a",
+    "upper",
+    "r206a"
+   ],
+   "needs": [
+    "know346"
+   ],
+   "gives": [
+    "serviceKey"
+   ],
+   "keys_held": [
+    "serviceKey"
+   ],
+   "slots": 4,
+   "required": true,
+   "text": "保险箱 346 → 员工通道钥匙"
+  },
+  {
+   "n": 9,
+   "event": "bolt",
+   "room": "apartment",
+   "route": [
+    "r206a",
+    "upper",
+    "hotel",
+    "garage",
+    "astair",
+    "apartment"
+   ],
+   "needs": [],
+   "gives": [
+    "boltCutter"
+   ],
+   "keys_held": [
+    "boltCutter"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "304 室：断线钳"
+  },
+  {
+   "n": 10,
+   "event": "shutter",
+   "room": "police",
+   "route": [
+    "apartment",
+    "astair",
+    "garage",
+    "tramhill",
+    "plaza",
+    "police"
+   ],
+   "needs": [],
+   "gives": [
+    "shutter"
+   ],
+   "keys_held": [],
+   "slots": 5,
+   "required": true,
+   "text": "大钟 04:17 → 密码 0417，卷帘升起"
+  },
+  {
+   "n": 11,
+   "event": "key301",
+   "room": "squad",
+   "route": [
+    "police",
+    "squad"
+   ],
+   "needs": [],
+   "gives": [
+    "key301"
+   ],
+   "keys_held": [
+    "key301"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "侦探室：301 室钥匙"
+  },
+  {
+   "n": 12,
+   "event": "chiefKey",
+   "room": "flat",
+   "route": [
+    "squad",
+    "police",
+    "plaza",
+    "tramhill",
+    "garage",
+    "astair",
+    "flat"
+   ],
+   "needs": [],
+   "gives": [
+    "chiefKey"
+   ],
+   "keys_held": [
+    "chiefKey"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "301 室：局长室钥匙"
+  },
+  {
+   "n": 13,
+   "event": "chief",
+   "room": "chief",
+   "route": [
+    "flat",
+    "astair",
+    "garage",
+    "tramhill",
+    "plaza",
+    "police",
+    "chief"
+   ],
+   "needs": [],
+   "gives": [
+    "clockKey",
+    "know176"
+   ],
+   "keys_held": [
+    "clockKey"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "局长室：备忘录（17＋6）、上弦钥匙"
+  },
+  {
+   "n": 14,
+   "event": "locker",
+   "room": "squad",
+   "route": [
+    "chief",
+    "police",
+    "squad"
+   ],
+   "needs": [
+    "know176"
+   ],
+   "gives": [
+    "weightFish",
+    "locker"
+   ],
+   "keys_held": [
+    "clockKey",
+    "weightFish"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "证物柜 176 → 鱼形官砝"
+  },
+  {
+   "n": 15,
+   "event": "figures",
+   "room": "longroom",
+   "route": [
+    "squad",
+    "police",
+    "longroom"
+   ],
+   "needs": [],
+   "gives": [
+    "knowEleven"
+   ],
+   "keys_held": [
+    "clockKey",
+    "weightFish"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "报关厅：报时人偶说明（夜里十一点守灯人上塔）"
+  },
+  {
+   "n": 16,
+   "event": "clock",
+   "room": "clockroom",
+   "route": [
+    "longroom",
+    "police",
+    "clockroom"
+   ],
+   "needs": [
+    "clockKey",
+    "knowEleven"
+   ],
+   "gives": [
+    "weightLamp",
+    "bell"
+   ],
+   "keys_held": [
+    "weightFish",
+    "weightLamp"
+   ],
+   "slots": 8,
+   "required": true,
+   "text": "钟拨到十一点 → 灯形官砝；全楼被吵醒，防暴警出现"
+  },
+  {
+   "n": 17,
+   "event": "rider",
+   "room": "pyard",
+   "route": [
+    "clockroom",
+    "police",
+    "pupper",
+    "pyard"
+   ],
+   "needs": [],
+   "gives": [
+    "weightAnchor",
+    "rider"
+   ],
+   "keys_held": [
+    "weightFish",
+    "weightLamp",
+    "weightAnchor"
+   ],
+   "slots": 8,
+   "required": true,
+   "text": "首领：骑警 → 锚形官砝"
+  },
+  {
+   "n": 18,
+   "event": "evopen",
+   "room": "evidence",
+   "route": [
+    "pyard",
+    "evidence"
+   ],
+   "needs": [],
+   "gives": [
+    "evopen"
+   ],
+   "keys_held": [
+    "weightFish",
+    "weightLamp",
+    "weightAnchor"
+   ],
+   "slots": 8,
+   "required": false,
+   "text": "推开铁柜，证物库与侦探室连通"
+  },
+  {
+   "n": 19,
+   "event": "cellar",
+   "room": "bonded",
+   "route": [
+    "evidence",
+    "pyard",
+    "bonded"
+   ],
+   "needs": [],
+   "gives": [
+    "cellar"
+   ],
+   "keys_held": [
+    "weightFish",
+    "weightLamp",
+    "weightAnchor"
+   ],
+   "slots": 8,
+   "required": false,
+   "text": "拔开地窖门闩，通报关厅"
+  },
+  {
+   "n": 20,
+   "event": "scale",
+   "room": "police",
+   "route": [
+    "bonded",
+    "longroom",
+    "police"
+   ],
+   "needs": [
+    "weightFish",
+    "weightLamp",
+    "weightAnchor"
+   ],
+   "gives": [
+    "scale"
+   ],
+   "keys_held": [],
+   "slots": 8,
+   "required": true,
+   "text": "三枚官砝放上公平秤，铜门打开"
+  },
+  {
+   "n": 21,
+   "event": "ward",
+   "room": "hospital",
+   "route": [
+    "police",
+    "chapel",
+    "forecourt",
+    "atrium",
+    "hospital"
+   ],
+   "needs": [
+    "boltCutter"
+   ],
+   "gives": [
+    "ward"
+   ],
+   "keys_held": [],
+   "slots": 6,
+   "required": true,
+   "text": "剪断 C 病区铁链"
+  },
+  {
+   "n": 22,
+   "event": "recordsKey",
+   "room": "ward",
+   "route": [
+    "hospital",
+    "hstair",
+    "ward"
+   ],
+   "needs": [],
+   "gives": [
+    "recordsKey",
+    "knowSong"
+   ],
+   "keys_held": [
+    "recordsKey"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "护士站：病案室钥匙；录音机里的摇篮曲"
+  },
+  {
+   "n": 23,
+   "event": "serum",
+   "room": "pharm",
+   "route": [
+    "ward",
+    "pharm"
+   ],
+   "needs": [],
+   "gives": [
+    "serum",
+    "serum"
+   ],
+   "keys_held": [
+    "recordsKey"
+   ],
+   "slots": 6,
+   "required": false,
+   "text": "量杯题 → 抑制血清"
+  },
+  {
+   "n": 24,
+   "event": "crank",
+   "room": "records",
+   "route": [
+    "pharm",
+    "ward",
+    "hstair",
+    "hospital",
+    "records"
+   ],
+   "needs": [],
+   "gives": [
+    "crank",
+    "knowB"
+   ],
+   "keys_held": [
+    "crank"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "病案室：冷柜摇把、转移记录"
+  },
+  {
+   "n": 25,
+   "event": "drawer",
+   "room": "morgue",
+   "route": [
+    "records",
+    "hospital",
+    "hstair",
+    "morgue"
+   ],
+   "needs": [
+    "crank",
+    "knowB"
+   ],
+   "gives": [
+    "liftKey",
+    "drawer"
+   ],
+   "keys_held": [
+    "liftKey"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "B 排 4 号冷柜 → 护士长的电梯钥匙"
+  },
+  {
+   "n": 26,
+   "event": "xylo",
+   "room": "kids",
+   "route": [
+    "morgue",
+    "hstair",
+    "kids"
+   ],
+   "needs": [
+    "knowSong"
+   ],
+   "gives": [
+    "theatreKey",
+    "xylo"
+   ],
+   "keys_held": [
+    "theatreKey"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "木琴：蓝绿黄红 → 手术室钥匙"
+  },
+  {
+   "n": 27,
+   "event": "kids",
+   "room": "kids",
+   "route": [
+    "kids"
+   ],
+   "needs": [],
+   "gives": [
+    "kids"
+   ],
+   "keys_held": [
+    "theatreKey"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "拔开儿科门闩，通大厅二楼平台"
+  },
+  {
+   "n": 28,
+   "event": "matron",
+   "room": "theatre",
+   "route": [
+    "kids",
+    "atrium",
+    "hospital",
+    "hstair",
+    "ward",
+    "theatre"
+   ],
+   "needs": [],
+   "gives": [
+    "staffCard",
+    "matron"
+   ],
+   "keys_held": [
+    "staffCard"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "首领：护士长 → 职员卡；歌声停止"
+  },
+  {
+   "n": 29,
+   "event": "parkKey",
+   "room": "viaduct",
+   "route": [
+    "theatre",
+    "ward",
+    "hstair",
+    "hospital",
+    "atrium",
+    "viaduct"
+   ],
+   "needs": [],
+   "gives": [
+    "parkKey"
+   ],
+   "keys_held": [
+    "staffCard",
+    "parkKey"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "检查站：公园钥匙"
+  },
+  {
+   "n": 30,
+   "event": "pumpKey",
+   "room": "sewer",
+   "route": [
+    "viaduct",
+    "park",
+    "subway",
+    "train",
+    "tunnel",
+    "sewer"
+   ],
+   "needs": [],
+   "gives": [
+    "pumpKey",
+    "knowValve"
+   ],
+   "keys_held": [
+    "staffCard",
+    "pumpKey"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "渠边：泵房钥匙、值班表"
+  },
+  {
+   "n": 31,
+   "event": "wheel",
+   "room": "pump",
+   "route": [
+    "sewer",
+    "tunnel",
+    "pump"
+   ],
+   "needs": [],
+   "gives": [
+    "valveWheel"
+   ],
+   "keys_held": [
+    "staffCard",
+    "valveWheel"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "泵房：黄色手轮"
+  },
+  {
+   "n": 32,
+   "event": "hatch",
+   "room": "pump",
+   "route": [
+    "pump"
+   ],
+   "needs": [],
+   "gives": [
+    "hatch"
+   ],
+   "keys_held": [
+    "staffCard",
+    "valveWheel"
+   ],
+   "slots": 7,
+   "required": false,
+   "text": "拔开门闩，通停尸间"
+  },
+  {
+   "n": 33,
+   "event": "drain",
+   "room": "sewer",
+   "route": [
+    "pump",
+    "tunnel",
+    "sewer"
+   ],
+   "needs": [
+    "valveWheel",
+    "knowValve"
+   ],
+   "gives": [
+    "drain"
+   ],
+   "keys_held": [
+    "staffCard"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "右红 → 左红 → 黄，水位下降"
+  },
+  {
+   "n": 34,
+   "event": "leech",
+   "room": "basin",
+   "route": [
+    "sewer",
+    "basin"
+   ],
+   "needs": [],
+   "gives": [
+    "leech"
+   ],
+   "keys_held": [
+    "staffCard"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "首领：沉渠者"
+  },
+  {
+   "n": 35,
+   "event": "band",
+   "room": "intake",
+   "route": [
+    "basin",
+    "intake"
+   ],
+   "needs": [],
+   "gives": [
+    "band"
+   ],
+   "keys_held": [
+    "staffCard"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "登记台认出主角 → 琥珀手环（运输组）"
+  },
+  {
+   "n": 36,
+   "event": "voss",
+   "room": "voss",
+   "route": [
+    "intake",
+    "shaft#S",
+    "voss"
+   ],
+   "needs": [],
+   "gives": [
+    "form",
+    "know1004"
+   ],
+   "keys_held": [
+    "form"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "沃斯的套间：撤销申请、生日 1004、敲门暗号"
+  },
+  {
+   "n": 37,
+   "event": "subject",
+   "room": "lounge",
+   "route": [
+    "voss",
+    "shaft#S",
+    "lounge"
+   ],
+   "needs": [],
+   "gives": [
+    "subject"
+   ],
+   "keys_held": [
+    "form"
+   ],
+   "slots": 6,
+   "required": true,
+   "text": "签《受试者同意书》→ 青色权限"
+  },
+  {
+   "n": 38,
+   "event": "vial",
+   "room": "cold",
+   "route": [
+    "lounge",
+    "shaft#S",
+    "cold"
+   ],
+   "needs": [],
+   "gives": [
+    "vial"
+   ],
+   "keys_held": [
+    "form",
+    "vial"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "冷库递送口：04 号原始血样"
+  },
+  {
+   "n": 39,
+   "event": "thaw",
+   "room": "cold",
+   "route": [
+    "cold"
+   ],
+   "needs": [],
+   "gives": [
+    "thaw"
+   ],
+   "keys_held": [
+    "form",
+    "vial"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "温度盘 +4，出口解冻"
+  },
+  {
+   "n": 40,
+   "event": "ring",
+   "room": "shaft",
+   "route": [
+    "cold",
+    "shaft#N"
+   ],
+   "needs": [],
+   "gives": [
+    "ring"
+   ],
+   "keys_held": [
+    "form",
+    "vial"
+   ],
+   "slots": 7,
+   "required": false,
+   "text": "北半圈：升起防火隔断，环廊连通"
+  },
+  {
+   "n": 41,
+   "event": "lights",
+   "room": "grow",
+   "route": [
+    "shaft#N",
+    "grow"
+   ],
+   "needs": [],
+   "gives": [
+    "lights"
+   ],
+   "keys_held": [
+    "form",
+    "vial"
+   ],
+   "slots": 7,
+   "required": true,
+   "text": "生长灯：拨甲、丙 → 四区全亮"
+  },
+  {
+   "n": 42,
+   "event": "warden",
+   "room": "control",
+   "route": [
+    "grow",
+    "control"
+   ],
+   "needs": [
+    "know1004",
+    "form"
+   ],
+   "gives": [
+    "signedForm",
+    "warden"
+   ],
+   "keys_held": [
+    "vial",
+    "signedForm"
+   ],
+   "slots": 8,
+   "required": true,
+   "text": "登录 1004；艾琳签字 → 红色权限"
+  },
+  {
+   "n": 43,
+   "event": "spec",
+   "room": "lab",
+   "route": [
+    "control",
+    "lab"
+   ],
+   "needs": [],
+   "gives": [
+    "spec"
+   ],
+   "keys_held": [
+    "vial",
+    "signedForm"
+   ],
+   "slots": 7,
+   "required": false,
+   "text": "从里面打开标本厅正门"
+  },
+  {
+   "n": 44,
+   "event": "revoke",
+   "room": "lab",
+   "route": [
+    "lab"
+   ],
+   "needs": [
+    "signedForm",
+    "vial"
+   ],
+   "gives": [
+    "revoked"
+   ],
+   "keys_held": [],
+   "slots": 7,
+   "required": true,
+   "text": "三方确认：亲属、样本、运输"
+  },
+  {
+   "n": 45,
+   "event": "boss",
+   "room": "testroom",
+   "route": [
+    "lab",
+    "testroom"
+   ],
+   "needs": [],
+   "gives": [
+    "evac"
+   ],
+   "keys_held": [],
+   "slots": 5,
+   "required": true,
+   "text": "首领：04 号（第二次）→ 撤离开始"
+  },
+  {
+   "n": 46,
+   "event": "free",
+   "room": "pier",
+   "route": [
+    "testroom",
+    "lab",
+    "shaft#N",
+    "shaft#S",
+    "pier"
+   ],
+   "needs": [],
+   "gives": [
+    "free"
+   ],
+   "keys_held": [],
+   "slots": 5,
+   "required": true,
+   "text": "首领：04 号终形；敲两下"
+  },
+  {
+   "n": 47,
+   "event": "end",
+   "room": "pier",
+   "route": [
+    "pier"
+   ],
+   "needs": [
+    "free"
+   ],
+   "gives": [
+    "END"
+   ],
+   "keys_held": [],
+   "slots": 5,
+   "required": true,
+   "text": "上船"
+  }
+ ]
+}

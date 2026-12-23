@@ -1035,6 +1035,7 @@ ROOMS = {"office": room_office, "hall": room_hall, "storage": room_storage, "hot
 
 
 WEATHER = {}                                                                # room: decay.weather() settings
+FLOOR_Y, WALK = {}, {}      # per room: fn(x, z) -> height of the ground, and the rectangles [x0, z0, x1, z1] a player may be in
 
 
 def camera(name):

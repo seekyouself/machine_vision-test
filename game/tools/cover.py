@@ -3,7 +3,7 @@
     python cover.py <assets> <out.json> <room>[:x0,z0,x1,z1]... [--solids]
 
 Prints a map per room (# solid, digit = number of cameras that show a player standing there, X = none) and, with --solids, adds the
-solid parts as rectangles [x, z, w, d, h] to <out.json>."""
+solid parts as rectangles [x, z, w, d, h] to <out.json>. Heights are above the ground given by I.FLOOR_Y[room]; I.WALK[room] limits where a player can be."""
 import json
 import sys
 from pathlib import Path
@@ -81,7 +81,7 @@ def main():
         for mod in list(sys.modules.values()):
             if getattr(mod, "floor", None) is floor:
                 mod.floor = real
-        x0, z0, x1, z1 = map(float, given.split(",")) if given else box[0]
+        x0, z0, x1, z1 = map(float, given.split(",")) if given else (min(r[0] for r in I.WALK[room]), min(r[1] for r in I.WALK[room]), max(r[2] for r in I.WALK[room]), max(r[3] for r in I.WALK[room])) if room in I.WALK else box[0]
         cams = [c for c in I.CAMERAS if c.rstrip("0123456789") == room]
         objs = [I.camera(c) for c in cams]
         sc = bpy.context.scene
@@ -89,13 +89,18 @@ def main():
         bpy.context.view_layer.update()
         dg = bpy.context.view_layer.depsgraph
         nx, nz = round((x1 - x0) / STEP), round((z1 - z0) / STEP)
-        g = np.zeros((nz, nx))
+        g, base = np.zeros((nz, nx)), np.zeros((nz, nx))
+        fy, rects = I.FLOOR_Y.get(room, lambda x, z: 0.0), I.WALK.get(room)
         for j in range(nz):
             for i in range(nx):
                 x, z = x0 + (i + .5) * STEP, z0 + (j + .5) * STEP
-                p = cast(sc, dg, Vector((x, -z, 1.78)), Vector((x, -z, -.5)))
-                q = cast(sc, dg, Vector((x, -z, .35)), Vector((x, -z, 1.75)))
-                g[j, i] = max(p.z if p else 0, q.z if q else 0)
+                y = base[j, i] = fy(x, z)
+                if rects and not any(r[0] <= x <= r[2] and r[1] <= z <= r[3] for r in rects):
+                    g[j, i] = 2.0
+                    continue
+                p = cast(sc, dg, Vector((x, -z, y + 1.78)), Vector((x, -z, y - .5)))
+                q = cast(sc, dg, Vector((x, -z, y + .35)), Vector((x, -z, y + 1.75)))
+                g[j, i] = max(p.z - y if p else 0, q.z - y if q else 0)
         solid = g > .30
         k = int(BODY / STEP)
         wide = solid.copy()
@@ -128,7 +133,7 @@ def main():
             for j, i in np.argwhere(walk[::2, ::2]) * 2:
                 x, z = x0 + (i + .5) * STEP, z0 + (j + .5) * STEP
                 for y in (.4, .8, 1.15, 1.5):
-                    p = Vector((x, -z, y))
+                    p = Vector((x, -z, base[j, i] + y))
                     c = inv @ p
                     if c.z < -.1 and abs(c.x) < -c.z * tx and abs(c.y) < -c.z * ty and cast(sc, dg, p, eye) is None:
                         v[j, i] += 1
