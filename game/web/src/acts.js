@@ -16,6 +16,17 @@ export function hold(g, e, hit, keep) {
 }
 export function release(e) { delete e.update; delete e.wake; delete e.hurt; e.held = false; }
 export const tint = (e, c, k) => e.rig.root.traverse((o) => { if (!o.isMesh || !o.material?.color) return; if (c) { o.userData.was ??= o.material; o.material = o.userData.was.clone(); o.material.color.lerp(new THREE.Color(c), k); o.material.roughness = 0.35; } else if (o.userData.was) { o.material = o.userData.was; delete o.userData.was; } });
+/** Something heavy that travels along a line, pushes aside what it meets and is solid while it lasts. o: {size: [w, h, d], from, to: [x, y, z], T seconds, stay seconds, yaw, mat, on(e, first): meets a figure, back: goes the way it came} */
+export function travel(g, o) {
+  const w = g.world, [sx, sy, sz] = o.size, m = o.mesh ?? mesh(new THREE.BoxGeometry(sx, sy, sz), o.mat ?? metal('#4a4d50', 0.6, 0.6)); m.rotation.y = o.yaw ?? 0; m.receiveShadow = true; w.scene.add(m); const col = { x: 1e4, z: 1e4, hw: sx / 2, hd: sz / 2, h: 3, c: Math.cos(o.yaw ?? 0), s: Math.sin(o.yaw ?? 0) }, met = new Set(); let t = 0;
+  w.cols.splice(Math.max(0, w.cols.length - 4), 0, col); const M = { m, col, id: o.id, step(dt) {
+    t += dt; const T = o.T, k = t < T ? t / T : t < T + o.stay ? 1 : o.back ? Math.max(0, 1 - (t - T - o.stay) / T) : 1, q = o.fall ? k * k : k; m.position.set(...o.from.map((a, i) => a + (o.to[i] - a) * q)); const low = m.position.y - sy / 2 < 1.7; col.x = low ? m.position.x : 1e4; col.z = low ? m.position.z : 1e4;
+    if (low) for (const e of g.enemies) { if (e.dead) continue; const x = e.pos.x - col.x, z = e.pos.z - col.z, lx = Math.abs(x * col.c - z * col.s), lz = Math.abs(x * col.s + z * col.c); if (lx < col.hw + e.def.radius + 0.35 && lz < col.hd + e.def.radius + 0.35 && !met.has(e)) { met.add(e); o.on?.(e, t < T); } }
+    if (t >= T + o.stay + (o.back ? T : 0)) { M.gone = true; m.removeFromParent(); w.cols.splice(w.cols.indexOf(col), 1); o.done?.(); } } };
+  g.movers.push(M); M.step(0); return M;
+}
+/** Where a passage can be shut near a point: across the shorter way between the walls. */
+export function across(w, x, z) { const r = (a) => Math.min(8, w.ray(x, z, Math.sin(a), Math.cos(a), 0.6)); let best = null; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4, p = r(a), n = r(a + Math.PI); if (!best || p + n < best.len - 0.1) best = { len: p + n, a, x: x + Math.sin(a) * (p - n) / 2, z: z + Math.cos(a) * (p - n) / 2 }; } return best; }
 /** Out cold on the floor. */
 export const lie = (e) => { e.set('down'); e.t = 1.2; for (let i = 0; i < 20; i++) { e.t = 1.2; e.pose(0.05); } };
 

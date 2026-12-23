@@ -4,9 +4,9 @@ import * as THREE from 'three';
 const e = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), q4 = new THREE.Quaternion(), qg = new THREE.Quaternion(), qh = new THREE.Quaternion(), qr = new THREE.Quaternion();
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), pg = new THREE.Vector3(), ph = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, abs = Math.abs, H = Math.PI / 2;
-const sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Eased value at u through pairs of time and value. */
-const key = (u, ...k) => { let i = 0; while (i + 4 < k.length && u > k[i + 2]) i += 2; return k[i + 1] + (k[i + 3] - k[i + 1]) * sm(k[i], k[i + 2], u); };
+export const key = (u, ...k) => { let i = 0; while (i + 4 < k.length && u > k[i + 2]) i += 2; return k[i + 1] + (k[i + 3] - k[i + 1]) * sm(k[i], k[i + 2], u); };
 const wrap = (a) => Math.atan2(sin(a), cos(a));
 
 /** How far the trunk stands off the floor when it lies on its back and on its front. */
@@ -22,13 +22,14 @@ export const HOLD = { handgun: lay(H, -0.42, [0, -0.033, 0]), magnum: lay(H, -0.
 export const LONGS = {
   shotgun: { butt: [0, -0.034, -0.286], fore: [0, -0.0225, 0.272], port: [0, -0.022, 0.060], stroke: 0.07, n: 4, up: 0 },
   smg: { butt: [0, 0.004, -0.262], fore: [0, 0.004, 0.232], port: [0, -0.150, 0.088], stroke: 0, n: 1, up: 0.008, tuck: 0.02 },
-  spear: { butt: [0, 0.002, -0.245], fore: [0, 0.004, 0.300], port: [0, 0.030, 0.560], stroke: 0, n: 1, up: 0.004 },
+  spear: { butt: [0, 0.002, -0.245], fore: [0, 0.004, 0.300], port: [0, 0.030, 0.520], stroke: 0, n: 1, up: 0.004 },
 };
 export const LONG = LONGS.shotgun;
 export const PALM = new THREE.Vector3(-0.007, -0.076, 0.006);
 /** Orientation of the left hand from the way its palm faces and its fingers point. */
 const palm = (n, d) => { const x = new THREE.Vector3(...n).normalize().negate(), y = new THREE.Vector3(...d).negate(); y.addScaledVector(x, -y.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); };
 const PUSH = palm([-0.7, -0.7, 0], [-0.7, 0.7, 0.2]), CUP = palm([0, 1, 0], [-0.92, 0, 0.38]), WRAP = palm([-0.91, -0.42, 0], [-0.2, 0.48, 0.87]), FEED = palm([-0.2, 1, 0.1], [-0.5, 0.35, 0.8]), SLAP = palm([-0.25, 1, 0.2], [-0.7, 0.1, 0.7]), BELT = palm([-1, 0, -0.35], [-0.2, -1, 0.35]);
+export const PALMS = { CUP, WRAP, FEED, SLAP, PUSH };
 /** A hand flat on the floor, and the bones of each limb that reaches for a point; BL and BR are the back legs of a dog. */
 const FLAT = { L: palm([0, -1, 0.1], [-0.15, -0.05, 1]), R: palm([0, 1, -0.1], [0.15, -0.05, 1]) }, PRESS = { L: palm([0, 0, 1], [-0.25, 1, 0.35]), R: palm([0, 0, -1], [0.25, 1, 0.35]) }, LIMB = Object.fromEntries(['L', 'R'].flatMap((s) => [[s, ['arm' + s, 'fore' + s, 'hand' + s]], ['B' + s, ['thigh' + s, 'shin' + s, 'foot' + s]]]));
 
@@ -394,6 +395,7 @@ export function poseDog(r, dt, st) {
     const g = sm(0, 0.30, u), e = sm(0.55, 1, u); r.hip.y = 0.05 * e; r.rot('hips', key(u, 0, 0.05, 0.25, -0.38, 1, 0.24)); r.rot('spine', key(u, 0, 0.20, 0.3, -0.18, 1, 0.14)); r.rot('neck', key(u, 0, 0.3, 0.3, 0.05, 0.6, 0.35, 1, 0.1)); r.rot('head', key(u, 0, -0.2, 0.4, -0.30, 1, -0.45)); r.rot('jaw', key(u, 0, 0.3, 0.3, 0.95, 0.85, 0.9, 1, 0.3));
     for (const s of ['L', 'R']) { const j = s === 'L' ? 0 : 0.18; r.rot('arm' + s, key(u, 0, -0.8, 0.3, -1.25 + j, 1, -1.35 + j)); r.rot('fore' + s, key(u, 0, 1.2, 0.2, 0.9, 0.5, 0.20, 1, 0.95)); r.rot('hand' + s, 0.35 * g * (1 - e)); r.rot('thigh' + s, key(u, 0, -0.2, 0.25, 0.95 - j, 0.7, 0.75, 1, -0.45 + j)); r.rot('shin' + s, key(u, 0, 0.3, 0.25, 0.05, 1, 0.55)); r.rot('foot' + s, 0.45 * g); } r.rot('tail', -0.4); return r.end(dt, 34);
   }
+  if (m === 'howl') { const k = sm(0, 0.12, u) * (1 - sm(0.88, 1, u)); r.hip.set(0, -0.13 * k, -0.05 * k); r.rot('hips', -0.22 * k); r.rot('spine', -0.10 * k); r.rot('neck', 0.22 - 1.05 * k, sin(t * 2) * 0.08); r.rot('head', -0.12 - 0.42 * k + sin(t * 23) * 0.015); r.rot('jaw', 0.75 * k); r.rot('tail', 0.6); four({ front: [0.04 * k, 0, 0.05 * k], back: [0.03 * k, 0, 0.03 * k] }); return r.end(dt, 16); }
   if (m === 'ready') { r.hip.set(0, -0.10, -0.07); r.rot('hips', 0.10); r.rot('spine', 0.13); r.rot('neck', 0.55); r.rot('head', -0.62 + sin(t * 38) * 0.02); r.rot('tail', -0.2, 0); four({ front: [0.02, 0, 0.05], back: [0.01, 0, 0.04] }); return r.end(dt, 18); }
   if (m === 'swipe') {                                                         // back on its haunches, then the teeth close at half time, and it tears
     const h = key(u, 0, 0, 0.32, 1, 0.50, 0), b = sm(0.36, 0.50, u) * (1 - sm(0.78, 1, u)), q = sm(0.56, 0.62, u) * (1 - sm(0.85, 0.98, u)) * sin(u * 34); r.hip.set(0, -0.08 * h - 0.05 * b, -0.10 * h + 0.17 * b); r.rot('hips', 0.05 * h - 0.10 * b); r.rot('spine', -0.04 * h - 0.08 * b, q * 0.10); r.rot('neck', 0.22 - 0.50 * h + 0.28 * b, q * 0.25); r.rot('head', -0.10 + 0.20 * h - 0.25 * b, q * 0.40, q * 0.35); r.rot('jaw', key(u, 0, 0.2, 0.34, 0.95, 0.48, 0.95, 0.54, 0.05, 1, 0.2)); four({ front: [0.01, 0, 0.09 * b] }); return r.end(dt, u > 0.34 ? 36 : 18);

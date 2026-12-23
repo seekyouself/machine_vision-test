@@ -43,7 +43,8 @@ export class Audio {
   knock(when = 0) { this.noise({ f: 210, q: 2, d: 0.09, g: 0.8, when }); this.tone({ f: 120, f2: 70, d: 0.1, g: 0.4, when }); }
   toll(when = 0) { for (const [f, g] of [[147, 0.22], [294, 0.1], [352, 0.08], [587, 0.04]]) this.tone({ f, d: 2.6, g, when }); }
   bar(i) { this.tone({ f: [523, 587, 659, 784][i], d: 0.6, g: 0.16, type: 'triangle' }); }
-  play(n) {
+  /** pan: -1 left of the picture, 1 right of it. */
+  play(n, pan) {
     const S = {
       empty: () => this.noise({ f: 3200, q: 5, d: 0.03, g: 0.25 }), reload: () => { this.noise({ f: 1500, q: 5, d: 0.05, g: 0.3 }); this.noise({ f: 900, q: 4, d: 0.07, g: 0.3, when: 0.55 }); this.noise({ f: 2300, q: 5, d: 0.05, g: 0.3, when: 0.95 }); },
       hit: () => { this.noise({ f: 480, f2: 150, q: 0.8, d: 0.12, g: 0.55 }); this.noise({ f: 1700, q: 1, d: 0.05, g: 0.18 }); }, burst: () => { this.noise({ f: 700, f2: 110, q: 0.5, d: 0.5, g: 0.9 }); this.tone({ f: 110, f2: 40, d: 0.3, g: 0.4 }); },
@@ -58,7 +59,7 @@ export class Audio {
       hum: () => { for (const [i, f] of [392, 440, 392, 330].entries()) this.tone({ f: f * 0.75, f2: f * 0.745, d: 0.75, a: 0.18, g: 0.055, when: i * 0.62, type: 'triangle', lp: 900 }); },
       groan: () => this.voice({ f: 74 + Math.random() * 26, d: 1.1 + Math.random() * 0.8, g: 0.11, vowel: 420 + Math.random() * 260 }), grab: () => this.voice({ f: 105, d: 0.8, g: 0.2, rough: 34, vowel: 800 }), scream: () => this.voice({ f: 380, f2: 240, d: 0.9, g: 0.15, rough: 55, vowel: 1700 }), gurgle: () => this.voice({ f: 52, d: 1.5, g: 0.2, rough: 13, vowel: 330 }), growl: () => this.voice({ f: 88, d: 0.7, g: 0.13, rough: 48, vowel: 540 }), bark: () => { this.voice({ f: 210, f2: 120, d: 0.2, g: 0.2, rough: 60, vowel: 950 }); }, roar: () => { this.voice({ f: 62, f2: 40, d: 1.9, g: 0.34, rough: 24, vowel: 520 }); this.noise({ f: 300, d: 1.2, a: 0.2, g: 0.2 }); }, heart: () => { this.tone({ f: 58, f2: 40, d: 0.12, g: 0.35, wet: false }); this.tone({ f: 52, f2: 38, d: 0.12, g: 0.25, when: 0.17, wet: false }); },
     };
-    if (this.ctx) S[n]?.();
+    if (!this.ctx) return; if (!pan) return S[n]?.(); const all = this.out, P = this.ctx.createStereoPanner(); P.pan.value = Math.max(-1, Math.min(1, pan)); P.connect(all); this.out = P; S[n]?.(); this.out = all; setTimeout(() => P.disconnect(), 5000);
   }
   creak(when = 0) { for (let i = 0; i < 9; i++) this.tone({ f: 210 + Math.sin(i * 1.7) * 55 + i * 9, f2: 190 + i * 14, d: 0.09, g: 0.05, type: 'sawtooth', lp: 1500, when: when + i * 0.085 }); }
   ambience(kind) {

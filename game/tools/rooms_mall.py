@@ -114,7 +114,8 @@ def make_print(name, out):
             d.line([(90 + i * 65, 470 - 330 * (i / 10) ** 2.4 - r.random() * 12) for i in range(11)], fill="#a81a16", width=8), d.line([(90 + i * 65, 440 - 9 * i) for i in range(11)], fill="#1b3f63", width=6)
         elif k == "family":
             for i in range(90):
-                d.ellipse([r.randrange(-60, w), r.randrange(-60, h), r.randrange(0, w + 90), r.randrange(0, h + 90)], outline=(80 + i // 3, 90 + i // 3, 100 + i // 3))
+                x, y = r.randrange(-60, w), r.randrange(-60, h)
+                d.ellipse([x, y, x + r.randrange(30, 260), y + r.randrange(30, 200)], outline=(80 + i // 3, 90 + i // 3, 100 + i // 3))
             for x, y, q, c in ((200, 300, 62, "#38485c"), (400, 330, 56, "#7a3f38"), (300, 470, 44, "#b98d3c")):
                 d.ellipse([x - q * 1.7, y + q * 1.1, x + q * 1.7, y + q * 9], fill=c), d.rectangle([x - q * .4, y + q * .6, x + q * .4, y + q * 1.6], fill="#c79c7c"), d.ellipse([x - q * .8, y - q, x + q * .8, y + q], fill="#d2a785"), d.pieslice([x - q * .92, y - q * 1.2, x + q * .92, y + q * .7], 175, 365, fill="#2a1a12")
         elif k == "stars":

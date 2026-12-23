@@ -41,10 +41,10 @@ def truck_rear(x0, x1, z0, z1, y=0.0, h=2.7):
     w = x1 - x0
     box(Matrix(), (x0, -z1, y - .12), (x1, -z0, y), MATS["mply"])
     for x in (x0, x1 - .06):
-        box(Matrix(), (x, -z1, y - .1), (x + .06, -z0, y + h), MATS["stainless"])
+        box(Matrix(), (x, -z1, y - .1), (x + .06, -z0, y + h), MATS["mwhite"])
         for k in range(int((z1 - z0) / .6)):
             box(Matrix(), (x + (.06 if x == x0 else -.03), -(z0 + .5 + k * .6), y), (x + (.09 if x == x0 else 0), -(z0 + .44 + k * .6), y + h), MATS["ironplate"])
-    box(Matrix(), (x0, -z1, y + h), (x1, -z0, y + h + .07), MATS["stainless"]), box(Matrix(), (x0, -z1 - .02, y - .1), (x1, -z1 + .05, y + h), MATS["stainless"])
+    box(Matrix(), (x0, -z1, y + h), (x1, -z0, y + h + .07), MATS["mwhite"]), box(Matrix(), (x0, -z1 - .02, y - .1), (x1, -z1 + .05, y + h), MATS["mwhite"])
     box(Matrix(), (x0 + .1, -z1 + .3, y - .75), (x1 - .1, -z0 - .5, y - .12), MATS["black"])
     for q, a in ((x0, -108), (x1, 108)):                                         # doors folded back
         D = at(q, z0, y - .02, 180) @ RZ(a) if q == x1 else at(q, z0, y - .02, 0) @ RZ(180 + a)
@@ -111,8 +111,9 @@ def room_dock():
         box(Matrix(), (u - .03, 5.95, .1), (u + .03, 7.22, 1.17), MATS["yellowline"])
     tube([V3(-.4, 4.2, -5.8), V3(4.6, 4.2, -5.8)], .07, MATS["yellowline"]), box(at(1.2, -5.8, 3.7), (-.2, -.16, 0), (.2, .16, .42), MATS["yellowline"], .03), K.chain(V3(1.2, 3.7, -5.8), V3(1.2, 1.9, -5.8), .0, .018), tube([V3(1.2, 1.9, -5.8), V3(1.28, 1.78, -5.8), V3(1.2, 1.68, -5.8), V3(1.1, 1.76, -5.8)], .022, MATS["steel"])
     for x in (-4.9, -5.6):
-        for k in range(5):
-            flat(x, 2.2 + k * 1.3, -.995, .22, 1.2, "soot", rnd.uniform(-3, 3))
+        box(at(x, 4.6, -.999, 1), (-.10, -3.6, 0), (.10, 3.6, .002), MATS["rubber"])
+        for k in range(48):
+            box(at(x + (.05 if k % 2 else -.05), 1.1 + k * .147, -.998, 22 if k % 2 else -22), (-.05, -.012, 0), (.05, .012, .002), MATS["mdock"])
     for x, z, a in ((2.4, -2.6, 0), (3.6, -3.6, 8)):
         put("cardboard_box_01", (x, z, 0, a))
     papers(-.8, -3.6, .003, 9, .6, ("doc0", "doc1", "doc3")), sheet(W("N", 2.6, 1.8), "ml_dock", 1.1), sheet(W("N", .9, 1.7), "ml_list", .5, 2), letters(W("N", -3.2, 2.6), "BAY 1", .5, "yellowline", "black", .004), lamp("SPOT", V3(-1.0, 4.2, -4.2), 260, (1, .80, .55), .08, aim=V3(-1.2, .4, -1.6), angle=80, blend=.7)
@@ -422,6 +423,7 @@ def room_tool():
     for k in range(5):                                                           # rope on hooks from the beams, buckets in stacks, a barrel of handles
         for q in range(4):
             tube([V3(-2.9 + k * .42, 2.62 - .16 * math.cos(a * .5236), .9 + .012 * q) + Vector((.13 * math.sin(a * .5236), 0, 0)) for a in range(13)], .014, MATS[("linen", "yellowline", "linen", "mcA", "linen")[k]])
+        tube([V3(-2.9 + k * .42, 2.75, .92), V3(-2.9 + k * .42, 3.2, .92)], .006, MATS["steel"])
     for x, z, n in ((-1.5, 1.9, 5), (-1.1, 2.15, 3)):
         for q in range(n):
             lathe(at(x, z, .05 * q), [(.12, 0), (.16, .27), (.17, .27), (.155, .275), (.11, .01), (0, .01)], MATS["mfoil"], 22)
@@ -706,8 +708,8 @@ def room_cook():
     box(Matrix(), (1.45, -Z1 - .12, 2.1), (2.65, -Z1, H), MATS["stainless"]), box(Matrix(), (X0, -Z1, 0), (X1 + .1, -Z0 + .1, .012), MATS["mfrost"]), box(Matrix(), (X0, -Z0 - .02, 0), (X1 + .1, -Z0, H), MATS["mfrost"]), box(Matrix(), (X1 - .02, -Z1, 0), (X1, -Z0, H), MATS["mfrost"]), box(Matrix(), (X0, -Z1, 0), (X0 + .02, -Z0, H), MATS["mfrost"])
     for z in (-4.35,):
         shelf(at(2.1, -4.75, 0, 0), 2.2, .45, 2.0, 4, "chrome", .7, size=(.16, .34), back=False)
-    for k, x in enumerate((1.5, 2.1, 2.7)):                                       # hanging sides of beef in cloth
-        M = at(x + .1, -3.6 + .3 * (k % 2), .75)
+    for k, x in enumerate((2.35, 2.75, 3.0)):                                       # hanging sides of beef in cloth
+        M = at(x, -4.05 + .42 * k, .75)
         lathe(M, [(0, 0), (.12, .05), (.17, .35), (.13, .8), (.16, 1.05), (.05, 1.35), (0, 1.4)], MATS["linen"], 14), tube([M @ Vector((0, 0, 1.38)), M @ Vector((0, 0, 1.95))], .008, MATS["steel"])
     tube([V3(1.0, 2.68, -3.45), V3(3.3, 2.68, -3.45)], .03, MATS["steel"]), A.corpse("sit_man", 2.95, -2.3, -90), lamp("AREA", V3(2.1, 2.75, -2.9), 60, (.55, .82, 1), 1.0, aim=V3(2.1, 0, -2.7)), box(at(2.1, -2.2, 2.78), (-.5, -.08, 0), (.5, .08, .05), MATS["mlampw"])
     P = at(3.02, Z1 + .12, 1.35, 0)                                              # thermostat with three settings beside the freezer door
@@ -727,7 +729,7 @@ def room_cook():
 
 
 reg("m_cook", "后厨冷库", room_cook,
-    [((2.9, 2.5, 4.5), (-.8, .7, .2), 22), ((-3.0, 2.4, -4.4), (1.2, .7, .8), 22), ((.35, 1.7, -.2), (2.3, 1.0, -3.6), 24), ((3.05, 2.45, -4.6), (1.8, .5, -1.6), 18)],
+    [((2.9, 2.5, 4.5), (-.8, .7, .2), 22), ((-3.0, 2.4, -4.4), (1.2, .7, .8), 22), ((1.75, 1.75, .5), (2.2, .9, -3.4), 25), ((1.15, 2.45, -4.55), (2.55, .5, -1.9), 18)],
     [[-3.25, -4.75, .75, 4.75], [.75, -1.2, 3.25, 4.75], [1.02, -4.65, 3.2, -1.2]], [("m_ring2", 3.4, 0, -90), ("m_food", .1, -4.9, 0, 1.2)],
     [(2.75, -2.1, .35, "冻僵的值班经理手里"), (.35, 1.6, .92, "备餐台上"), (3.0, 2.6, .9, "水槽边"), (-2.5, -4.3, .45, "纸箱上")],
     [(3.0, -1.2, "冷库温控器：快速化霜、慢速化霜、制冷"), (2.95, -2.3, "冷库里冻僵的值班经理，手里攥着东西"), (.35, 1.9, "装到一半的盘子，一字排开"), (-2.8, 2.4, "灶上的锅，水烧干了"), (3.4, 3.2, "水龙头，滴着发黄的水")],
@@ -801,8 +803,8 @@ def bin_(M, w=1.5):
 
 def room_music():
     H = 3.3
-    W = shell(-6, -3.3, 6, 3.3, H, "mblack", "mcD", 1.0, "mcarpetb", {"S": [(-1.0, 1.2, 2.2, d_glass)]}, band="ntube_t", ceil="mblack")
-    neon(W("N", -2.6, 2.6), "SPINDLE", .62, "ntube_t", (.1, .9, .85), 60, font="black"), cylinder(W("N", 1.0, 2.35) @ RX(90), .62, .03, MATS["mblack"], n=48), cylinder(W("N", 1.0, 2.35) @ T((0, -.03, 0)) @ RX(90), .20, .012, MATS["mcA"], n=32)
+    W = shell(-6, -3.3, 6, 3.3, H, "mblack", "mcD", 1.0, "mcarpetb", {"S": [(-1.0, 1.2, 2.2, d_glass)]}, band="mteal", ceil="mblack")
+    neon(W("N", -2.6, 2.6), "SPINDLE", .62, "ntube_t", (.1, .9, .85), 34, font="black"), cylinder(W("N", 1.0, 2.35) @ RX(90), .62, .03, MATS["mblack"], n=48), cylinder(W("N", 1.0, 2.35) @ T((0, -.03, 0)) @ RX(90), .20, .012, MATS["mcA"], n=32)
     for k in range(5):
         tube([W("N", 1.0, 2.35) @ Vector(((.28 + k * .07) * math.cos(a * .2618), -.034, (.28 + k * .07) * math.sin(a * .2618))) for a in range(25)], .003, MATS["frame"])
     for x in (-3.9, -1.9, 2.4, 4.4):

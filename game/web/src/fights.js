@@ -2,7 +2,7 @@
 // g.fight holds what belongs to the fight that is going on: id, t (seconds since it began), and whatever it counts.
 import * as THREE from 'three';
 import { CUTS } from './story.js';
-import { ACTS, VENTS, dist, mesh, first, grant, boss, hold, release, tint, proto } from './acts.js';
+import { ACTS, VENTS, dist, mesh, metal, first, grant, boss, hold, release, tint, proto, travel, across } from './acts.js';
 
 const say = (g, ...t) => g.ui.say(t), ghost = (id, kind) => ({ id, kind, hidden: true, when: 'never' }), at = (g, id) => g.world.def.spots.find((s) => s.id === id)?.at ?? [0, 0];
 /** Begins a fight: a point to come back to after death, the room empty of everyone else, the music. */
@@ -17,7 +17,7 @@ async function pull(g, key, n, t) { const F = g.fight, v = (F[key] = Math.min(n,
 /** Waits for the charge; says so when it is not there yet. */
 const ready = (g, key, s, t) => { const F = g.fight, left = (F[key] ?? -1) - F.t; if (left > 0) { g.audio.play('deny'); g.ui.hint(`${t}　${Math.ceil(left)}`); return false; } F[key] = F.t + s; return true; };
 /** Holds the boss still for s seconds; k is what a bullet is worth meanwhile, a knife always counts for 45. */
-function freeze(g, e, s, k, colour, each) { if (e.held) release(e); if (colour) tint(e, colour, 0.5); const until = g.t + s; e.set('stagger'); e.stagLen = s; hold(g, e, (n, h) => proto(e).hurt.call(e, k && h.weapon === 'knife' ? 45 : n * k, { ...h, poise: 0 }), (dt) => { e.calm = 0; e.t = Math.min(e.t + dt, s * 0.5); e.pose(dt); each?.(dt); if (g.t > until) { release(e); if (colour) tint(e); e.set('chase'); } }); }
+function freeze(g, e, s, k, colour, each, look) { if (e.held) release(e); if (colour) tint(e, colour, 0.5); const until = g.t + s; e.set('stagger'); e.stagLen = s; e.look2 = look; hold(g, e, (n, h) => proto(e).hurt.call(e, k && h.weapon === 'knife' ? 45 : n * k, { ...h, poise: 0 }), (dt) => { e.calm = 0; e.t = Math.min(e.t + dt, s * 0.5); e.pose(dt); each?.(dt); if (g.t > until) { release(e); if (colour) tint(e); e.set('chase'); } }); }
 
 
 export const FIGHTS = {
@@ -26,7 +26,8 @@ export const FIGHTS = {
     enemies: [ghost('boss', 'reaper')],
     spots: [0, 1, 2].map((i) => ({ id: 'roller' + i, label: '卷帘按钮', run: async (g) => {
       if (!fighting(g, 'reaper1')) return say(g, '消防卷帘的按钮。'); const F = g.fight, used = (F.used ??= [0, 0, 0]); if (used[i] > 1) return g.ui.hint('卷帘卡住了'); used[i]++; g.audio.play('chain'); g.ui.hint('卷帘落下来了'); const p = at(g, 'roller' + i);
-      g.setTimer(1.6, () => { const e = boss(g); g.audio.play('slam'); g.shake(0.5); if (e && g.fight && dist(e.pos, ...p) < 2.6) { freeze(g, e, 4, 0.2); F.stops = (F.stops ?? 0) + 1; g.ui.hint('卷帘压住了他'); } });
+      const w = across(g.world, ...p); g.setTimer(1.6, () => { if (g.s.room === 'm_ring2') { g.audio.play('slam'); g.shake(0.5); } });
+      travel(g, { size: [0.16, 2.6, w.len], yaw: w.a, from: [w.x, 3.9, w.z], to: [w.x, 1.3, w.z], T: 1.6, stay: 4, back: true, fall: true, mat: metal('#6b7074', 0.55, 0.7), on: (e, falling) => { if (!e.def.boss || e.held || !fighting(g, 'reaper1')) return; freeze(g, e, 4, 0.2, null, null, 'brace'); F.stops = (F.stops ?? 0) + 1; g.audio.play('roar'); g.ui.hint(falling ? '卷帘压住了他' : '卷帘挡住了他'); } });
     } })),
     hooks: {
       onEnter: async (g) => {
@@ -48,9 +49,9 @@ export const FIGHTS = {
     tick(w) { const F = w.g?.fight; if (w.g?.s.room === 'tv_stud') w.gain(F?.dark > F?.t ? 0.3 : 1); },
     hooks: {
       sealed: locked('squad', '门从外面顶住了。'),
-      onEnter: async (g) => { if (!g.flag('radio') || g.flag('tvSquad')) return; await begin(g, 'squad', ['凯恩（喇叭）：找出来。带子要，人不要。'], { empty: true }); const n = g.flag('aired') ? 4 : 3; for (let i = 0; i < n; i++) g.spawn('c' + i); g.fight.n = n; },
+      onEnter: async (g) => { if (!g.flag('radio') || g.flag('tvSquad')) return; await begin(g, 'squad', ['凯恩（喇叭）：找出来。带子要，人不要。'], { empty: true }); const n = g.flag('aired') ? 4 : 3; g.spawn('c0'); g.spawn('c1'); g.fight.n = n; g.fight.came = 2; },
       onStep: async (g) => {
-        const F = g.fight; if (!fighting(g, 'squad')) return; const live = g.enemies.filter((e) => e.def.gun && !e.dead).length; if (!F.friend && live && live <= F.n - 2) { F.friend = true; g.audio.shot('shotgun'); g.ui.hint('杰森从布景后面开了枪'); const b = g.world.def.bounds; for (const e of g.enemies) if (!e.dead) e.lure = { x: b[0] + 1.2, z: b[1] + 1.2, t: F.t + 5 }; }
+        const F = g.fight; if (!fighting(g, 'squad')) return; let live = g.enemies.filter((e) => e.def.gun && !e.dead).length; if (F.came < F.n && (live < 2 || F.t > 12 * (F.came - 1))) { g.spawn('c' + F.came++); g.audio.play('slam'); g.ui.hint('又有人从东边进来了'); live++; } if (!F.friend && F.came === F.n && live && live < 2) { F.friend = true; g.audio.shot('shotgun'); g.ui.hint('杰森从布景后面开了枪'); const b = g.world.def.bounds; for (const e of g.enemies) if (!e.dead) e.lure = { x: b[0] + 1.2, z: b[1] + 1.2, t: F.t + 5 }; }
         if (live) return; end(g); g.setFlag('tvSquad'); g.lock++; try { await g.wait(1.5); await g.ui.say(CUTS.jason2); await grant(g, 'gateTape'); await grant(g, 'smg', 30); await grant(g, 'ammo9', 30); await say(g, '升降台沉了下去。', '东侧走廊尽头，往地下室的门露出来了。'); } finally { g.lock--; }
       },
     },
@@ -60,8 +61,8 @@ export const FIGHTS = {
   subway: {
     enemies: [ghost('boss', 'reaper2')],
     spots: [{ id: 'breaker', o: 'phone', label: '总闸', run: async (g) => {
-      const F = g.fight; if (!fighting(g, 'reaper2')) return say(g, '第三轨的总闸。送电十秒，冷却十五秒。'); const e = boss(g), r = at(g, 'rail'); if (dist(g.player.pos, ...r) < 1.7) return g.ui.hint('你自己站在轨道上'); if (!ready(g, 'volt', 15, '总闸在冷却')) return; g.audio.play('zap'); F.live = F.t + 2; if (!e || dist(e.pos, ...r) > 2.4) return g.ui.hint('轨道上没有人'); F.hits = (F.hits ?? 0) + 1; F.caught = F.t + 5; let k = 0; freeze(g, e, 5, 0.3, '#bfe0ff', (dt) => { if ((k -= dt) < 0) { k = 0.12; g.fx.arc(e.pos); } }); if (F.hits > 1) { e.speedUp = 1.18; g.ui.hint('快去按车厢遥控箱'); } else g.ui.hint('电住他了');
-    } }, { id: 'remote', by: 'breaker', label: '车厢遥控箱', run: async (g) => { const F = g.fight; if (!fighting(g, 'reaper2')) return say(g, '车厢的检修遥控箱。'); if (!(F.hits > 1)) return g.ui.hint('他还站得太稳'); if (!(F.caught > F.t)) return g.ui.hint('要在他被电住的时候'); g.audio.play('chain'); g.audio.play('slam'); g.shake(1); const e = boss(g); if (e.held) release(e); g.drop(e); end(g); g.setFlag('reaper2'); await g.wait(1); await g.ui.say(CUTS.badge); await say(g, '挡墙边有一只工具箱。'); await grant(g, 'spray'); await grant(g, 'shells', 6); } },
+      const F = g.fight; if (!fighting(g, 'reaper2')) return say(g, '第三轨的总闸。送电十秒，冷却十五秒。'); const e = boss(g), r = at(g, 'rail'); if (dist(g.player.pos, ...r) < 1.7) return g.ui.hint('你自己站在轨道上'); if (!ready(g, 'volt', 15, '总闸在冷却')) return; g.audio.play('zap'); F.live = F.t + 2; if (!e || dist(e.pos, ...r) > 2.4) return g.ui.hint('轨道上没有人'); F.hits = (F.hits ?? 0) + 1; F.caught = F.t + 5; let k = 0; freeze(g, e, 5, 0.3, '#bfe0ff', (dt) => { if ((k -= dt) < 0) { k = 0.12; g.fx.arc(e.pos); } }, 'shock'); if (F.hits > 1) { e.speedUp = 1.18; g.ui.hint('快去按车厢遥控箱'); } else g.ui.hint('电住他了');
+    } }, { id: 'remote', by: 'breaker', label: '车厢遥控箱', run: async (g) => { const F = g.fight; if (!fighting(g, 'reaper2')) return say(g, '车厢的检修遥控箱。'); if (!(F.hits > 1)) return g.ui.hint('他还站得太稳'); if (!(F.caught > F.t)) return g.ui.hint('要在他被电住的时候'); g.audio.play('chain'); g.audio.play('slam'); g.shake(1); const e = boss(g), r = at(g, 'rail'), b = g.world.def.bounds, long = b[2] - b[0] > b[3] - b[1]; g.lock++; try { travel(g, { size: long ? [6, 2.7, 2.3] : [2.3, 2.7, 6], from: long ? [b[0] - 4, 1.35, r[1]] : [r[0], 1.35, b[1] - 4], to: long ? [r[0] + 1, 1.35, r[1]] : [r[0], 1.35, r[1] + 1], T: 0.9, stay: 60, mat: metal('#3b4a4e', 0.55, 0.5) }); await g.wait(0.7); g.audio.play('slam'); g.shake(1); if (e.held) release(e); g.drop(e); } finally { g.lock--; } end(g); g.setFlag('reaper2'); await g.wait(1); await g.ui.say(CUTS.badge); await say(g, '挡墙边有一只工具箱。'); await grant(g, 'spray'); await grant(g, 'shells', 6); } },
     { id: 'rail', by: 'breaker', far: 4.5, bare: true, label: '第三轨', run: (g) => say(g, '第三轨。七百五十伏。') }],
     build(k) { this.arc = k.lamp(0, 0.5, 0, '#8fd0ff', 0, { dist: 7 }); },
     tick(w, dt, t) { const F = w.g?.fight, s = this.spots?.find((q) => q.id === 'rail'); if (!s?.at) return; this.arc.position.set(s.at[0], 0.5, s.at[1]); this.arc.intensity = F?.id === 'reaper2' ? (F.live > F.t ? 60 + 60 * Math.random() : 9 + 4 * Math.sin(t * 5)) : 0; },
@@ -85,7 +86,7 @@ export const FIGHTS = {
       onEnter: async (g) => { await (first(g, 'cut_camp') ? g.ui.say(CUTS.camp) : null); if (g.flag('pack') || !g.flag('missile') || !g.flag('got_wireCutter')) return; await begin(g, 'pack', ['雾更浓了。', '左边有一声低吼。右边的草动了。'], { empty: true, sent: 2 }); g.spawn('p0'); g.spawn('p1'); },
       onStep: async (g) => {
         const F = g.fight; if (!fighting(g, 'pack')) return; const e = boss(g), down = g.enemies.filter((q) => q.kind === 'dog' && q.dead).length; if (!F.boss && (down > 1 || F.t > 40)) { F.boss = true; F.howl = F.t + 9; g.audio.play('roar'); g.spawn('boss'); g.ui.hint('低吼的那只出来了'); }
-        if (e && F.t > F.howl) { F.howl = F.t + 16; if (e.hp > 130 && F.sent < 5 && g.enemies.filter((q) => q.kind === 'dog' && !q.dead).length < 2 && !['leap', 'ready'].includes(e.mode)) { e.stagger(2.4); e.open = F.t + 2.4; g.audio.play('scream'); g.ui.hint('它在嚎。胸口露出来了'); g.spawn('p' + F.sent++); } }
+        if (e && F.t > F.howl) { F.howl = F.t + 16; if (e.hp > 130 && F.sent < 5 && g.enemies.filter((q) => q.kind === 'dog' && !q.dead).length < 2 && !['leap', 'ready'].includes(e.mode)) { e.stagger(2.4); e.look2 = 'howl'; e.open = F.t + 2.4; g.audio.play('scream'); g.ui.hint('它在嚎。胸口露出来了'); g.spawn('p' + F.sent++); } }
         for (const i of [0, 1]) if (F['drum' + i] > F.t) for (const q of g.enemies) if (!q.dead && dist(q.pos, ...at(g, 'drum' + i)) < 2.4 && !(q.dazzled > F.t)) { q.dazzled = F.t + 5; q.stagger(2); }
       },
       onKill: async (g, e) => { if (e.id !== 'boss' || !fighting(g, 'pack')) return; end(g); g.setFlag('pack'); g.sweep(); g.lock++; try { await g.wait(2); await say(g, '雾里最后一声低吼。没有别的声音回答它。', '项圈上挂着一把弹药箱的钥匙。'); await grant(g, 'ammo44', 6); await grant(g, 'spray'); } finally { g.lock--; } },
@@ -101,7 +102,7 @@ export const FIGHTS = {
     build(k) { const w = (this.water = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), new THREE.MeshStandardMaterial({ color: '#123c44', roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.86 }))); w.rotation.x = -Math.PI / 2; k.scene.add(w); this.pool = [-3.9, -2.4, 3.9, 2.4]; },
     tick(w, dt) { const F = w.g?.fight, l = w.g?.flag('boss_aqua') ? 3 : F?.level ?? 0; this.lv = (this.lv ?? l) + Math.max(-dt, Math.min(dt, l - (this.lv ?? l))); this.water.position.y = 0.62 - this.lv * 0.16; this.water.visible = !!this.live; },
     hooks: {
-      sealed: locked('gustav', '水密门关着。它在水里跟着你。'), shield: (g, e) => (g.fight?.level > 2 ? 1 : 0.3),
+      sealed: locked('gustav', '水密门关着。它在水里跟着你。'), shield: (g, e) => (g.fight?.level > 2 ? 1 : e.mode === 'stun' ? 1.5 : 0.3),
       onEnter: async (g) => { if (g.flag('boss_aqua')) return; await begin(g, 'gustav', ['水下有一道很长的影子，贴着玻璃看她。', '它在等人喂食。'], { level: 0 }); g.spawn('boss'); g.ui.hint('三个阀门都打开，水排空了再合电网'); },
       onKill: async (g, e) => { if (e.id !== 'boss') return; end(g); g.setFlag('boss_aqua'); g.lock++; try { await g.wait(2.5); await say(g, '池底露出一块牌子，是萨拉斯的字：', '“古斯塔夫，别怕。”', '侧门的锁开了。'); } finally { g.lock--; } },
     },
@@ -154,8 +155,8 @@ export const FIGHTS = {
       onEnter: async (g) => { if (g.flag('kane')) return; await begin(g, 'kane', CUTS.kane2, {}); if (g.has('kstock')) g.take('kstock'); g.spawn('boss'); g.world.def.dark = false; },
       onShift: (g, e, n) => { g.audio.play('roar'); g.shake(0.8); if (n === 1) g.ui.hint('他的胳膊长了起来'); else { g.world.def.dark = true; g.fight.broken = true; g.audio.play('power'); g.ui.hint('凯恩：九个……'); } },
       onStep: (g) => {
-        const F = g.fight, R = g.world.def, e = boss(g); if (!fighting(g, 'kane') || !e) return; const j = R.jet; if (j && !e.held && dist(e.pos, ...VENTS[j.i]) < 1.6) { g.audio.play('ice'); freeze(g, e, 4, 2, '#bfe0ff'); }
-        if (e.kind !== 'kane' && !e.held && F.t > (F.fit ??= F.t + 12)) { F.fit = F.t + (e.kind === 'kane3' ? 12 : 18); e.stagger(3); e.open = F.t + 3; g.ui.hint('他按住了自己的脖子'); }
+        const F = g.fight, R = g.world.def, e = boss(g); if (!fighting(g, 'kane') || !e) return; const j = R.jet; if (j && !e.held && dist(e.pos, ...VENTS[j.i]) < 1.6) { g.audio.play('ice'); freeze(g, e, 4, 2, '#bfe0ff', null, 'frozen'); }
+        if (e.kind !== 'kane' && !e.held && F.t > (F.fit ??= F.t + 12)) { F.fit = F.t + (e.kind === 'kane3' ? 12 : 18); e.stagger(3); e.look2 = 'fit'; e.open = F.t + 3; g.ui.hint('他按住了自己的脖子'); }
         if (g.flag('gaveDose') && F.t > (F.gift ??= 40)) { F.gift = F.t + 40; g.put(g.s.inv, 'ammo9', 10, 0, true); g.audio.play('slot'); g.ui.hint('杰森从传递窗推进来一盒子弹'); }
       },
       onKill: async (g, e) => { if (e.id !== 'boss') return; end(g, 'boss'); g.world.def.dark = false; g.lock++; try { await g.wait(2.2); await g.ui.say(CUTS.kane_end); } finally { g.lock--; } for (const f of ['kane', 'destruct']) g.setFlag(f); g.s.evac = 300; g.audio.play('alarm'); },
@@ -168,18 +169,18 @@ export const FIGHTS = {
     spots: [...[0, 1, 2].map((i) => ({ id: 'cap' + i, label: '电容柜', run: async (g) => { const F = g.fight; if (!fighting(g, 'rail')) return say(g, '束流台的电容柜。'); if (F.stage === 1) { if (F['c' + i] >= 2) return g.ui.hint('这只已经充满了'); if (await pull(g, 'c' + i, 2, '电容柜')) { F.full = [0, 1, 2].filter((k) => F['c' + k] >= 2).length; g.audio.play('power'); g.ui.hint(F.full > 2 ? '束流台充满了。引他到轨道上' : `充满 ${F.full} / 3`); if (F.full > 2) F.stage = 2; } return; } if (F.full > 2) return g.ui.hint('束流台是满的'); if (await pull(g, 'again', 2, '重新充能')) { F.again = 0; F.full = 3; g.ui.hint('可以再打一炮'); } } })),
       { id: 'beam', label: '束流台', run: async (g) => {
         const F = g.fight; if (!fighting(g, 'rail')) return say(g, '处置束流。上面写着：“发射前请确认轨道上没有同事。”'); if (F.stage === 4) return last(g); if (!(F.full > 2)) return g.ui.hint('电容柜还没有充满'); F.full = 2; F.warm = F.t + 1.5; g.audio.play('alarm'); g.ui.hint('预热');
-        g.setTimer(1.5, () => { const e = boss(g); F.shot = F.t + 0.8; g.audio.play('blast'); g.shake(1); if (e && Math.abs(e.pos.z - g.world.def.track) < 1.1) { if (F.stage === 2) { F.stage = 3; e.hp = 850; e.spec.hp = 850; e.speedUp = 1.2; freeze(g, e, 2.5, 1, '#fff0c0'); g.ui.hint('外壳烧掉了。胸口露出了警徽'); } else e.hp = 1, down(g, e); } else g.ui.hint('没打中。重新充一只柜子'); if (Math.abs(g.player.pos.z - g.world.def.track) < 0.9) g.player.damage(20); });
+        g.setTimer(1.5, () => { const e = boss(g); F.shot = F.t + 0.8; g.audio.play('blast'); g.shake(1); if (e && Math.abs(e.pos.z - g.world.def.track) < 1.25) { if (F.stage === 2) { F.stage = 3; e.hp = 850; e.spec.hp = 850; e.speedUp = 1.2; freeze(g, e, 2.5, 1, '#fff0c0', null, 'shock'); g.ui.hint('外壳烧掉了。胸口露出了警徽'); } else e.hp = 1, down(g, e); } else g.ui.hint('没打中。重新充一只柜子'); if (Math.abs(g.player.pos.z - g.world.def.track) < 0.9) g.player.damage(20); });
       } }],
-    build(k) { this.track = 0; const g = (this.ray = mesh(new THREE.CylinderGeometry(0.5, 0.5, 24, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#dff4ff', transparent: true, opacity: 0.85 }), 0, 1.1, 0)); g.rotation.z = Math.PI / 2; g.castShadow = false; g.visible = false; k.scene.add(g); this.line = [-8, -3, 3, 8].map((x) => k.lamp(x, 0.4, 0, '#ff3018', 0, { dist: 4 })); },
+    build(k) { this.track = 0; const g = (this.ray = mesh(new THREE.CylinderGeometry(0.5, 0.5, 24, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#dff4ff', transparent: true, opacity: 0.85 }), 0, 1.1, 0)); g.rotation.z = Math.PI / 2; g.castShadow = false; g.visible = false; k.scene.add(g); if (this.live || !this.cams?.some((c) => c.plate && !c.eye)) for (const z of [-0.55, 0.55]) k.scene.add(mesh(new THREE.BoxGeometry(20, 0.08, 0.10), metal('#777c80', 0.35, 0.9), 0, 0.04, z)); this.line = [-8, -3, 3, 8].map((x) => k.lamp(x, 0.4, 0, '#ff3018', 0, { dist: 4 })); },
     tick(w) { const F = w.g?.fight; this.ray.visible = F?.shot > F?.t; for (const l of this.line) l.intensity = F?.warm > F?.t ? 40 : F?.full > 2 ? 14 : 4; },
     hooks: {
       sealed: () => ['防火门落下来了。'],
       onEnter: async (g) => { g.s.hold = true; await begin(g, 'rail', [...CUTS.rail, ...(g.flag('aired') ? CUTS.rail_may : ['货棚里没有人。地上有十一条剪断的蓝腕带。'])], { stage: 1 }); g.spawn('boss'); g.ui.hint('给三只电容柜充电'); },
-      onStep: (g) => { const F = g.fight, e = boss(g); if (!fighting(g, 'rail') || !e) return; if (g.flag('gaveDose') && F.t > (F.gift ??= 30)) { F.gift = F.t + 30; g.put(g.s.inv, 'ammo9', 12, 0, true); g.ui.hint('杰森从吊机上扔下来一盒子弹'); } if (e.hp <= 1 && !e.held) { if (F.stage < 3) { e.hp = 500; freeze(g, e, 4, 0); g.ui.hint('他跪了一下，又站了起来'); } else if (F.stage === 3) down(g, e); } if (F.stage === 4 && F.t > F.ask) { F.ask = F.t + 30; g.ui.hint('杰森：艾琳！'); } },
+      onStep: (g) => { const F = g.fight, e = boss(g); if (!fighting(g, 'rail') || !e) return; if (g.flag('gaveDose') && F.t > (F.gift ??= 30)) { F.gift = F.t + 30; g.put(g.s.inv, 'ammo9', 12, 0, true); g.ui.hint('杰森从吊机上扔下来一盒子弹'); } e.lane = F.stage > 1 ? g.world.def.track : null; if (e.hp <= 1 && !e.held) { if (F.stage < 3) { e.hp = 500; freeze(g, e, 4, 0, null, null, 'kneel'); g.ui.hint('他跪了一下，又站了起来'); } else if (F.stage === 3) down(g, e); } if (F.stage === 4 && F.t > F.ask) { F.ask = F.t + 30; g.ui.hint('杰森：艾琳！'); } },
     },
   },
 };
 /** He kneels on the track and does not get up again. */
-function down(g, e) { const F = g.fight; if (F.stage === 4) return; F.stage = 4; F.ask = F.t + 30; if (e.held) release(e); e.set('stagger'); e.stagLen = 1e9; hold(g, e, () => {}, (dt) => { e.t = 0.4e9; e.pose(dt); }); g.audio.ambience('inside'); g.lock++; (async () => { try { await g.ui.say(CUTS.final_known); g.ui.hint('束流台亮着'); await last(g); } finally { g.lock--; } })(); }
+function down(g, e) { const F = g.fight; if (F.stage === 4) return; F.stage = 4; F.ask = F.t + 30; if (e.held) release(e); e.set('stagger'); e.stagLen = 1e9; e.look2 = 'kneel'; hold(g, e, () => {}, (dt) => { e.t = 0.4e9; e.pose(dt); }); g.audio.ambience('inside'); g.lock++; (async () => { try { await g.ui.say(CUTS.final_known); g.ui.hint('束流台亮着'); await last(g); } finally { g.lock--; } })(); }
 /** The last thing that is hers to decide. */
 async function last(g) { const both = g.flag('aired') && g.flag('got_ring'), i = await g.ui.choice('他站起来，走进射线里。', both ? ['发射', '举拳'] : ['发射']); g.s.evac = 0; g.fight = null; return g.ending(both && i === 1 ? 'b' : 'a'); }

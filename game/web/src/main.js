@@ -47,7 +47,7 @@ class Game {
   /** pos is a place, or the id of the door she comes through; null is the middle of the room. */
   enter(id, pos, yaw, title) {
     if (this.fight?.id !== 'reaper1') this.fight = null; this.s.room = id; if (!title) this.s.visited[id] = 1; const R = (this.s.rooms[id] ??= { taken: {}, en: {} }), def = ROOMS[id]; this.world.scene?.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose?.(); });
-    this.world.load(id, this.s); if (!Array.isArray(pos)) { const d = def.doors.find((q) => q.id === pos), b = def.bounds; [pos, yaw] = d ? [d.arr, d.yaw] : [this.world.nearest((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), yaw ?? 0]; } const sc = this.world.scene; this.fx.reset(sc); this.hazards = []; this.shots = []; sc.add(this.player.rig.root); this.enemies = [];
+    this.world.load(id, this.s); if (!Array.isArray(pos)) { const d = def.doors.find((q) => q.id === pos), b = def.bounds; [pos, yaw] = d ? [d.arr, d.yaw] : [this.world.nearest((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), yaw ?? 0]; } const sc = this.world.scene; this.fx.reset(sc); this.hazards = []; this.shots = []; this.movers = []; sc.add(this.player.rig.root); this.enemies = [];
     if (!title) { for (const e of def.enemies ?? []) if (!R.en[e.id]?.gone && (R.en[e.id] || (!e.hidden && (!e.when || this.flag(e.when))))) this.enemies.push(new Enemy(this, e, R.en[e.id])); for (const it of def.items ?? []) if (lies(this, id, it)) this.world.addItem(it); shed(this, id); def.arrange?.(this); }
     this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); this.goalT = 0; if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.calm?.(this) ?? def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
   }
@@ -164,6 +164,7 @@ class Game {
     if (run) {
       const P = this.player, idle = this.lock > 0;
       if (!idle) { this.s.time += dt; if (this.fight) this.fight.t += dt; this.fever(dt); if (!P.deadT && !P.grab) { if (this.input.pressed('inv')) this.ui.inventory(0); else if (this.input.pressed('map')) this.ui.inventory(2); else if (this.input.pressed('pause')) this.pauseMenu(); } if (this.input.pressed('debug')) testMenu(this); }
+      if (!this.ui.busy && this.movers?.length) { for (const m of this.movers) m.step(dt); this.movers = this.movers.filter((m) => !m.gone); }
       if (!this.ui.busy) {
         if (!idle || P.deadT || P.pick) P.update(dt, this.input); else P.pose(dt, {}); if (!idle || P.deadT) for (const e of [...this.enemies]) e.update(dt);
         this.hazards = this.hazards.filter((h) => { h.t -= dt; if (Math.hypot(h.x - P.pos.x, h.z - P.pos.z) < h.r && !idle) { h.k = (h.k ?? 0) + dt; if (h.k > 0.5) { h.k = 0; P.damage(h.dps * 0.5, { dot: true, poison: h.poison }); } } return h.t > 0; });
@@ -173,7 +174,7 @@ class Game {
       this.volt = Math.max(0, (this.volt ?? 0) - dt); if (this.s.evac > 0 && !idle && !P.deadT && !this.s.hold) this.evacuate(dt); if (!idle && !P.deadT) this.world.def.onStep?.(this);
       this.ui.updateHud(); this.fx.tick(dt); this.world.updateCamera(this.player.pos, false, dt); this.direct(dt);
     }
-    if (!run || this.lock) this.ui.prompt(''); this.world.tick(dt, this.t); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.4); this.shakeV *= Math.exp(-dt * 7); if (!this.ui.busy) this.input.flush();
+    if (!run || this.lock) this.ui.prompt(''); this.world.tick(dt, this.t); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.4); this.white = Math.max(0, (this.white ?? 0) - dt * 0.8); this.post.mat.uniforms.bright.value = this.opt.bright * (1 + 14 * this.white * this.white); this.shakeV *= Math.exp(-dt * 7); if (!this.ui.busy) this.input.flush();
   }
   /** The needle in her shoulder: a cough now and then, which the blind one hears. */
   fever(dt) { if (this.maxHp() === PLAYER.hp) return; this.s.hp = Math.min(this.s.hp, this.maxHp()); if ((this.coughT = (this.coughT ?? 30) - dt) > 0) return; this.coughT = 25 + Math.random() * 15; this.audio.play('hurt'); this.ui.hint('她咳了一声'); for (const e of this.enemies) if (e.def.blind && Math.hypot(e.pos.x - this.player.pos.x, e.pos.z - this.player.pos.z) < 5) e.wake(); }

@@ -183,6 +183,15 @@ reg("m_bridge", "连廊大厅", room_bridge,
     [(55.0, 4.4)], ["二楼消防卷帘 6 号从大厅一侧落在 (50.5,0) 宽1.6 高2.3", "连廊门（两扇）(58.08,-4.30) 宽1.8 高2.4，墙面朝向西南30度", "面板灯：红变绿 (56.5,-5.2) 高1.4"], level=2, look=dict(target=.18, warm=1.2), py=PY)
 
 
+def sole(x, z, y, rot, right, m="soleb"):
+    """One small, even shoe print: ball and heel."""
+    if m not in MATS:
+        plain(m, (.060, .006, .004), .35, coat=.4)
+    M, s = at(x, z, y, rot), 1 if right else -1
+    for cy, a, b in ((.055, .036, .070), (-.075, .026, .034)):
+        mesh("sole", [(s * .006 * (cy > 0) + a * math.cos(k * math.pi / 8), cy + b * math.sin(k * math.pi / 8), 0) for k in range(16)], [tuple(range(16))], M, MATS[m])
+
+
 def staff2Y(x, z):
     return 0.0 if x < 41.5 else (4.6 if x > 48.3 or z < 10.9 else (x - 41.5) / 6.8 * 4.6)
 
@@ -212,12 +221,25 @@ def room_staff2():
         crate(43.0 + k * .9, 8.2 + .5 * (k % 2), rnd.uniform(-10, 10)), crate(43.1 + k * .9, 8.2 + .5 * (k % 2), rnd.uniform(-10, 10), .39)
     put("wheelchair_01", (46.9, 9.9, 0, 200)), A.body_bag(44.6, 9.9, 80), A.body_bag(44.7, 10.3, 86)
     # the nurse's prints come down the stairs in pairs and turn to the door; hers are small and even
-    for k in range(13):
-        x = 48.0 - k * .54
-        flat(x, 11.75 + (.09 if k % 2 else -.09), staff2Y(x, 11.8) + .19, .085, .23, "blooddry", 90)
-    for k in range(9):
-        q = k / 8
-        flat(41.2 - 1.6 * q + (.09 if k % 2 else -.09) * q, 11.7 - 6.0 * q ** 1.15 + (.09 if k % 2 else -.09) * (1 - q), .006, .085, .23, "blooddry", 0 if q > .3 else 50)
+    for k in range(26):
+        x = 41.5 + (k + .5) * 6.8 / n
+        if k % 2 == 0 or k > 22:
+            sole(x + .02, 11.75 + (.09 if k % 4 else -.09), (k + 1) * U / n + .006, 90, k % 4 == 0)
+    for k in range(4):
+        sole(48.6 + k * .42, 11.75 + (.09 if k % 2 else -.09), U + .006, 90, k % 2 == 0)
+    pts = [(41.2, 11.75), (40.7, 11.6), (40.3, 11.2), (40.05, 10.6), (39.9, 9.95), (39.8, 9.3), (39.7, 8.65), (39.65, 8.0), (39.6, 7.35), (39.55, 6.7), (39.5, 6.05), (39.5, 5.5)]
+    for k, ((x, z), (u, v)) in enumerate(zip(pts, pts[1:])):
+        a = math.atan2(-(v - z), u - x)
+        sole(x - .09 * math.sin(a) * (1 if k % 2 else -1), z - .09 * math.cos(a) * (1 if k % 2 else -1), .007, math.degrees(a) - 90, k % 2 == 0)
+    # stairwell furniture: ducts, hose, a dropped stretcher, notices, arrows painted on the wall by the escorts
+    box(Matrix(), (37.3, -12.88, 5.6), (50.4, -12.4, 6.1), MATS["ironplate"], .02), [box(Matrix(), (37.3 + k * 1.3, -12.9, 5.56), (37.36 + k * 1.3, -12.36, 6.14), MATS["ironplate"]) for k in range(11)]
+    G = at(37.0, 12.0, 1.0, 90)
+    box(G, (-.35, -.16, 0), (.35, 0, .75), MATS["enamelred"], .02), box(G, (-.29, -.165, .06), (.29, -.155, .69), MATS["glassm"]), letters(G @ T((0, -.17, .84)), "FIRE HOSE", .09, "enamelred", "bold", .003)
+    for k in range(3):
+        G = at(47.4 - k * 2.2, 12.89, staff2Y(47.4 - k * 2.2, 11.8) + 1.75, 180)
+        box(G, (-.35, -.006, -.05), (.18, 0, .05), MATS["wbB"]), mesh("ah", [(.18, -.007, -.14), (.42, -.007, 0), (.18, -.007, .14)], [(0, 1, 2)], G, MATS["wbB"])
+    letters(at(41.0, 12.89, 2.3, 180), "BLUE BANDS THIS WAY UP", .16, "wbB", "black", .003), sheet(at(38.6, 12.89, 1.7, 180), "ml_safe", .7), sheet(at(37.0, 6.2, 1.7, 90), "ml_notice", .5, 2), sheet(at(50.49, 9.2, U + 1.7, -90), "ml_line", .8, 1), sheet(at(48.9, 5.01, U + 1.65), "ml_blood", .55, -2)
+    A.garment(45.4, 6.2, "linen", y=U, s=1.5), papers(44.6, 6.3, U + .004, 6, .4), A.trace(49.4, 8.6, "drag1", .9, 0, U), A.hospital_bed(at(48.95, 9.4, U, 176), "linen", bare=True)
     lockers(at(37.0, 8.4, 0, 90), 6, open_=(1, 4)), put("metal_trash_can", (37.5, 12.4), only="metal_trash_can_rust"), put("cardboard_box_01", (40.9, 5.6, 0, 6)), put("cardboard_box_01", (40.8, 5.7, .42, -9)), A.garment(38.6, 9.4, "linen"), put("medical_box", (40.9, 9.9, 0, 20)), papers(39.4, 9.8, .003, 7, .4), chairs([(38.0, 11.9, 120)], "SchoolChair_01"), sheet(at(40.6, 12.89, 1.6, 180), "ml_tags", .7, 2)
     A.corpse("sit_medic", 49.9, 6.0, -60, y=U, pool=.6), put("tool_cart", (50.0, 8.6, U, -90)), sheet(at(47.6, 5.01, U + 1.6), "ml_bio", .5), band(46.4, 6.6, "W", U), band(46.55, 6.4, "W", U), band(46.2, 6.5, "B", U), A.mark(at(46.4, 5.0, U + 1.4), "handdrag", .7, 4), tape((42.4, 7.12), (45.4, 7.12), U + .8)
     pipe_run([(37.3, 7.1, 12.75), (50.3, 7.1, 12.75)], .07, "rust"), pipe_run([(37.15, .1, 12.7), (37.15, 7.3, 12.7)], .05, "rust")

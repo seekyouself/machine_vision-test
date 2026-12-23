@@ -65,6 +65,17 @@ export const WEAPONS = {
   spear: { ammo: 'spears', mag: 1, dmg: 120, range: 14, rate: 0.5, reload: 1.6, recoil: 0.7, noise: 0, poise: 110, pierce: true, silent: true },
 };
 
+/** What the big ones can do. wind: how long it can be seen coming; hit: how long it is dangerous; rest: how long it is paid for. from/to: distance it is used at; reach, arc: what it catches; step: metres a second forward while it lands;
+ *  rush: runs at that speed until something stops it (wall: how long a wall does); cool: seconds before the same again; only: fights it belongs to; late: only when he is badly hurt. */
+export const MOVES = {
+  fist: { act: 'fist', wind: 1.1, hit: 1.6, rest: 1.3, dmg: 30, rush: 4.6, from: 2.6, to: 9, cool: 8, wall: 2.4, voice: 'roar' },
+  grab: { act: 'grab', wind: 0.9, hit: 0.3, rest: 1.5, dmg: 15, from: 0, to: 1.7, reach: 1.45, arc: 0.6, step: 1.6, cool: 12, hold: true, voice: 'growl' },
+  needle: { act: 'needle', wind: 1.0, hit: 0.2, rest: 1.4, dmg: 20, from: 0.6, to: 2.4, reach: 1.9, arc: 0.40, step: 3.0, cool: 9, only: ['sky', 'rail'], voice: 'gurgle' },
+  slam: { act: 'slam', wind: 1.1, hit: 0.25, rest: 1.6, dmg: 30, from: 0, to: 2.6, reach: 1.8, arc: 1.3, step: 2.6, cool: 4, floor: true, voice: 'roar' },
+  drag: { act: 'drag', wind: 0.9, hit: 0.3, rest: 1.1, dmg: 24, from: 0, to: 2.5, reach: 2.2, arc: 1.25, step: 0.6, cool: 3, voice: 'growl' },
+  plough: { act: 'plough', wind: 1.2, hit: 1.5, rest: 1.0, dmg: 32, rush: 5.2, from: 3.2, to: 12, cool: 10, wall: 2.4, voice: 'roar' },
+};
+
 /** speed m/s, sight m, poise = damage taken before staggering */
 export const ENEMIES = {
   shambler: { name: '蹒跚者', voice: 'groan', hp: 105, speed: 0.72, wander: 0.35, turn: 1.7, radius: 0.27, sight: 7, reach: 0.80, grab: true, bite: 7, poise: 30, knock: 0.22, legs: true },
@@ -79,19 +90,19 @@ export const ENEMIES = {
   // behind a shield: go for the legs, get round it, or break it with a shotgun.
   riot: { name: '盾警', voice: 'groan', hp: 190, speed: 0.66, wander: 0.3, turn: 1.3, radius: 0.30, sight: 8, reach: 0.80, grab: true, bite: 8, poise: 60, knock: 0.10, legs: true, shield: true },
   // people with guns: gun.aim is the time there is to get out of the line.
-  cleaner: { name: '清理队员', voice: 'hurt', hp: 110, speed: 1.5, wander: 0, turn: 3.2, radius: 0.28, sight: 12, reach: 0, poise: 30, knock: 0.1, gun: { model: 'smg', range: 9, near: 2.5, aim: 0.9, burst: 3, gap: 0.14, dmg: 7, mag: 9, cool: 1.8, reload: 2.4 } },
-  kane: { name: '凯恩', voice: 'hurt', hp: 300, speed: 1.6, wander: 0, turn: 3.4, radius: 0.28, sight: 20, reach: 0, poise: 60, knock: 0, boss: true, next: 'kane2', gun: { model: 'handgun', range: 12, near: 3, aim: 0.9, burst: 2, gap: 0.22, dmg: 10, mag: 6, cool: 1.5, reload: 2.0 } },
-  kane2: { name: '凯恩', voice: 'roar', mutter: 'growl', hp: 600, speed: 1.55, wander: 0.5, turn: 2.6, radius: 0.36, sight: 30, reach: 1.6, swipe: 22, swipeTime: 1.0, cool: 1.1, charge: 4.4, stun: 2.0, poise: 150, knock: 0, boss: true, next: 'kane3' },
-  kane3: { name: '凯恩', voice: 'roar', mutter: 'scream', hp: 400, speed: 1.85, wander: 0.5, turn: 2.8, radius: 0.36, sight: 30, reach: 1.6, swipe: 22, swipeTime: 0.9, cool: 0.9, charge: 5.0, stun: 2.4, leap: [3.0, 5.0], leapDmg: 22, poise: 150, knock: 0, boss: true },
+  cleaner: { name: '清理队员', voice: 'hurt', hp: 150, speed: 1.5, wander: 0, turn: 3.2, radius: 0.28, sight: 12, reach: 0, poise: 30, knock: 0.1, gun: { model: 'smg', range: 9, near: 2.5, aim: 0.9, burst: 3, gap: 0.14, dmg: 6, mag: 9, cool: 1.8, reload: 2.4 } },
+  kane: { name: '凯恩', voice: 'hurt', hp: 420, speed: 1.6, wander: 0, turn: 3.4, radius: 0.28, sight: 20, reach: 0, poise: 60, knock: 0, boss: true, next: 'kane2', gun: { roll: 6, toss: 18, model: 'handgun', range: 12, near: 3, aim: 0.9, burst: 2, gap: 0.22, dmg: 10, mag: 6, cool: 1.5, reload: 2.0 } },
+  kane2: { name: '凯恩', voice: 'roar', mutter: 'growl', hp: 1150, speed: 1.55, wander: 0.5, turn: 2.6, radius: 0.36, sight: 30, reach: 1.6, swipe: 22, swipeTime: 1.35, cool: 1.0, moves: ['slam', 'drag'], regen: 5, poise: 150, knock: 0, boss: true, next: 'kane3' },
+  kane3: { name: '凯恩', voice: 'roar', mutter: 'scream', hp: 900, speed: 1.85, wander: 0.5, turn: 2.8, radius: 0.36, sight: 30, reach: 1.6, swipe: 22, swipeTime: 1.25, cool: 0.8, moves: ['slam', 'drag'], regen: 5, leap: [3.0, 5.0], leapDmg: 22, poise: 150, knock: 0, boss: true },
   // does not die: enough of it and he goes down on one knee for a while.
-  reaper: { name: '收割者', voice: 'roar', mutter: 'growl', hp: 420, speed: 1.35, wander: 0.5, turn: 2.2, radius: 0.42, sight: 30, reach: 1.65, swipe: 24, swipeTime: 1.1, cool: 1.1, charge: 4.6, stun: 2.4, poise: 190, knock: 0, boss: true, undying: true, kneel: 6 },
-  reaper2: { name: '收割者', voice: 'roar', mutter: 'growl', hp: 420, speed: 1.45, wander: 0.5, turn: 2.3, radius: 0.42, sight: 30, reach: 1.65, swipe: 26, swipeTime: 1.1, cool: 1.0, charge: 4.6, stun: 2.4, poise: 190, knock: 0, boss: true, undying: true, kneel: 5 },
-  reaper3: { name: '收割者', voice: 'roar', mutter: 'gurgle', hp: 700, speed: 1.45, wander: 0.5, turn: 2.4, radius: 0.46, sight: 30, reach: 1.85, swipe: 28, swipeTime: 1.05, cool: 1.0, charge: 4.6, stun: 2.4, poise: 190, knock: 0, boss: true, undying: true, last: true },
+  reaper: { name: '收割者', voice: 'roar', mutter: 'growl', hp: 420, speed: 1.35, wander: 0.5, turn: 2.2, radius: 0.42, sight: 30, reach: 1.65, swipe: 24, swipeTime: 1.35, cool: 1.0, moves: ['sweep', 'fist', 'grab'], poise: 190, knock: 0, boss: true, undying: true, kneel: 6 },
+  reaper2: { name: '收割者', voice: 'roar', mutter: 'growl', hp: 420, speed: 1.45, wander: 0.5, turn: 2.3, radius: 0.42, sight: 30, reach: 1.65, swipe: 24, swipeTime: 1.35, cool: 0.9, moves: ['sweep', 'fist', 'grab', 'needle'], poise: 190, knock: 0, boss: true, undying: true, kneel: 5 },
+  reaper3: { name: '收割者', voice: 'roar', mutter: 'gurgle', hp: 700, speed: 1.45, wander: 0.5, turn: 2.4, radius: 0.46, sight: 30, reach: 1.85, swipe: 24, swipeTime: 1.35, cool: 1.4, moves: ['sweep', 'fist', 'plough', 'needle'], leap: [3.0, 5.0], leapDmg: 28, poise: 190, knock: 0, boss: true, undying: true, last: true },
   // leads the pack; soft in the chest only while it howls.
-  alpha: { name: '低吼的那只', voice: 'growl', mutter: 'roar', hp: 620, speed: 3.6, wander: 0.8, turn: 4.6, radius: 0.36, sight: 20, reach: 1.15, swipe: 14, swipeTime: 0.6, cool: 2.0, leap: [1.6, 3.6], leapDmg: 18, poise: 120, knock: 0, short: true, pack: true, size: 1.4 },
+  alpha: { name: '低吼的那只', voice: 'growl', mutter: 'roar', hp: 900, speed: 3.6, wander: 0.8, turn: 4.6, radius: 0.36, sight: 20, reach: 1.15, swipe: 14, swipeTime: 0.6, cool: 2.0, leap: [1.6, 3.6], leapDmg: 18, poise: 120, knock: 0, short: true, pack: true, size: 1.4 },
   // blind: goes to what she last heard. Walk and she loses you; run, shoot or reload and she comes.
-  nora: { name: '诺拉', voice: 'scream', mutter: 'hum', hp: 900, speed: 1.35, wander: 0.5, turn: 2.6, radius: 0.32, sight: 30, reach: 1.60, swipe: 20, swipeTime: 1.0, cool: 0.9, poise: 160, knock: 0, boss: true, blind: true, rage: {} },
-  sturgeon: { name: '古斯塔夫', voice: 'roar', mutter: 'gurgle', hp: 1200, speed: 0, wander: 0, turn: 2.4, radius: 0.62, sight: 30, reach: 3.0, swipe: 22, poise: 330, knock: 0, boss: true, pool: true, gas: false },
+  nora: { name: '诺拉', voice: 'scream', mutter: 'hum', hp: 900, speed: 1.35, wander: 0.5, turn: 2.6, radius: 0.32, sight: 30, reach: 1.60, swipe: 20, swipeTime: 1.3, cool: 0.9, poise: 160, knock: 0, boss: true, blind: true, rage: {} },
+  sturgeon: { name: '古斯塔夫', voice: 'roar', mutter: 'gurgle', hp: 1200, speed: 0, wander: 0, turn: 2.4, radius: 0.62, sight: 30, reach: 3.0, swipe: 22, poise: 330, knock: 0, boss: true, pool: true, rush: true, gas: false },
 };
 
 export const PLAYER = { hp: 100, walk: 1.4, run: 3.15, back: 0.95, turn: 2.7, radius: 0.24, slots: 6, pouch: 8 };
