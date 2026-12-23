@@ -1,5 +1,4 @@
 """Traces of the outbreak: victims, blood trails, wall writing, collapse, barricades, abandoned belongings."""
-import json
 import math
 
 import bpy
@@ -7,10 +6,10 @@ from mathutils import Matrix, Vector, noise
 
 import interiors as I
 import kit
+import victims
 from interiors import RX, RY, S, at, debris, drape, flat, library, papers, put, quad, tube, wire
 from kit import MATS, RZ, T, add, box, cylinder, lamp, loft, mesh, new_mat, plain, rnd
 
-BODIES = {}
 WETMARKS = ("hand", "spatter", "drag", "steps", "w_dont", "w_help", "w_they", "w_sorry", "w_let", "w_ran")
 
 
@@ -22,14 +21,6 @@ def materials():
         wet = f.stem.startswith(WETMARKS)
         b = n.new("ShaderNodeBsdfPrincipled", {"Base Color": n.mix(1.0, im.outputs[0], (0.62, 0.55, 0.55, 1) if wet else (0.8, 0.8, 0.8, 1), "MULTIPLY"), "Roughness": 0.22 if wet else 0.7})
         n.surface(n.new("ShaderNodeMixShader", {0: im.outputs[1], 1: n.new("ShaderNodeBsdfTransparent").outputs[0], 2: b.outputs[0]}))
-    m, n = new_mat("corpse")
-    pos = n.new("ShaderNodeTexCoord").outputs["Object"]
-    c = n.new("ShaderNodeVertexColor", layer_name="Col").outputs[0]
-    c = n.mix(1.0, c, (0.42, 0.40, 0.38, 1), "MULTIPLY")
-    c = n.mix(n.math("MULTIPLY", n.ramp(n.noise(pos, 7, 8), 0.45, 0.66), 0.7), c, (0.018, 0.014, 0.010, 1))
-    fold = n.noise(n.new("ShaderNodeVectorMath", {0: pos, 1: (1, 1, 0.45)}, operation="MULTIPLY").outputs[0], 16, 3)
-    h = n.math("ADD", n.math("MULTIPLY", n.math("ABSOLUTE", n.math("SUBTRACT", fold, 0.5)), 2.4), n.math("MULTIPLY", n.noise(pos, 130, 3), 0.12))
-    n.surface(n.new("ShaderNodeBsdfPrincipled", {"Base Color": c, "Roughness": 0.72, "Normal": n.new("ShaderNodeBump", {"Height": h, "Strength": 0.9, "Distance": 0.022}).outputs[0]}))
     m, n = new_mat("bodybag")
     pos = n.new("ShaderNodeTexCoord").outputs["Object"]
     h = n.math("ABSOLUTE", n.math("SUBTRACT", n.noise(n.new("ShaderNodeVectorMath", {0: pos, 1: (1, .5, 1)}, operation="MULTIPLY").outputs[0], 9, 4), 0.5))
@@ -47,10 +38,6 @@ def materials():
     for k, c in (("clothA", (0.13, 0.05, 0.045)), ("clothB", (0.05, 0.07, 0.11)), ("clothC", (0.17, 0.15, 0.11)), ("clothD", (0.05, 0.075, 0.055)), ("linen", (0.15, 0.142, 0.118))):
         drape(k, c)
     I.stain("ash", (0.05, 0.045, 0.04), 0.95, 0.95, 1.0, 0.7, 3.0)
-    try:
-        BODIES.update(json.loads((kit.ASSETS / "bodies.json").read_text())) if not BODIES else None
-    except FileNotFoundError:
-        raise SystemExit("bodies.json is missing: cd game/web && node scripts/bodies.mjs <asset_dir>/bodies.json")
 
 
 # ---------------------------------------------------------------- marks
@@ -95,22 +82,9 @@ def casings(x, z, n, spread=0.3, y=0.0):
 
 
 # ---------------------------------------------------------------- the dead
-def corpse(key, x, z, rot=0.0, y=0.0, pool=0.0):
-    """Victim baked by web/scripts/bodies.mjs, e.g. sit_cop, prone_medic."""
-    me = bpy.data.meshes.get("bd_" + key)
-    if not me:
-        d = BODIES[key]
-        p = d["pos"]
-        me = bpy.data.meshes.new("bd_" + key)
-        me.from_pydata([(p[i], -p[i + 2], p[i + 1]) for i in range(0, len(p), 3)], [], [tuple(d["idx"][i:i + 3]) for i in range(0, len(d["idx"]), 3)])
-        c = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-        for i in range(len(p) // 3):
-            c.data[i].color = (*d["col"][3 * i:3 * i + 3], 1)
-        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-        me.materials.append(MATS["corpse"])
-    o = bpy.data.objects.new(key, me)
-    o.matrix_world = at(x, z, y, rot)
-    bpy.context.scene.collection.objects.link(o)
+def corpse(key, x, z, rot=0.0, y=0.0, pool=0.0, seed=None):
+    """Victim posed by victims.py, e.g. sit_cop, prone_medic. slump and chair sit on something 0.45 high."""
+    o = victims.victim(key, at(x, z, y, rot), seed)
     if pool:
         flat(x + rnd.uniform(-.1, .1), z + rnd.uniform(-.1, .1), y + 0.007, pool, pool * 0.85, "blood", rot + 20)
     return o

@@ -23,36 +23,40 @@ def blur(img, sigma):
     return np.stack([gaussian_filter(img[..., i], sigma, mode="nearest", truncate=3) for i in range(3)], -1)
 
 
-def grade(rgb, depth, exposure=1.5, fog=0.011):
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def grade(rgb, depth, target=0.15, fog=0.008, sat=1.0, black=0.018, warm=1.0):
+    """Exposes for the lit part of the frame and lets the rest fall to black. target: how bright that part ends up; fog: haze per metre; warm: split between cold shadows and warm highlights."""
+    luma = np.array([0.2126, 0.7152, 0.0722])
     h, w = depth.shape
     k = w / 1920
-    lights = np.minimum(rgb, 6.0)
-    near, mid, far = blur(lights, 6 * k), blur(lights, 28 * k), blur(lights, 110 * k)
-    d = np.minimum(depth, 60)
-    f = (1 - np.exp(-fog * np.maximum(d - 3, 0)))[..., None]
-    haze = np.array([0.020, 0.028, 0.036]) + 0.50 * far + 0.15 * mid
-    img = rgb * (1 - f) + haze * f
-    img += 0.06 * near + 0.045 * mid + 0.035 * far
-    img *= exposure
-    lum = img @ np.array([0.2126, 0.7152, 0.0722])
-    img = lum[..., None] + (img - lum[..., None]) * 0.88
-    img = np.maximum(img, 0)
+    rgb = rgb * np.clip(target / max(np.percentile(rgb @ luma, 88), 1e-4), 0.7, 4.0)
+    lights = np.minimum(rgb, 9.0)
+    near, mid, far = blur(lights, 5 * k), blur(lights, 26 * k), blur(lights, 120 * k)
+    f = (1 - np.exp(-fog * np.maximum(np.minimum(depth, 60) - 4, 0)))[..., None]
+    img = rgb * (1 - f) + (np.array([0.006, 0.009, 0.012]) + 0.42 * far + 0.10 * mid) * f + 0.045 * near + 0.05 * mid + 0.035 * far
+    lum = (img @ luma)[..., None]
+    img = lum + (img - lum) * sat * (0.70 + 0.36 * smooth(0.02, 0.30, lum) - 0.30 * smooth(0.8, 3.0, lum))
+    img = np.maximum(img - black, 0)
     img = (img * (2.51 * img + 0.03)) / (img * (2.43 * img + 0.59) + 0.14)
-    lum = np.clip(img @ np.array([0.2126, 0.7152, 0.0722]), 0, 1)[..., None]
-    img += (1 - lum) ** 3 * np.array([-0.002, 0.004, 0.009]) + lum * np.array([0.010, 0.003, -0.012])
+    lum = np.clip(img @ luma, 0, 1)[..., None]
+    img = img + (1 - lum) ** 4 * np.array([-0.003, 0.002, 0.007]) * warm + smooth(0.25, 0.9, lum) * np.array([0.012, 0.004, -0.012]) * warm
     y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
-    img *= (1 - 0.32 * np.clip((x ** 2 + y ** 2) / 2, 0, 1) ** 1.3)[..., None]
+    img = img * (1 - 0.46 * np.clip((x ** 2 * 0.9 + y ** 2 * 1.1) / 2, 0, 1) ** 1.15)[..., None]
     img = np.clip(img, 0, 1) ** (1 / 2.2)
-    img += np.random.default_rng(1).normal(0, 0.010, (h, w, 1))
+    img = img + (img - blur(img.astype(np.float32), 1.65 * k)) * 0.55
+    img = img + np.random.default_rng(1).normal(0, 1, (h, w, 1)) * (0.004 + 0.006 * (1 - lum))
     return (np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-INDOOR = dict(exposure=2.1, fog=0.022)
+LOOKS = {}                                                      # room (camera name without its number) -> settings for grade()
 
 
 def look(cam):
-    """Grade settings for a camera name: interiors sit under a heavier haze and a longer exposure."""
-    return INDOOR if cam.startswith(("office", "hall", "storage", "hotel")) else {}
+    return LOOKS.get(cam.rstrip("0123456789"), {})
 
 
 if __name__ == "__main__":
