@@ -13,7 +13,7 @@ export class Player {
   constructor(g) {
     this.g = g; this.rig = new Rig(character('player')); this.ground = new Grounding(this.rig, ['footL', 'footR', 'hips', 'chest'], 0.27); this.pos = new THREE.Vector3(); this.yaw = 0; this.weapons = {}; this.reset();
   }
-  reset() { this.aimT = this.cool = this.reload = this.slash = this.hurtT = this.inv = this.pick = this.quick = this.recoil = this.deadT = 0; this.pitch = 0; this.grab = null; this.stepD = 0; this.speed = 0; this.move = null; this.turnV = 0; this.lock = null; }
+  reset() { this.aimT = this.cool = this.reload = this.slash = this.hurtT = this.inv = this.pick = this.quick = this.recoil = this.deadT = this.shove = 0; this.pitch = 0; this.grab = null; this.stepD = 0; this.speed = 0; this.move = null; this.turnV = 0; this.lock = null; }
   get hp() { return this.g.s.hp; } set hp(v) { this.g.s.hp = v; }
   place(x, z, yaw) { this.pos.set(x, this.g.world.floorY(x, z), z); this.yaw = yaw; this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = yaw; }
   /** Put the equipped weapon in the right hand. */
@@ -24,7 +24,7 @@ export class Player {
   damage(n, src = {}) {
     if (this.deadT || this.inv > 0 && !src.dot) return false;
     this.hp = Math.max(0, this.hp - n); this.g.hurtFx = Math.min(1, this.g.hurtFx + n / 25);
-    if (!src.dot) { this.hurtT = src.light ? 0.25 : 0.5; this.reload = 0; this.g.audio.play('hurt'); this.g.shake(0.2); if (!src.grab) this.inv = 0.9; }
+    if (!src.dot) { this.hurtT = src.light ? 0.25 : 0.5; this.reload = 0; this.g.audio.play('hurt'); this.g.shake(0.2); if (!src.grab) this.inv = src.boss ? 1.7 : 1.35; }
     if (src.poison) this.g.s.poison = true;
     if (this.hp <= 0) this.die();
     return true;
@@ -33,11 +33,12 @@ export class Player {
 
   update(dt, input) {
     const g = this.g, w = g.world, it = g.equipped(), W = it && WEAPONS[it.id], cond = condition(this.hp);
-    this.cool -= dt; this.inv -= dt; this.recoil *= Math.exp(-dt * 9); this.hurtT = Math.max(0, this.hurtT - dt); this.move = null; let speed = 0, turn = 0, aim = false;
+    this.cool -= dt; this.inv -= dt; this.shove = Math.max(0, this.shove - dt); this.recoil *= Math.exp(-dt * 9); this.hurtT = Math.max(0, this.hurtT - dt); this.move = null; let speed = 0, turn = 0, aim = false;
     if (this.deadT) { this.deadT += dt; return this.pose(dt, {}); }
     if (g.s.poison) { this.poisonT = (this.poisonT ?? 0) + dt; if (this.poisonT > 1.6) { this.poisonT = 0; if (this.hp > 1) this.damage(1, { dot: true }); } }
     if (this.pick) { this.pick += dt * (this.pickLow ? 1.5 : 1.25); if (this.pick >= 1) this.pick = 0; return this.pose(dt, { pickup: this.pick || 0.999, low: this.pickLow }); }
     if (this.grab) { if (input.queue.size) this.grab.struggle(input.queue.size); return this.pose(dt, { grabbed: true }); }
+    if (this.shove > 0) return this.pose(dt, { shove: 1 - this.shove / 0.5 });
     if (this.hurtT > 0) return this.pose(dt, { hurt: Math.min(1, this.hurtT * 3) });
     if (this.quick > 0) { const s = Math.min(dt, this.quick); this.quick -= s; this.yaw = wrap(this.yaw + (Math.PI * s) / 0.32); return this.pose(dt, { turn: 1 }); }
 
@@ -75,7 +76,7 @@ export class Player {
     this.pose(dt, { aim, move: this.move, speed: Math.abs(speed), turn: this.move ? 0 : turn, slash: this.slash, reload: this.reload });
   }
   collide() {
-    const g = this.g; for (const e of g.enemies) { if (e.dead || e.mode === 'down' || e.air || e.def.pool) continue; const dx = this.pos.x - e.pos.x, dz = this.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1e-4, m = PLAYER.radius + e.def.radius; if (d < m) { this.pos.x += dx / d * (m - d); this.pos.z += dz / d * (m - d); } }
+    const g = this.g; for (const e of g.enemies) { if (e.dead || e.mode === 'down' || e.air || e.def.pool || this.inv > 0) continue; const dx = this.pos.x - e.pos.x, dz = this.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1e-4, m = PLAYER.radius + e.def.radius; if (d < m) { const y = e.def.boss ? 0.12 : e.mode === 'stagger' || e.mode === 'recover' ? 0.9 : 0.6, k = (m - d) / d; e.pos.x -= dx * k * y; e.pos.z -= dz * k * y; g.world.resolve(e.pos, e.def.radius * 0.92); this.pos.x += dx * k * (1 - y); this.pos.z += dz * k * (1 - y); } }   // shouldering past shoves them aside; just after a blow nothing holds you
     g.world.resolve(this.pos, PLAYER.radius); const y = g.world.floorY(this.pos.x, this.pos.z); this.pos.y += (y - this.pos.y) * 0.35;
   }
   /** The head turns to whatever matters nearby: something alive first, then something to pick up. */
@@ -103,7 +104,7 @@ export class Player {
   fire(it, W) {
     const g = this.g;
     if (it.mag <= 0) { if (g.count(W.ammo)) return this.startReload(it, W); g.audio.play('empty'); this.cool = 0.25; return g.ui.hint('没有弹药'); }
-    it.mag--; this.cool = W.rate; this.recoil = W.recoil; g.audio.shot(it.id); this.rig.root.updateMatrixWorld(true); const mz = this.muzzle(); g.fx.flash(mz); g.shake(W.recoil * 0.10); g.noise(this.pos, W.noise); g.s.shots++;
+    it.mag--; this.cool = W.rate; this.recoil = W.recoil; g.audio.shot(it.id); this.rig.root.updateMatrixWorld(true); const mz = this.muzzle(); g.fx.flash(mz); g.shake(W.recoil * 0.17); g.noise(this.pos, W.noise); g.s.shots++;
     const sum = new Map(), pellets = W.pellets ?? 1;
     for (let i = 0; i < pellets; i++) {
       const a = this.yaw + (W.spread ? (i / (pellets - 1) - 0.5) * 2 * W.spread + (Math.random() - 0.5) * 0.05 : (Math.random() - 0.5) * 0.02), d = dirOf(a), wall = g.world.ray(this.pos.x, this.pos.z, d.x, d.z, this.pitch < 0 ? 0.7 : 1.25), hits = [];

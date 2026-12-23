@@ -30,9 +30,9 @@ export const combineKey = (a, b) => [a, b].sort().join('+');
 
 export const WEAPONS = {
   knife: { dmg: 14, range: 1.45, arc: 0.75, rate: 0.55, melee: true, hitAt: 0.22 },
-  handgun: { ammo: 'ammo9', mag: 12, dmg: 19, range: 16, rate: 0.36, reload: 1.3, recoil: 0.7, noise: 13, poise: 14 },
-  shotgun: { ammo: 'shells', mag: 6, dmg: 15, pellets: 7, spread: 0.13, range: 8, rate: 1.0, reload: 2.2, recoil: 1.2, noise: 17, poise: 22, falloff: 2.2 },
-  magnum: { ammo: 'ammo44', mag: 6, dmg: 160, range: 18, rate: 0.95, reload: 1.9, recoil: 1.5, noise: 18, poise: 130, pierce: true },
+  handgun: { ammo: 'ammo9', mag: 12, dmg: 19, range: 16, rate: 0.36, reload: 1.3, recoil: 1.0, noise: 13, poise: 14 },
+  shotgun: { ammo: 'shells', mag: 6, dmg: 15, pellets: 7, spread: 0.13, range: 8, rate: 1.0, reload: 2.2, recoil: 1.7, noise: 17, poise: 22, falloff: 2.2 },
+  magnum: { ammo: 'ammo44', mag: 6, dmg: 160, range: 18, rate: 0.95, reload: 1.9, recoil: 2.0, noise: 18, poise: 130, pierce: true },
 };
 
 /** speed m/s, sight m, poise = damage taken before staggering */
@@ -42,10 +42,10 @@ export const ENEMIES = {
   cop: { name: '海港分局警员', voice: 'groan', hp: 145, speed: 0.74, wander: 0.35, turn: 1.8, radius: 0.28, sight: 7.5, reach: 0.80, grab: true, bite: 8, poise: 42, knock: 0.16, legs: true },
   nurse: { name: '护士', voice: 'groan', hp: 90, speed: 0.88, wander: 0.4, turn: 2.1, radius: 0.25, sight: 7, reach: 0.80, grab: true, bite: 7, poise: 26, knock: 0.26, legs: true },
   patient: { name: 'C 病区病人', voice: 'groan', hp: 80, speed: 0.98, wander: 0.4, turn: 2.2, radius: 0.24, sight: 6.5, reach: 0.80, grab: true, bite: 6, poise: 22, knock: 0.30, legs: true },
-  runner: { name: '疾行者', voice: 'scream', mutter: 'groan', hp: 75, speed: 2.75, wander: 0.6, turn: 4.2, radius: 0.25, sight: 10, reach: 1.05, swipe: 11, swipeTime: 0.62, cool: 0.9, leap: [1.7, 3.4], leapDmg: 14, poise: 24, knock: 0.3 },
+  runner: { name: '疾行者', voice: 'scream', mutter: 'groan', hp: 75, speed: 2.75, wander: 0.6, turn: 4.2, radius: 0.25, sight: 10, reach: 1.05, swipe: 11, swipeTime: 0.62, cool: 1.4, leap: [1.7, 3.4], leapDmg: 14, poise: 24, knock: 0.3 },
   bloater: { name: '肿胀者', voice: 'gurgle', hp: 300, speed: 0.55, wander: 0.25, turn: 1.3, radius: 0.40, sight: 8, reach: 1.10, swipe: 15, swipeTime: 1.0, cool: 1.6, vomit: 5.0, poise: 90, knock: 0, gas: true },
-  crawler: { name: '爬行者', voice: 'groan', hp: 60, speed: 0.55, wander: 0.2, turn: 1.8, radius: 0.30, sight: 5, reach: 0.95, swipe: 8, swipeTime: 0.7, cool: 1.3, poise: 40, knock: 0, low: true },
-  dog: { name: '丧尸犬', voice: 'growl', hp: 48, speed: 3.9, wander: 0.8, turn: 6.0, radius: 0.27, sight: 11, reach: 0.95, swipe: 7, swipeTime: 0.55, cool: 1.1, leap: [1.2, 2.9], leapDmg: 11, poise: 18, knock: 0, short: true },
+  crawler: { name: '爬行者', voice: 'groan', hp: 60, speed: 0.55, wander: 0.2, turn: 1.8, radius: 0.30, sight: 5, reach: 0.95, swipe: 8, swipeTime: 0.7, cool: 1.8, poise: 40, knock: 0, low: true },
+  dog: { name: '丧尸犬', voice: 'growl', hp: 48, speed: 3.9, wander: 0.8, turn: 6.0, radius: 0.27, sight: 11, reach: 0.95, swipe: 7, swipeTime: 0.55, cool: 1.8, leap: [1.2, 2.9], leapDmg: 11, poise: 18, knock: 0, short: true },
   brute: { name: '追猎者', voice: 'roar', mutter: 'gurgle', hp: 780, speed: 1.35, wander: 0.5, turn: 2.2, radius: 0.42, sight: 20, reach: 1.65, swipe: 27, swipeTime: 1.15, cool: 1.1, charge: 3.7, poise: 150, knock: 0, boss: true },
   // blind: goes to what it last heard. Walk and she loses you; run, shoot or reload and she comes.
   matron: { name: '护士长', voice: 'scream', mutter: 'hum', hp: 1150, speed: 1.45, wander: 0.5, turn: 2.6, radius: 0.32, sight: 30, reach: 1.70, swipe: 22, swipeTime: 1.0, cool: 0.9, poise: 160, knock: 0, boss: true, blind: true, rage: {} },

@@ -131,7 +131,8 @@ class Game {
     }
     this.world.tick(dt, this.t); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.4); this.shakeV *= Math.exp(-dt * 7); if (!this.ui.busy) this.input.flush();
   }
-  frame(dt) { this.update(dt); this.draw(); }
+  /** A blow that lands stops the clock for a few hundredths of a second. */
+  frame(dt) { if (this.freeze > 0) { this.freeze -= dt; dt *= 0.06; } this.update(dt); this.draw(); }
   draw() {
     const u = this.post.mat.uniforms; u.t.value = (this.t * 60 % 97) | 0; u.hurt.value = Math.min(1, this.hurtFx + (this.state === 'play' && condition(this.s.hp).k === 1 ? 0.22 + Math.sin(this.t * 6) * 0.08 : 0));
     if (this.cut) return; const c = this.world.camera, plate = !!this.world.plate, q = c.quaternion.clone();

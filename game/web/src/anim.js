@@ -138,6 +138,10 @@ export function posePlayer(r, dt, st) {
     r.reach('L', 0.16, 1.38 + sin(t * 15) * 0.05, 0.36, [1, -0.6, 0], [-1.9, 0, 0]); r.reach('R', -0.16, 1.36 + cos(t * 14) * 0.05, 0.36, [1, -0.6, 0], [-1.9, 0, 0]);
     return r.end(dt, 16);
   }
+  if (st.shove >= 0) {                                                          // both palms into its chest, a step behind them
+    const u = st.shove, k = u < 0.25 ? u / 0.25 : 1 - sm(0.45, 1, u); r.rec = null; r.jaw = 0.3 * k; r.lookAt = 0; r.rot('hips', 0.10 * k); r.rot('spine', 0.30 * k - 0.05); r.rot('head', -0.15 * k); r.hip.set(0, -0.06, 0.10 * k); r.foot('L', 0.12, 0, 0.24 * k + 0.05); r.foot('R', -0.12, 0, -0.24 * k, 0.3 * k);
+    r.reach('L', 0.13, 1.34, 0.22 + 0.40 * k, [1, -0.6, 0], [-1.0, 0, 0]); r.reach('R', -0.13, 1.34, 0.22 + 0.40 * k, [1, -0.6, 0], [-1.0, 0, 0]); return r.end(dt, 34);
+  }
   if (st.hurt > 0) { r.play('hitChest', (1 - st.hurt) * CLIPS.hitChest.T); r.settle(); r.jaw = 0.20 * st.hurt; r.lookAt = 0; r.reach('L', 0.10, 1.12, 0.20); return r.end(dt); }
 
   const knife = st.weapon === 'knife';
@@ -155,14 +159,14 @@ export function posePlayer(r, dt, st) {
   if (st.aim) {
     const pit = st.pitch * 0.55, rc = st.recoil, tw = long ? -0.45 : -0.10;
     r.hip.set(sin(t * 0.8) * 0.006, -0.045 + br * 0.002, -0.02 * rc); r.foot('L', 0.12, 0, 0.17); r.foot('R', -0.12, 0, -0.17, 0.05); r.rot('hips', 0.03, tw * 0.5, 0);
-    r.rot('spine', 0.05 - pit * 0.4 - rc * 0.10 + br * 0.006, tw * 0.3 + sin(t * 0.9) * 0.012, 0); r.rot('chest', -pit * 0.3 - rc * 0.08, tw * 0.2, 0); r.rot('head', -pit * 0.35 + 0.04, -tw * 0.9, long ? -0.12 : 0);
+    r.rot('spine', 0.05 - pit * 0.4 - rc * 0.10 + br * 0.006, tw * 0.3 + sin(t * 0.9) * 0.012, 0); r.rot('chest', -pit * 0.3 - rc * 0.13, tw * 0.2, 0); r.rot('head', -pit * 0.35 + 0.04, -tw * 0.9, long ? -0.12 : 0);
     if (st.reload > 0) {
       const k = sin(st.reload * Math.PI);
       if (long) { r.reach('R', -0.15, 1.16, 0.20, [0.8, -1, -0.4], [-1.25, 0.1, 0]); r.reach('L', 0.02 - 0.05 * k, 1.12 - 0.10 * abs(sin(st.reload * 16)), 0.38, [1, -1, 0], [-1.2, 0, 0.5]); }
       else { r.reach('R', -0.09, 1.24, 0.30, [0.9, -1, -0.2], [-1.9, 0.2, 0]); r.reach('L', 0.02 + 0.12 * k, 1.17 - 0.24 * k, 0.28 - 0.14 * k, [1, -1, 0], [-1.3, -0.3, 0]); }
       return r.end(dt, 14);
     }
-    const hand = [-H + -pit - rc * 0.55, 0, 0.28];
+    const hand = [-H + -pit - rc * 0.62, 0, 0.28];
     if (long) {
       const y = 1.30 + st.pitch * 0.10, z = 0.20 - rc * 0.09, f = 0.34;
       r.reach('R', -0.12, y, z, [1, -0.7, -0.4], hand); r.reach('L', -0.070, y + sin(pit) * f - 0.022, z + cos(pit) * f, [0.8, -1, 0], [-H - pit, 0.95, -0.35]);
@@ -170,7 +174,7 @@ export function posePlayer(r, dt, st) {
       const L = 0.46 - rc * 0.07, y = 1.40 + sin(pit) * L + rc * 0.05, z = cos(pit) * L;
       r.reach('R', -0.045, y, z, [0.9, -1, -0.1], hand); r.reach('L', 0.012, y - 0.030, z - 0.004, [0.9, -1, -0.1], [-H - pit + 0.10, 0.30, -0.62]);
     }
-    return r.end(dt, rc > 0.2 ? 40 : 16);
+    return r.end(dt, rc > 0.2 ? 60 : 20);
   }
   if (long) { r.reach('R', -0.16, 0.98 + sw * 0.015, 0.16 + co * 0.02 * mv, [1, -0.3, -0.8], [-1.05, 0.95, 0]); r.reach('L', 0.15, 1.16 + sw * 0.02, 0.29 + co * 0.02 * mv, [1, -1, -0.3], [-1.3, 0, 0.6]); }
   else if (danger > 0.5 && !run) r.reach('L', 0.06, 1.06 + br * 0.008, 0.19, [1, -0.5, -0.4]);
@@ -216,6 +220,11 @@ export function poseZombie(r, dt, st, kind) {
     const W = 1 / side * 0.6; r.mix(A * min(1, side + 0.1), 'armL', -1.55 - g * 0.15 + n1 * 0.10, 0, -0.16); r.mix(A, 'foreL', -0.40 - g * 0.6 + n2 * 0.06); r.mix(A, 'handL', -0.45); r.mix(A * min(1, W + 0.1), 'armR', -1.45 - g * 0.25 - n2 * 0.10, 0, 0.16); r.mix(A, 'foreR', -0.55 - g * 0.4 + n1 * 0.06); r.mix(A, 'handR', -0.55);
     if (g) { r.add('spine', 0.10 + sin(t * 12) * 0.08); r.add('head', 0.45 + sin(t * 14) * 0.25, 0.35, 0.3); }
   }
+  if (st.flinch > 0.05 && m !== 'grab') { const q = st.flinch * (brute ? 0.5 : 1), d = st.dir < 0 ? -1 : 1; r.add('spine', d * 0.30 * q, sin(sd + t * 3) * 0.22 * q); r.add('chest', d * 0.16 * q); r.add('head', d * 0.35 * q, 0, 0.2 * q); r.add('armL', 0, 0, 0.35 * q); r.add('armR', 0, 0, -0.35 * q); }
+  if (m === 'lunge') {                                                         // rears up, then throws its whole weight forward
+    const w = sm(0, 0.45, u) * (1 - sm(0.52, 0.66, u)), f = sm(0.52, 0.70, u); r.add('spine', -0.30 * w + 0.42 * f); r.add('head', -0.25 * w - 0.25 * f); r.mix(1, 'armL', -1.9 * w - 2.05 * f - 0.3, 0, 0.45 * w - 0.10 * f); r.mix(1, 'armR', -1.9 * w - 1.95 * f - 0.3, 0, -0.45 * w + 0.10 * f); r.mix(1, 'foreL', -0.9 * w - 0.15 * f); r.mix(1, 'foreR', -0.9 * w - 0.15 * f); r.jaw = 0.4; return r.end(dt, 26);
+  }
+  if (m === 'recover' && st.miss) { const k = sm(0, 0.12, u) * (1 - sm(0.55, 1, u)); r.add('spine', 0.55 * k, 0.25 * k); r.add('head', 0.30 * k); r.mix(k, 'armL', -0.7, 0, 0.15); r.mix(k, 'armR', -0.5, 0, -0.15); r.settle(); }
   if (m === 'swipe') {                                                         // the claw lands at 0.52 of the swing
     if (brute) { r.play(u < 0.62 ? 'hook' : 'hookRec', u < 0.62 ? sm(0, 0.62, u) * CLIPS.hook.T : (u - 0.62) / 0.38 * CLIPS.hookRec.T); r.hip.z *= 0.6; r.settle(); r.jaw = 0.4; }
     else { const T = CLIPS.zScratch.T, k = u < 0.52 ? u / 0.52 * 0.47 : 0.47 + (u - 0.52) / 0.48 * 0.40; r.play('zScratch', k * T); if (mat) r.add('armL', -0.9 * sin(u * Math.PI), 0, 0.2); const hit = sm(0.40, 0.55, u) * (1 - sm(0.75, 1, u)); r.add('spine', -0.30 * hit); r.add('chest', -0.15 * hit); r.add('armR', -0.35 * hit); r.add('head', -0.3 - 0.4 * hit); r.settle(); }
@@ -255,6 +264,7 @@ export function poseDog(r, dt, st) {
   r.rot('neck', 0.25 + sin(t * 1.3) * 0.05, 0); r.rot('head', -0.15, sin(t * 0.8 + r.seed) * 0.25 * (run ? 0 : 1)); r.rot('jaw', m === 'chase' || m === 'ready' ? 0.35 + sin(t * 9) * 0.15 : 0.08); r.rot('tail', 0.3, sin(t * 3) * 0.3);
   if (m === 'stagger') { r.rot('spine', 0, 0.5 * sin(u * 3.1), 0); r.rot('head', 0.4, 0.5); }
   if (m === 'swipe') { const k = sin(min(1, u * 1.1) * 3.14); r.rot('spine', -0.15 * k); r.rot('neck', 0.25 - 0.5 * k); r.rot('head', -0.2 * k, sin(u * 18) * 0.3 * k); r.rot('jaw', 0.8 * (1 - k * 0.6)); r.hip.z = 0.16 * k; }
+  if (st.flinch > 0.05) { r.rot('spine', 0, 0.5 * st.flinch, 0); r.rot('head', 0.3 * st.flinch, 0.5 * st.flinch); }
   if (m === 'eat') { r.rot('neck', 0.95); r.rot('head', 0.35 + sin(t * 8) * 0.12); r.rot('jaw', 0.3 + sin(t * 8) * 0.2); }
   r.end(dt, 18);
 }
