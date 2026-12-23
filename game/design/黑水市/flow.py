@@ -205,13 +205,13 @@ eupper police <eupper
 eupper chief pressKey
 police clockroom towerKey
 clockroom tv_roof !relay
-ehall tv_b1 !radio
+ehall tv_b1 !tvSquad
 tv_b1 tunnel
 tunnel subway
 tunnel pump
 subway s_disp <s_disp
 tunnel s_disp
-subway train !moved
+subway train !reaper2
 train s_shaft
 s_shaft underpass
 underpass pk_gate
@@ -220,7 +220,7 @@ park pk_tent
 park pk_shed
 park pk_green gardenKey
 pk_gate pk_green <pk_green
-park quay wireCutter
+park quay !quayOpen
 quay q_hall
 q_hall q_office
 q_hall q_shop
@@ -230,7 +230,7 @@ q_touch q_lab aquaKey
 q_hall q_ctrl aquaKey
 q_lab sewer
 q_tunnel q_tank !drained
-q_ctrl q_tank <q_ctrl
+q_ctrl q_tank <q_tank
 sewer basin
 basin q_tunnel <basin
 q_tank q_sky !boss_aqua
@@ -277,18 +277,22 @@ power m_power fuse power
 staffCard m_boss guardKey staffCard
 chipA m_proj staffCard chipA
 chipB m_cook staffCard chipB
-twoKeys m_bridge chipA,chipB twoKeys
 reaper1 m_ring2 chipA,chipB reaper1
+twoKeys m_bridge chipA,chipB,reaper1 twoKeys
 shutter police - shutter
 pressKey squad - pressKey
 tapeRoom tv_arch pressKey tape
 tower chief pressKey towerKey
 relay tv_ctrl tape relay
 radio tv_roof relay radio
+tvSquad tv_stud radio tvSquad
 traction pump - traction
 moved s_disp traction moved
+reaper2 subway moved reaper2
 gardenKey pk_shed - gardenKey
 wireCutter pk_green gardenKey wireCutter
+missile pk_tent - missile
+packLead park wireCutter,missile quayOpen
 aquaKey q_office - aquaKey
 valve sewer - valve
 drained q_ctrl valve drained
@@ -298,12 +302,14 @@ medCard h_xray - medCard
 r1 records - reagentA
 r2 pharm medCard reagentB
 r3 ward - reagentC
-vaccine h_mix reagentA,reagentB,reagentC vaccine
+mixed h_mix reagentA,reagentB,reagentC mixed
+vaccine h_chem mixed vaccine
 liftPower h_dir vaccine liftPower
-coldCode h_dir vaccine coldCode
+coldCode morgue liftPower coldCode
 blue h_cold coldCode blue
 red voss blue red
-gold lab red gold
+kstock cold red kstock
+gold lab red,kstock gold
 kane testroom gold kane
 destruct testroom kane destruct
 ending l_rail destruct END'''

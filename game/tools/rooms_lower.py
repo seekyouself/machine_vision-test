@@ -1527,7 +1527,7 @@ def room_tramhill():
     w = lambda z, y: (0, rise(z) + y, z)
     tube([at(0, z, rise(z) + 6.0).translation for z in (30, 10, 1, -4.0)], .012, MATS["black"]), tube([at(0, z, rise(z) + 6.1).translation for z in (-12, -20, -30)], .012, MATS["black"])
     wire([(0, rise(-12) + 6.1, -12), (1.4, rise(-11) + 4.6, -11.3), (3.4, rise(-11) + 3.9, -11.2), (4.2, rise(-11.4) + 4.0, -11.4), (4.0, rise(-11) + 2.4, -10.9), (3.55, rise(-10.6) + .9, -10.6), (3.0, rise(-10.2) + .06, -10.1), (2.1, rise(-9.9) + .03, -9.9)], .013)
-    put("fire_hydrant", (4.3, 5.4, rise(5.4) + .03), only="fire_hydrant_aged"), K.D.mailbox(on_hill(-4.3, 4.6, .03, 90)), K.D.news_box(on_hill(4.35, 3.0, .03, -90), MATS["mailblue"], "HARBOR POST"), put("trashbag", (4.3, 1.4, rise(1.4) + .03)), put("trashbag", (-4.4, -3.6, rise(-3.6) + .03, 40)), K.D.street_sign(on_hill(-4.35, -11.9, 0, 0), "CANAL ST"), put("metal_trash_can", (4.35, 4.3, rise(4.3) + .03))
+    put("fire_hydrant", (4.3, 5.4, rise(5.4) + .03), only="fire_hydrant_aged"), K.D.mailbox(on_hill(-4.3, 4.6, .03, 90)), K.D.news_box(on_hill(4.35, 3.0, .03, -90), "mailblue", "HARBOR POST"), put("trashbag", (4.3, 1.4, rise(1.4) + .03)), put("trashbag", (-4.4, -3.6, rise(-3.6) + .03, 40)), K.D.street_sign(on_hill(-4.35, -11.9, 0, 0), "CANAL ST"), put("metal_trash_can", (4.35, 4.3, rise(4.3) + .03))
     A.corpse("prone_man", 2.6, 6.1, 40, rise(6.1), pool=1.2), A.corpse("sit_cop", -4.35, -9.9 + 6.0 - .6, 90, rise(-4.5) + .03, pool=.8), A.luggage(-3.0, -.4, 30, 5) if False else None, A.trace(-2.2, 4.2, "steps", .5, 190, rise(4.2) + .06)
     for x, z, a in ((-1.9, 9.0, 40), (-1.4, 8.3, 100), (1.6, 10.8, 10)):
         put("vintage_suitcase", (x, z, rise(z), a), only="suitcase_01")
@@ -1725,3 +1725,8 @@ I.CAMERAS.update({"under1": ((-7.55, .95, 1.30), (1.2, 1.20, -.75), 24), "under2
 I.WALK["under"] = [[-8, -1.7, 8, 1.7], [3, 1.7, 6.4, 5.2]]
 I.FLOOR_Y["under"] = lambda x, z: 0.0
 grade.LOOKS["under"] = dict(target=.17, fog=.012, sat=1.05, black=.011, warm=1.1)
+
+
+for _k in ("rooms_bw_city", "rooms_bw_tv", "rooms_bw_sub", "rooms_bw_park"):                     # Blackwater City's own rooms, kept out of the shared list
+    if (Path(__file__).parent / f"{_k}.py").exists():
+        __import__(_k)
