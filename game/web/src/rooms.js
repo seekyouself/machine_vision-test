@@ -60,7 +60,7 @@ export const ROOMS = {
     floorY: (x) => (x < -6.6 ? 0.10 : Math.abs(x) > 4.05 ? 0.15 : 0),
     build(k, st) {
       const box = (x, y, w, d, h, a = 0) => k.solid(x, -y, w, d, h, (a * PI) / 180);
-      box(-13, 9, 13.2, 6.0, 9); box(-13, 18.6, 13.2, 6.0, 9); box(-13, 4.5, 13.2, 3.4, 9); box(-6.0, 4.3, 1.2, 1.5, 9);                                        // blocks either side of the alley
+      box(-13, 9, 13.2, 6.0, 9); box(-13, 18.6, 13.2, 6.0, 9); box(-13, 4.5, 13.2, 3.4, 9); box(-6.0, 4.3, 1.2, 1.5, 9); box(3.6, 4.3, 2.1, 1.6, 1.3); box(5.5, 4.4, 0.7, 1.3, 0.7); box(-5.3, 20.2, 1.1, 1.6, 1); box(-4.6, 5.4, 0.3, 0.3, 3);                                        // blocks either side of the alley
       box(1.4, 11, 1.95, 5.1, 1.0, 38); box(-2.7, 16.6, 1.95, 5.1, 1.0, 172); box(2.9, 19.4, 1.95, 5.1, 1.0, -14);
       box(-2.3, 11.15, 4.4, 0.1, 0.9, 19.5);                                                            // police tape
       box(-4.45, 10.4, 0.3, 0.3, 3); box(4.6, 14.6, 0.35, 0.35, 3); box(4.75, 7.6, 0.4, 0.4, 0.7); box(6.2, 12.4, 0.5, 0.75, 1.1); box(-5.6, 9.9, 0.9, 1.4, 0.7); box(-5.25, 8.9, 0.55, 0.6, 0.5); box(5.8, 5.9, 0.6, 0.6, 0.9);
@@ -83,7 +83,7 @@ export const ROOMS = {
     },
     doors: [{ id: 't1', at: [-18.6, -15.2], style: 'metal', to: { room: 'hall', pos: [5.9, -6.2], yaw: 0 } },
       { id: 't2', at: [6.3, -13.9], style: 'glass', flag: 'power', lockMsg: '奥尔德旅馆的电子门锁没有通电。', to: { room: 'hotel', pos: [-3, 3.8], yaw: PI } },
-      { id: 't3', at: [6.2, -4.87], r: 0.85, style: 'glass', to: { room: 'diner', pos: [-4.2, 1.5], yaw: H } }, { id: 't4', at: [-6.25, -11.13], r: 0.85, style: 'glass', flag: 'power', lockMsg: ['科尔文药店。自动门没有通电。', '绿色的十字灯牌一闪一闪的，靠的是蓄电池。'], to: { room: 'drug', pos: [3.2, 1.6], yaw: -H } }],
+      { id: 't3', at: [5.95, -5.35], r: 1.25, style: 'glass', to: { room: 'diner', pos: [-4.2, 1.5], yaw: H } }, { id: 't4', at: [-6.25, -11.13], r: 0.85, style: 'glass', flag: 'power', lockMsg: ['科尔文药店。自动门没有通电。', '绿色的十字灯牌一闪一闪的，靠的是蓄电池。'], to: { room: 'drug', pos: [3.2, 1.6], yaw: -H } }],
     items: [{ id: 't_herbB', item: 'herbB', pos: [-8.6, 0.10, -15.2], at: [-8.6, -14.9] }, { id: 't_ribbon', item: 'ribbon', n: 2, pos: [-15.9, 0.10, -13.0], at: [-15.9, -13.1], scale: 2 }, { id: 't_ammo', item: 'ammo9', n: 14, pos: [5.4, 0.15, -9.2], at: [5.4, -9.2] }, { id: 't_red', item: 'herbR', pos: [-5.9, 0.15, -16.8], at: [-5.7, -16.8] }],
     spots: [
       { id: 'trunk', at: [0.0, -13.4], r: 0.95, run: async (g) => { if (g.flag('trunk')) return g.ui.say(['后备箱已经空了。']); g.setFlag('sawTrunk'); if (!g.has('carKey')) { g.audio.play('locked'); return g.ui.say(['17 号警车。后备箱锁着。', '方向盘上贴着一张便签：“去马洛餐馆看看还有没有人。马上回来。——布兰特”', '餐馆就在前面街角，霓虹灯还亮着。']); } await g.ui.say(['17 号警车。']); if (await g.ui.choice('用车钥匙打开后备箱？', ['打开', '算了']) !== 0) return; g.audio.play('unlock'); if (!(await g.give('storageKey', 1))) return; g.setFlag('trunk'); g.take('carKey'); await g.readFile('policeLog'); g.addFile('policeLog'); await g.ui.say(['身后传来玻璃碎裂的声音……']); g.audio.play('scream'); g.spawn('t_runner'); } },

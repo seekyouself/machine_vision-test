@@ -2,7 +2,7 @@
 // Prints a map per room (# wall, . seen, o partly, X hidden from the camera in use, digit = a camera that would show it) and --write stores
 // the grids the game uses to pick a camera (src/vis.json).
 import { launch, game } from './lib.mjs';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2), write = args.includes('--write'), quiet = args.includes('--quiet'), only = args.find((a) => !a.startsWith('--'))?.split(',');
 const b = await launch(), { page, errors } = await game(b, { w: 160, h: 90, start: false });
 const res = await page.evaluate(async (only) => {
@@ -25,4 +25,4 @@ const res = await page.evaluate(async (only) => {
 await b.close(); let T = 0, B1 = 0, B2 = 0; const lines = [], store = {};
 for (const [id, r] of Object.entries(res)) { let n = 0, bad = 0, never = 0; const rows = []; for (let j = 0; j < r.h; j++) { let L = ''; for (let i = 0; i < r.w; i++) { const m = j * r.w + i; if (!r.reach[m]) { L += ' '; continue; } n++; const v = r.vis[r.px[m]][m], best = Math.max(...r.plates.map((p) => r.vis[p][m])); if (v < 4) bad++; if (best < 4) never++; L += v >= 6 ? '.' : v >= 4 ? 'o' : best >= 5 ? String(r.plates.findIndex((p) => r.vis[p][m] === best) + 1) : 'X'; } rows.push(L); } T += n; B1 += bad; B2 += never; lines.push(`${id.padEnd(10)} cells ${String(n).padStart(4)}  hidden now ${(bad / n * 100).toFixed(0).padStart(3)}%  hidden from every camera ${(never / n * 100).toFixed(0).padStart(3)}%  (x0 ${r.x0} z0 ${r.z0})`); if (!quiet) lines.push(...rows.map((l) => '    ' + l));
   store[id] = Object.fromEntries(r.plates.map((p) => [p, r.vis[p].map((v) => v.toString(9)).join('')])); }
-console.log(lines.join('\n')); console.log(`all rooms: hidden now ${(B1 / T * 100).toFixed(1)}%, hidden from every camera ${(B2 / T * 100).toFixed(1)}%`, errors); if (write) writeFileSync('src/vis.json', JSON.stringify(store));
+console.log(lines.join('\n')); console.log(`all rooms: hidden now ${(B1 / T * 100).toFixed(1)}%, hidden from every camera ${(B2 / T * 100).toFixed(1)}%`, errors); if (write) writeFileSync('src/vis.json', JSON.stringify(only ? { ...JSON.parse(readFileSync('src/vis.json', 'utf8')), ...store } : store));
