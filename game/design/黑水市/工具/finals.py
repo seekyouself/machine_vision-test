@@ -13,7 +13,7 @@ while time.time()<end:
         if c and time.time()-os.path.getmtime(f)>1500: todo.append((key(j['id']),j['id'],c))
     if not todo: print('nothing to do'); break
     _,r,c=min(todo); t=time.time(); c=c[:4]
-    try: p=subprocess.run(['nice','-n','12',S+'venv/bin/python',G+'tools/render_rooms.py',S+'assets',O[:-1],'--cam',*c,'--size','1280x720','--samples','24','--threads','3'],cwd=S,env=env,capture_output=True,text=True,timeout=1500); e=p.stderr[-300:]
+    try: p=subprocess.run(['nice','-n','12',S+'venv/bin/python',G+'tools/render_rooms.py',S+'assets',O[:-1],'--cam',*c,'--size','1280x720','--samples','24','--threads','4'],cwd=S,env=env,capture_output=True,text=True,timeout=1500); e=p.stderr[-300:]
     except subprocess.TimeoutExpired: e='timeout'
     got=[x for x in c if os.path.exists(O+x+'.exr') and os.path.getmtime(O+x+'.exr')>t]
     if got:

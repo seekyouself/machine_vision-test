@@ -25,13 +25,13 @@ def only_face(s, out, res):
 
 # faces ------------------------------------------------------------------------------------------------ landmark, dx, dy, dz (cm), radius
 BOY = MASC + [(172, .25, -.15, .05, 2.4), (152, 0, -.15, .10, 1.8), (205, -.05, .05, -.05, 1.8), (17, 0, .02, .06, .8)]
-def carrier(s, y0, y1, th=.016, off=.013, wide=1.0, strap=.115, name='vest', paint=None, tris=3800, extra=None, side_=True, back=.03):
+def carrier(s, y0, y1, th=.019, off=.013, wide=1.0, strap=.115, name='vest', paint=None, tris=3800, extra=None, side_=True, back=.03):
     """A light armoured vest over the shirt: front and back panel, shoulder straps, side straps, and what `extra` hangs on it."""
     Y = lambda y: y * s.h; W = s.w * wide
     def dr(fd, b):
         lo, hi = [-.26 * W, Y(y0) - .02, -.24], [.26 * W, Y(1.49), .26]
         def panel(X, Y_, Z):
-            d = b(X, Y_, Z); sh = np.maximum(d - off - th, off - d); ax = np.abs(X); top = Y(y1) - .018 * np.cos(np.clip(ax / .08, 0, 1.5)) + (Z < 0) * back; reg = np.maximum(np.maximum(Y_ - top, Y(y0) - Y_), ax - W * np.interp(Y_ / s.h, [y0, 1.18, 1.27, 1.36], [.158, .165, .138, .108])); st = np.maximum(np.abs(ax - strap * W * .72) - .026 * W, Y(1.30) - Y_); return smax(sh, np.minimum(reg, st), .005)
+            d = b(X, Y_, Z); q_ = np.where(Z < 0, .008, .002); sh = np.maximum(d - off - th - q_, off - d); ax = np.abs(X); top = Y(y1) - .018 * np.cos(np.clip(ax / .08, 0, 1.5)) + (Z < 0) * back; reg = np.maximum(np.maximum(Y_ - top, Y(y0) - Y_), ax - W * np.interp(Y_ / s.h, [y0, 1.18, 1.27, 1.36], [.158, .165, .138, .108])); st = np.maximum(np.abs(ax - strap * W * .72) - .031 * W, Y(1.30) - Y_); return smax(sh, np.minimum(reg, st), .005)
         fd.add(panel, lo, hi, k=0)
         if side_:
             for y in (y0 + .055, y0 + .115): fd.add(lambda X, Y_, Z, y=y: np.maximum(np.maximum(np.abs(b(X, Y_, Z) - off - th * .8) - .003, np.abs(Y_ - Y(y)) - .016), np.maximum(.10 * W - np.abs(X), np.abs(X) - .195 * W)), [-.26 * W, Y(y) - .03, -.14], [.26 * W, Y(y) + .03, .18], k=.001)
@@ -52,12 +52,12 @@ def ages(s, k=1.0, frown=1.0):
             for c, w, a in C: z = f & (np.linalg.norm(x[:, :2] - c[:, :2].mean(0), axis=1) < .06 * g); d, t = near_curve(x[z][:, :2] @ np.array([[1, 0, 0], [0, 1, 0]]), np.c_[c[:, :2], np.zeros(len(c))]); m[z] = np.maximum(m[z], np.exp(-(d / (w * g)) ** 2) * a * (.35 + .65 * np.sin(np.pi * np.clip(t, .06, .94))))
             r['col'] = mix(r['col'], r['col'] * [.66, .52, .48], m * .75 * k); r['h'] = r['h'] - m * .0016 * k; return r
         p['paint'] = paint
-def crew(s, n=2300, length=.016, seed=1, width=.0040, low=0, up=.22, thin=0):
+def crew(s, n=2300, length=.016, seed=1, width=.0040, low=.007, up=.22, thin=0):
     """Clipped hair: short tufts that stand a little off the skull, forward and up at the brow, down at the sides."""
     R, Nn, r = scalp(s, int(n * 1.3), seed, low); out = []; top = s.H.field.ax[1][-1]
     for p, nn in zip(R, Nn):
         if thin and r.random() < thin * ss(.02, .07, p[2]) * ss(.045, .02, abs(p[0])): continue
-        side_ = ss(.62, .90, abs(nn[0])); t = np.array([.35 * np.sign(p[0]) * (1 - side_), -.9 * side_ - .25 * (nn[2] < -.3), .8 * (1 - side_) * (nn[2] > -.3) - .5 * side_]) + r.normal(0, .28, 3); t = unit(t - nn * (t @ nn)); L = length * r.uniform(.6, 1.2) * (1 - .65 * side_); d = unit(t + nn * up); q = [p - nn * .001, p + d * L * .4 + nn * .0008, p + d * L * .75 + nn * .0008, p + d * L * .95 + t * L * .10]; out.append((np.array(q), width * r.uniform(.6, 1.3), nn))
+        side_ = ss(.62, .90, abs(nn[0])); t = np.array([.35 * np.sign(p[0]) * (1 - side_), -.9 * side_ - .25 * (nn[2] < -.3), .8 * (1 - side_) * (nn[2] > -.3) - .5 * side_]) + r.normal(0, .20, 3); t = unit(t - nn * (t @ nn)); L = length * r.uniform(.6, 1.2) * (1 - .65 * side_); d = unit(t + nn * up); q = [p - nn * .001, p + d * L * .4 + nn * .0008, p + d * L * .75 + nn * .0008, p + d * L * .95 + t * L * .10]; out.append((np.array(q), width * r.uniform(.6, 1.3), nn))
     hair(s, out, seg=2)
 def fall_hair(s, n=300, length=.5, seed=1, width=.010, low=0, lift=.004, part=.004, front=.5):
     """Long thin hair: parted, down the skull, then hanging clear of the shoulders. The upper part follows the head, the rest the chest."""
@@ -279,13 +279,13 @@ def reaper3(out, res):
     s.gear('spikes', sp_, spp, 1100, .0040); s.finish(out, res=res)
 
 def mei_clothes(s):
-    H = s.h; W = s.w; at = s.at; Y = lambda y: y * H; pale = dict(dirt=.38, wear=.20, seed=6)
+    H = s.h; W = s.w; at = s.at; Y = lambda y: y * H; pale = dict(dirt=.45, wear=.20, seed=6)
     def pants(q, c): R = q['rest']; y = R[:, 1] / H; h = -np.exp(-(R[:, 2] / .0014) ** 2) * (y < .95) * .0006; hem = np.exp(-((y - .085) / .0012) ** 2) * .0007; return mix(c, c * .75, np.exp(-(R[:, 2] / .0014) ** 2) * (y < .95) * .5), h - hem
-    s.garment('trousers', .013, s.keep_legs(1.03, .052), pt.cloth('#8fb0ab', '#56706d', pattern=pants, bloods=.12, **pale), 2600, pin=lambda v: ss(.955, .995, v[:, 1] / H), grow=.075, bend=.22, frames=30)
+    s.garment('trousers', .013, s.keep_legs(1.03, .052), pt.cloth('#a4b3ae', '#66736f', pattern=pants, gore_at=[(P([.10, .52 * H, .08]), .05)], **pale), 2600, pin=lambda v: ss(.955, .995, v[:, 1] / H), grow=.075, bend=.22, frames=30)
     kt = s.keep_top(.885, .36, neck=.082, front=.0); vee = lambda v: np.where((v[:, 2] > 0) & (v[:, 1] > Y(1.325)), np.abs(v[:, 0]) - .062 * np.clip((v[:, 1] / H - 1.325) / .105, 0, 1.3), 1)
     def top(q, c):
         R = q['rest']; a, b = pocket(R, .066, Y(1.265), .032, .038); e = np.where(R[:, 2] > 0, np.abs(np.abs(R[:, 0]) - .062 * np.clip((R[:, 1] / H - 1.325) / .105, 0, 1.3) - .012), 1) * (R[:, 1] > Y(1.31)) + (R[:, 1] <= Y(1.31)); c = mix(c, c * .62, np.maximum(b * .7, np.exp(-(e / .0012) ** 2) * .7)); p = ss(.0042, .0034, np.abs(R[:, 0] - .078)) * ss(.034, .032, np.abs(R[:, 1] - Y(1.285))) * (R[:, 2] > 0); return mix(c, hexc('#26303c'), p), a + p * .002
-    s.garment('scrubs', .012, lambda v: np.minimum(kt(v), vee(v)), pt.cloth('#8fb0ab', '#56706d', pattern=top, bloods=.16, gore_at=[(P([-.05, 1.05 * H, .12]), .08)], **pale), 3600, pin=lambda v: ss(.030, 0, s.neckring(v, .082, .02, 0)) * .9, grow=.060, bend=.22)
+    s.garment('scrubs', .012, lambda v: np.minimum(kt(v), vee(v)), pt.cloth('#a4b3ae', '#66736f', pattern=top, gore_at=[(P([-.05, 1.05 * H, .12]), .08)], **pale), 3600, pin=lambda v: ss(.030, 0, s.neckring(v, .082, .02, 0)) * .9, grow=.060, bend=.22)
     kc = s.keep_top(.845, .050, neck=.090, front=.0); op = lambda y: np.interp(y, [.84, 1.0, 1.15, 1.30, 1.44], [.088, .070, .052, .062, .070]) * W / .89
     def keep(v): g = kc(v); return np.where(v[:, 2] > 0, np.minimum(g, np.abs(v[:, 0]) - op(v[:, 1] / H)), g)
     def knit(q, c):
@@ -293,7 +293,7 @@ def mei_clothes(s):
         for x in (-.105, .105): a, b = pocket(R, x * W / .89, Y(.965), .036, .040); h = h + a * 1.6; c = mix(c, c * .55, b * .7)
         for i in range(5): d_ = np.hypot(R[:, 0] - op(y) - .012, R[:, 1] - Y(.90 + i * .105)); b = (R[:, 2] > 0) * ss(.0078, .0070, d_); c = mix(c, hexc('#2e2a26'), b); h = h + b * .002
         return c, h
-    s.garment('cardigan', .024, keep, pt.cloth('#6d5f63', '#3a3235', weave='knit', dirt=.45, wear=.30, rough=.95, pattern=knit, bloods=.18, gore_at=[(along(s, 'R', 1.6), .07), (P([.13, 1.00 * H, .06]), .06)], seed=8), 4600, pin=lambda v: np.maximum(ss(.034, 0, s.neckring(v, .090, .02, 0)) * .9, .4 * np.exp(-((v[:, 1] / H - 1.41) / .025) ** 2)), grow=.060, bend=.5, frames=32)
+    s.garment('cardigan', .024, keep, pt.cloth('#6d5f63', '#3a3235', weave='knit', dirt=.45, wear=.30, rough=.95, pattern=knit, gore_at=[(along(s, 'R', 1.6), .07), (P([.13, 1.00 * H, .06]), .06)], seed=8), 4600, pin=lambda v: np.maximum(ss(.034, 0, s.neckring(v, .090, .02, 0)) * .9, .8 * ss(.085, .065, s.armlen(v)[0]) * s.armlen(v)[1] + .4 * np.exp(-((v[:, 1] / H - 1.41) / .025) ** 2)), grow=.060, bend=.5, frames=32)
     s.boots(pt.leather('#b9b7ac', .55, dirt=.6, regions=[(lambda q: ss(.022, .019, q[:, 1]), '#6f6a5e', .8)]), top=.070, sole=.020, tris=900, k=.92)
 def nora_clothes(s):
     H = s.h; W = s.w; at = s.at; Y = lambda y: y * H; B2 = skirtfield(s, .40, .172); sh0 = s.shell; s.shell = lambda off, k_, it=6, step=2, base=None: sh0(off, k_, it, step, B2); kt = s.keep_top(.42, .43, neck=.088, front=.28); keep = lambda v: np.where((v[:, 1] < Y(.96)) & (np.abs(v[:, 0]) < .220), v[:, 1] - Y(.42), kt(v))
@@ -313,7 +313,7 @@ def jason(out, res):
     name = word('KRONOS', .083, Y(1.372), .062, '#b4b8b8')
     def shirt(q, c): r, h = plac(q, c, '#1c1e20', h=H); r = patch(q['rest'], r, -.012, Y(1.33), .034, arm=1); return r, h
     s.garment('trousers', .011, s.keep_legs(1.04, .13), pt.cloth('#2a2c30', '#17181a', weave='canvas', dirt=.40, wear=.50, pattern=lambda q, c: seams(q, c, H)), 3200, pin=lambda v: np.maximum(ss(.965, 1.0, v[:, 1] / H), ss(.17, .14, v[:, 1]) * .8), grow=.065, bend=.4, frames=30)
-    s.garment('shirt', .012, s.keep_top(.94, .012, front=.12, neck=.086), pt.cloth('#565b62', '#2c2f34', dirt=.35, wear=.35, pattern=shirt, gore_at=[(P([-.30, 1.02, .02]), .05)], bloods=.10), 4000, pin=lambda v: np.maximum(ss(.026, 0, s.neckring(v, .086, .02, .12)) * .9, ss(1.03, .985, v[:, 1] / H) * (~s.armlen(v)[1])), grow=.050)
+    s.garment('shirt', .012, s.keep_top(.94, .012, front=.12, neck=.086), pt.cloth('#565b62', '#2c2f34', dirt=.35, wear=.35, pattern=shirt, gore_at=[(P([-.30, 1.02, .02]), .05)]), 4000, pin=lambda v: np.maximum(ss(.026, 0, s.neckring(v, .086, .02, .12)) * .9, ss(1.03, .985, v[:, 1] / H) * (~s.armlen(v)[1])), grow=.050)
     collar(s, pt.cloth('#4c5158', dirt=.35, bloods=.05), r=.070, gap=.26, off=.019, leaf=.036); s.boots(pt.leather('#17171a', .42, wear=.6, dirt=.5, regions=[(lambda q: ss(.026, .023, q[:, 1]), '#0c0c0d', .85)]), top=.20, sole=.026, tris=1600, k=1.07)
     back = word('KRONOS', 0, Y(1.345), .20, '#9a9e9e', z=-1); sub = word('SECURITY', 0, Y(1.300), .135, '#7d8181', z=-1); chest = word('KRONOS', -.062, Y(1.318), .078, '#9a9e9e')
     base = pt.cloth('#1d1f23', weave='canvas', dirt=.30, wear=.55, rough=.86)

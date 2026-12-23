@@ -49,9 +49,9 @@ def room_ward():
     x0, z0, x1, z1, H = -6.8, -3.4, 6.8, 3.4, 3.0
     floor(x0, z0, x1, z1, "lino"), K.tile_ceiling(x0, z0, x1, z1, H, .12, .0)
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 13.6, H, "tilewhite", "paintgreen", 1.35, [(7.6, 1.8, 2.25, "swing", "rustpaint")], band="enamel"), K.slab(S, 13.6, H, "tilewhite", "paintgreen", 1.35, band="enamel")
-    K.slab(W, 6.8, H, "tilewhite", "paintgreen", 1.35, [(3.4, 1.7, 2.2, "swing", "rustpaint", True)], band="enamel"), K.slab(E, 6.8, H, "tilewhite", "paintgreen", 1.35, [(4.6, 1.0, 2.1, "metal", "DISPENSARY")], band="enamel")
-    quad(N @ T((7.6, -.03, 2.60)), 1.5, .38, "sg_theatre"), A.mark(N @ T((7.6, -.16, 1.35)), "hands", 1.3, 4), A.mark(N @ T((5.7, -.03, 1.9)), "w_quiet", 1.35, -4)
+    K.slab(N, 13.6, H, "tilewhite", "paintgreen", 1.35, band="enamel"), K.slab(S, 13.6, H, "tilewhite", "paintgreen", 1.35, band="enamel")
+    K.slab(W, 6.8, H, "tilewhite", "paintgreen", 1.35, [(3.4, 1.7, 2.2, "swing", "rustpaint", False, 16)], band="enamel"), K.slab(E, 6.8, H, "tilewhite", "paintgreen", 1.35, [(4.6, 1.0, 2.1, "metal", "LABORATORY")], band="enamel")
+    quad(N @ T((8.2, -.03, 1.75)), 1.5, .75, "sg_ward") if False else A.mark(N @ T((7.6, -.03, 1.45)), "hands", 1.3, 4), A.mark(N @ T((5.7, -.03, 1.9)), "w_quiet", 1.35, -4)
     # beds in rows; everyone was tied down
     for i, x in enumerate((-5.4, -3.3, -1.5)):
         A.hospital_bed(at(x, -2.2, 0, rnd.uniform(-4, 4)), bare=i == 1), A.iv_stand(x + .62, -2.9, i * 40), box(N @ T((x + 6.8, -.03, 1.55)), (-.45, -.03, -.10), (.45, 0, .10), MATS["stainless"], .01)
@@ -87,7 +87,7 @@ def room_pharm():
     x0, z0, x1, z1, H = -3.1, -2.6, 3.1, 2.6, 2.9
     floor(x0, z0, x1, z1, "tiledirty"), K.tile_ceiling(x0, z0, x1, z1, H, .06, .0)
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 6.2, H, "tilewhite", "paintcream", 1.35, band="enamel"), K.slab(S, 6.2, H, "tilewhite", "paintcream", 1.35, band="enamel"), K.slab(W, 5.2, H, "tilewhite", "paintcream", 1.35, [(1.2, 1.0, 2.1, "metal", "WARD C")], band="enamel"), K.slab(E, 5.2, H, "tilewhite", "paintcream", 1.35, band="enamel")
+    K.slab(N, 6.2, H, "tilewhite", "paintcream", 1.35, band="enamel"), K.slab(S, 6.2, H, "tilewhite", "paintcream", 1.35, [(1.0, 1.0, 2.1, "metal", "MIXING")], band="enamel"), K.slab(W, 5.2, H, "tilewhite", "paintcream", 1.35, [(1.2, 1.0, 2.1, "metal", "STAIRS")], band="enamel"), K.slab(E, 5.2, H, "tilewhite", "paintcream", 1.35, band="enamel")
     # two walls of drugs, looted from the bottom up
     for F, L, a in ((N, 3.9, .15), (E, 3.4, .1)):
         for z in (.10, .52, .94, 1.36, 1.78, 2.20):
@@ -103,12 +103,12 @@ def room_pharm():
     put("chemistry_set", D @ T((-.75, .05, .93)), s=.9), put("bunsen_burner", D @ T((-.22, .1, .93))), put("vintage_microscope", D @ T((1.02, .08, .93)) @ RZ(150))
     for i, (x, r, h) in enumerate(((.18, .070, .30), (.42, .055, .24), (.62, .042, .18))):
         G = D @ T((x, -.12, .93))
-        lathe(G, [(0, .004), (r, .004), (r, h), (r * 1.08, h + .01)], MATS["tankglass"], 24), cylinder(G, r * .94, h * (.72, .35, .12)[i], MATS["serum"], n=20), text(G @ T((0, -r - .01, h * .5)), "852"[i], .06, MATS["ink"], depth=.001)
+        lathe(G, [(0, .004), (r, .004), (r, h), (r * 1.08, h + .01)], MATS["tankglass"], 24), cylinder(G, r * .94, h * (.72, .35, .12)[i], MATS["serum"], n=20), text(G @ T((0, -r - .01, h * .5)), "ABC"[i], .06, MATS["ink"], depth=.001)
     papers(-.1, -.4, .935, 6, .2), lamp("POINT", D @ Vector((.42, -.35, 1.25)), 5, (.3, 1, .75), .08), I.bankers_lamp(D @ T((-1.05, .25, .93)))
     # cold cabinet still humming
     C = E @ T((4.45, -.02, 0))
     box(C, (-.45, -.62, 0), (.45, 0, 1.95), MATS["panelwhite"], .02), box(C, (-.40, -.63, .12), (.40, -.60, 1.85), MATS["tankglass"], .01), box(C, (-.38, -.55, .15), (.38, -.05, 1.82), MATS["hole"]), lamp("AREA", C @ Vector((0, -.35, 1.75)), 9, (.6, .85, 1), .4, aim=C @ Vector((0, -.9, .4)))
-    A.corpse("sit_medic", -1.75, 2.2, 176, pool=1.0), A.mark(S @ T((4.85, -.03, 1.1)), "spatter1", .9), A.mark(S @ T((2.6, -.03, 1.8)), "w_forgive", 1.4, 3), put("industrial_storage_cart", (2.3, 1.9, 0, 80), s=.8), put("cardboard_box_01", (.9, 2.2, 0, 10)), put("cardboard_box_01", (.95, 2.18, .30, 40), s=.8), put("medical_box", (1.35, 1.9, 0, 30), s=.8), oxygen(-2.8, 2.3)
+    A.corpse("sit_medic", -1.75, 2.2, 176, pool=1.0), A.mark(S @ T((4.85, -.03, 1.1)), "spatter1", .9), A.mark(S @ T((2.6, -.03, 1.8)), "w_forgive", 1.4, 3), put("industrial_storage_cart", (-.6, 2.15, 0, 0), s=.8), put("cardboard_box_01", (.9, 2.2, 0, 10)), put("cardboard_box_01", (.95, 2.18, .30, 40), s=.8), put("medical_box", (1.35, 1.9, 0, 30), s=.8), oxygen(-2.8, 2.3)
     papers(-.8, .9, .002, 16, .8), A.glass_bits(-.6, .8, 200, .6), A.glass_bits(1.4, .6, 120, .4), debris(0, .6, 0, 90, 1.2, "ceil", .013), flat(-.4, 1.0, .004, 1.6, 1.1, "puddle"), flat(1.6, .8, .005, .9, .7, "slimestain"), A.trace(-1.6, .5, "steps", .5, 200), A.garment(.5, 1.3, "linen", s=1.4), A.trace(-2.0, .2, "drag1", .6, 170, length=1.8)
     K.tube_light(at(-.4, -.2, H), 1.2, .8), K.tube_light(at(1.6, 1.9, H), 1.2, .25), lamp("AREA", at(-2.6, 2.2, 2.6).translation, 40, (.55, .7, 1), 1, aim=at(0, 0, 0).translation)
 
@@ -119,7 +119,7 @@ def room_morgue():
     x0, z0, x1, z1, H = -3.8, -3.1, 3.8, 3.1, 2.9
     floor(x0, z0, x1, z1, "tiledirty"), A.torn_ceiling(x0, z0, x1, z1, H, "concmoss", [(-1.4, .6, .5, .35)])
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 7.6, H, "tilesq", None), K.slab(S, 7.6, H, "tilesq", "paintgreen", 1.8, band="enamel"), K.slab(E, 6.2, H, "tilesq", "paintgreen", 1.8, [(3.9, .95, 2.05, "metal", "PUMPS")], band="enamel"), K.slab(W, 6.2, H, "tilesq", "paintgreen", 1.8, [(1.6, 1.3, 2.2, "swing", "rustpaint")], band="enamel")
+    K.slab(N, 7.6, H, "tilesq", None), K.slab(S, 7.6, H, "tilesq", "paintgreen", 1.8, band="enamel"), K.slab(E, 6.2, H, "tilesq", "paintgreen", 1.8, [(3.9, .95, 2.05, "metal", "COLD STORE")], band="enamel"), K.slab(W, 6.2, H, "tilesq", "paintgreen", 1.8, [(1.6, 1.3, 2.2, "swing", "rustpaint")], band="enamel")
     # cold drawers, 6 x 3; some were opened from the inside
     B = N @ T((1.0, -.05, .12))
     box(B, (-.06, -.02, -.12), (5.70, .05, 2.42), MATS["stainless"], .01)
@@ -133,7 +133,7 @@ def room_morgue():
                 G = M @ T((-.42, -.03, 0)) @ RZ(-112)
             else:
                 G = M @ T((-.42, -.03, 0))
-            box(G, (0, -.05, .04), (.84, 0, .72), MATS["stainless"], .012), box(G, (.66, -.085, .32), (.74, -.05, .46), MATS["chrome"], .01), box(G, (.10, -.055, .50), (.30, -.05, .60), MATS["white"]), text(G @ T((.20, -.058, .55)), f"{'ABC'[2 - r]}{c + 1}", .07, MATS["ink"], depth=.001)
+            box(G, (0, -.05, .04), (.84, 0, .72), MATS["stainless"], .012), box(G, (.66, -.085, .32), (.74, -.05, .46), MATS["chrome"], .01), box(G, (.10, -.055, .50), (.30, -.05, .60), MATS["white"]), text(G @ T((.20, -.058, .55)), "SEPT 31" if (c, r) == (4, 1) else f"SEPT {11 + r * 6 + c}", .05, MATS["ink"], depth=.001)
     body(at(1.44, -2.28, .30, 0)), A.mark(B @ T((1.41, -.08, 1.2)), "handdrag", .30, 8), A.mark(B @ T((3.2, -.075, 1.3)), "hands", 1.0, -6)
     # two slabs with gutters
     for x, a in ((-1.3, 4), (1.5, -3)):
@@ -158,7 +158,7 @@ def room_theatre():
     x0, z0, x1, z1, H = -5.6, -4.6, 5.6, 4.6, 4.4
     floor(x0, z0, x1, z1, "bluetile"), box(at(0, 0), (x0, -z1, H), (x1, -z0, H + .1), MATS["paintgreen"])
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    for F, L, g in ((N, 11.2, ()), (S, 11.2, [(5.6, 1.9, 2.25, "swing", "rustpaint")]), (W, 9.2, ()), (E, 9.2, ())):
+    for F, L, g in ((N, 11.2, ()), (S, 11.2, [(5.6, 1.9, 2.25, "swing", "rustpaint")]), (W, 9.2, ()), (E, 9.2, [(8.0, 1.0, 2.1, "metal", "DIRECTOR")])):
         K.slab(F, L, H, "tilesq", "paintgreen", 2.35, g, band="enamel")
     # gallery window: rows of students' chairs behind filthy glass
     box(N, (1.6, -.04, 2.55), (9.6, .02, 4.0), MATS["hole"]), box(N, (1.6, -.05, 2.55), (9.6, -.045, 4.0), MATS["dirtyglass"])

@@ -25,8 +25,8 @@ def room_hospital():
     K.tile_ceiling(x0, z0, x1, z1, H, .13, .08)
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
     K.slab(N, 12, H, "tilewhite", "paintgreen", 1.35, [(4.62, .95, 2.1, "wood")], band="enamel"), K.slab(S, 12, H, "tilewhite", "paintgreen", 1.35, [(10.0, 1.7, 2.2, "swing", "rustpaint", False, 24)], band="enamel")
-    K.slab(W, 6.4, H, "tilewhite", "paintgreen", 1.35, band="enamel"), K.slab(E, 6.4, H, "tilewhite", "paintgreen", 1.35, [(4.4, 1.9, 2.25, "swing", "rustpaint", True)], band="enamel")
-    for F, a, L in ((N, 0, 4.0), (N, 5.24, 12), (S, 0, 9.0), (W, 0, 6.4)):                               # bed bumpers
+    K.slab(W, 6.4, H, "tilewhite", "paintgreen", 1.35, [(3.9, .95, 2.1, "wood")], band="enamel"), K.slab(E, 6.4, H, "tilewhite", "paintgreen", 1.35, [(4.4, 1.9, 2.25, "swing", "rustpaint", False, 16)], band="enamel")
+    for F, a, L in ((N, 0, 4.0), (N, 5.24, 12), (S, 0, 9.0), (W, 0, 3.3)):                               # bed bumpers
         box(F, (a, -.05, .84), (L, 0, .98), MATS["bench"], .012)
     quad(N @ T((4.62, -.03, 2.42)), 1.1, .30, "sg_records")
     # triage desk
@@ -34,7 +34,7 @@ def room_hospital():
     box(D, (-1.3, -.35, 0), (1.3, .35, 1.02), MATS["panelwhite"], .01), box(D, (-1.36, -.42, 1.02), (1.36, .42, 1.06), MATS["stainless"], .008), box(D, (-1.3, -.36, .08), (1.3, -.345, .22), MATS["stainless"])
     K.screen(D @ T((-.75, .12, 1.06)) @ RZ(172), "screen1", energy=0), papers(-4.1, -1.75, 1.065, 12, .22), put("clipboard", (-3.5, -1.8, 1.06, 20)), put("korean_public_payphone_01", N @ T((3.3, 0, 1.45)), wall=True)
     A.drop("medical_box", -3.4, -1.55, 100, (0, 0), 1.06, .6), A.corpse("sit_medic", -2.80, -1.70, 82, pool=1.0), A.mark(at(-3.02, -1.72, .62, 90), "spatter1", .5), put("metal_stool_01", (-4.6, -2.45), s=.58)
-    A.picture(at(-5.95, -.6, 1.75, 90), "sg_triage", .74, 0, 0), A.mark(N @ T((1.75, -.01, 2.12)), "w_nobeds", 2.1, -2), A.picture(N @ T((3.95, 0, 1.75)), "poster0", .26, 4)
+    A.picture(N @ T((.75, -.03, 1.6)), "sg_triage", .62, 0, 0), A.mark(N @ T((1.75, -.01, 2.12)), "w_nobeds", 2.1, -2), A.picture(N @ T((3.95, 0, 1.75)), "poster0", .26, 4)
     quad(at(0.215, .2, 2.52, 90), 1.9, .38, "sg_emergency"), quad(at(0.2, .2, 2.52, -90), 1.9, .38, "sg_emergency")
     for z in (-.5, .9):
         tube([at(.2, z, 2.7).translation, at(.2, z, H).translation], .004, MATS["iron"])
@@ -59,9 +59,9 @@ def room_hospital():
     for i in range(4):
         A.body_bag(-.35 + i * .68, 2.45 + rnd.uniform(-.06, .06), rnd.uniform(-5, 5))
     A.body_bag(2.6, 2.25, 82), A.body_bag(2.7, 2.62, 95, .24)
-    K.seats(at(-5.72, 1.1, 0, 90), 3), A.drop("wheelchair_01", -3.3, 1.75, 40, (0, 82)), put("wheelchair_01", (4.9, 2.35, 0, -150))
-    put("vintage_crutches_01", at(-5.72, 2.45, 0, 90) @ RX(-10)), put("trashbag", (-5.5, -.35)), A.drop("metal_trash_can", -2.75, -1.35, 30, (90, 0), s=.55)
-    A.picture(W @ T((4.0, -.055, 1.62)), "sg_ad", 1.15, 0, 0), K.box(at(-5.99, -.85 + 0, 1.62, 90), (-.60, 0, -.35), (.60, .02, .35), MATS["ironplate"])
+    K.seats(at(-5.72, 1.55, 0, 90), 3), A.drop("wheelchair_01", -3.3, 1.75, 40, (0, 82)), put("wheelchair_01", (4.9, 2.35, 0, -150))
+    put("vintage_crutches_01", at(-5.72, 2.45, 0, 90) @ RX(-10)), put("trashbag", (-5.5, .35)), A.drop("metal_trash_can", -2.75, -1.35, 30, (90, 0), s=.55)
+    A.picture(W @ T((1.7, -.055, 1.72)), "sg_ad", 1.15, 0, 0)
     papers(-2.9, .9, 0, 16, .7, ("doc0", "doc1", "doc2", "doc3")), papers(1.3, .9, 0, 8, .6), A.garment(-4.2, .7), A.garment(1.0, 1.35, "linen", s=1.3), A.garment(3.5, 1.3, "linen", s=1.2), A.glass_bits(-3.0, -1.0, 90, .4), A.glass_bits(3.0, -1.0, 70, .35)
     for _ in range(9):
         A.shoe(rnd.uniform(-4.5, 3.8), rnd.uniform(.4, 1.7), side=rnd.random() < .6)
