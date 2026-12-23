@@ -1,4 +1,4 @@
-"""Convert rendered EXRs into web plates: graded colour (WebP) and 16-bit inverse depth (lossless WebP, R=high G=low).
+"""Convert rendered EXRs into web plates: graded colour (WebP) and 13-bit inverse depth (lossless WebP, R=high G=low).
 
     python make_plates.py <render_dir> <web_assets_dir> <camera>...
 """
@@ -16,9 +16,9 @@ src, dst = Path(sys.argv[1]), Path(sys.argv[2])
 dst.mkdir(parents=True, exist_ok=True)
 for cam in sys.argv[3:]:
     rgb, depth = load(str(src / f"{cam}.exr"))
-    Image.fromarray(grade(rgb, depth, **look(cam))).save(dst / f"{cam}.webp", quality=86, method=6)
+    Image.fromarray(grade(rgb, depth, **look(cam))).save(dst / f"{cam}.webp", quality=84, method=6)
     inv = np.clip(NEAR / np.maximum(depth, NEAR), 0, 1)
-    q = np.round(inv * 65535).astype(np.uint16)
+    q = np.minimum(np.round(inv * 8192) * 8, 65535).astype(np.uint16)                # 13 bits: about a centimetre at ten metres, and half the file
     Image.fromarray(np.dstack([q >> 8, q & 255, np.zeros_like(q)]).astype(np.uint8)).save(dst / f"{cam}_depth.webp", lossless=True, quality=100, method=6)
     info = json.loads((src / f"{cam}.json").read_text())
     (dst / f"{cam}.json").write_text(json.dumps({"matrix": info["matrix_world"], "fovX": info["fov_x_deg"], "size": info["size"], "near": NEAR}))
