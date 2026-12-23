@@ -63,7 +63,7 @@ class Figure:
             v, f = p['lo'] if p['lo'] is not None else (decimate(p['v'], p['f'], p['tris']) if p['tris'] < len(p['f']) else (p['v'], p['f'])); p['lv'], p['lf'] = v, f
         s.log('low', sum(len(p['lf']) for p in hi)); U = atlas(hi); s.log('uv')
         R = res * ss_; C = np.zeros((R, R, 3), f32); N = np.zeros((R, R, 3), f32); N[..., 2] = 1; S = np.zeros((R, R, 3), f32); S[..., 1] = .8; mask = np.zeros((R, R), bool); Hm = np.zeros((R, R), f32)
-        geo = []
+        geo = []; layers = {}                                                                  # a layer is a mesh of its own that the game can take off
         for p, uv in zip(hi, U):
             v, f = p['lv'], p['lf']; ln = normals(v, f); idx, bary, tri = raster(uv, R)
             if not len(idx): continue
@@ -82,12 +82,12 @@ class Figure:
             M[:, ban] = 0; M /= np.maximum(M.sum(1, keepdims=True), 1e-6)
             if p['bone']: M[:] = 0; M[:, names.index(p['bone'])] = 1
             if p.get('wfix'): p['wfix'](v, M, names)
-            geo.append((v, ln, uv, f, M))
+            (layers.setdefault(p['layer'], []) if p.get('layer') else geo).append((v, ln, uv, f, M))
         s.log('baked')
         di, (jy, jx) = distance_transform_edt(~mask, return_indices=True); Hf = Hm[jy, jx]; gx = (np.roll(Hf, -1, 1) - np.roll(Hf, 1, 1)) * .5; gy = (np.roll(Hf, -1, 0) - np.roll(Hf, 1, 0)) * .5; same = mask & np.roll(mask, 1, 0) & np.roll(mask, -1, 0) & np.roll(mask, 1, 1) & np.roll(mask, -1, 1); N[..., 0] -= gx * same; N[..., 1] -= gy * same; N = unit(N); C, N, S = C[jy, jx], N[jy, jx], S[jy, jx]
         from PIL import Image; down = lambda A: A.reshape(res, ss_, res, ss_, 3).mean((1, 3)); img = lambda A: Image.fromarray((np.clip(A[::-1], 0, 1) * 255 + .5).astype(np.uint8)); N = unit(down(N)) * .5 + .5
         img(down(C)).save(f'{out}/{s.name}_c.webp', quality=quality, method=6); img(N).save(f'{out}/{s.name}_n.webp', quality=quality + 4, method=6); img(down(S)).save(f'{out}/{s.name}_s.webp', quality=quality - 8, method=6)
-        meshes = [weld(geo)]
+        meshes = [weld(geo)]; s.tags = ['']
         hp = [p for p in s.parts if p['hair']]
         if hp:
             g = []
@@ -96,7 +96,8 @@ class Figure:
                 if p['bone']: M[:] = 0; M[:, names.index(p['bone'])] = 1
                 if p.get('wfix'): p['wfix'](p['v'], M, names)
                 g.append((p['v'], p['attrs']['n'], p['attrs']['uv'][p['f']], p['f'], M))
-            meshes.append(weld(g))
+            meshes.append(weld(g)); s.tags.append('hair')
+        for k, g in layers.items(): meshes.append(weld(g)); s.tags.append(k)
         write(f'{out}/{s.name}.bin', s, names, meshes); s.log('written', [len(m[0]) for m in meshes], [len(m[4]) // 3 for m in meshes])
 
 def raster(uv, R):
@@ -136,8 +137,8 @@ def weld(geo):
 def write(path, s, names, meshes):
     """Layout: u32 header length, JSON header, then quantised buffers (4-byte aligned)."""
     buf = b''; info = []
-    for P, N, U, J, I, W in meshes:
-        lo, hi = P.min(0), P.max(0); e = {'n': len(P), 'i': len(I), 'lo': [round(float(x), 5) for x in lo], 'hi': [round(float(x), 5) for x in hi], 'at': len(buf)}
+    for (P, N, U, J, I, W), tag in zip(meshes, s.tags):
+        lo, hi = P.min(0), P.max(0); e = {'n': len(P), 'i': len(I), 'lo': [round(float(x), 5) for x in lo], 'hi': [round(float(x), 5) for x in hi], 'at': len(buf), **({'tag': tag} if tag else {})}
         w = np.round(W * 255).astype(int); w[:, 0] += 255 - w.sum(1)
         for a in (np.round((P - lo) / (hi - lo) * 65535).astype('<u2'), np.round(U * 65535).astype('<u2'), np.round(N * 127).astype('i1'), J.astype('u1'), np.clip(w, 0, 255).astype('u1'), I.astype('<u2' if len(P) < 65536 else '<u4')): b = a.tobytes(); buf += b + b'\0' * (-len(b) % 4)
         info.append(e)

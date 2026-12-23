@@ -15,6 +15,7 @@ import vehicles as V
 from interiors import RX, RY, at, debris, flat, lathe, papers, pipe_run, put, quad, tube, wall_frame
 from kit import MATS, RZ, T, box, cylinder, lamp, mesh, plain, rnd, text
 from mathutils import Matrix, Vector
+from mathutils.geometry import tessellate_polygon
 from rooms_bw_city import COLD, L, MOON, RED, SODIUM, WARM, art, font, lines, reg
 
 GEN = (1, .80, .52)
@@ -602,15 +603,16 @@ def room_quay():
     # the sign: a bronze sturgeon as long as the door is wide, swimming over the letters, light behind it
     up = [(-1.75, .02), (-1.45, .10), (-1.05, .20), (-.55, .27), (-.05, .28), (.40, .24), (.62, .22), (.78, .44), (.98, .17), (1.35, .10), (1.62, .12), (1.98, .48), (1.86, .10), (2.02, -.16), (1.62, -.03)]
     lo = [(1.20, -.06), (1.02, -.26), (.80, -.10), (.30, -.17), (.02, -.40), (-.18, -.20), (-.70, -.20), (-.98, -.42), (-1.12, -.17), (-1.50, -.07)]
-    Fi, pt = Aq @ T((0, -.52, 5.02)) @ RY(-4), up + lo
+    box(Aq, (-1.48, -.16, 4.08), (1.48, -.05, 5.52), MATS["aqualight"], .01)
+    Fi, pt = Aq @ T((0, -.52, 4.80)) @ RY(-5) @ Matrix.Scale(.80, 4), up + lo
     k_ = len(pt)
-    mesh("fish", [(a, -.07, b) for a, b in pt] + [(a, .05, b) for a, b in pt], [tuple(range(k_))] + [(i, (i + 1) % k_, k_ + (i + 1) % k_, k_ + i) for i in range(k_)], Fi, MATS["tankbronze"])
+    mesh("fish", [(a, -.07, b) for a, b in pt] + [(a, .05, b) for a, b in pt], [tuple(t) for t in tessellate_polygon([[Vector((a, b, 0)) for a, b in pt]])] + [(i, (i + 1) % k_, k_ + (i + 1) % k_, k_ + i) for i in range(k_)], Fi, MATS["tankbronze"])
     for i in range(13):                                                     # the row of bony plates, eye, barbels
         mesh("scute", [(-1.05 + i * .19, -.09, .06), (-.97 + i * .19, -.11, .12 - .004 * i), (-.89 + i * .19, -.09, .06), (-.97 + i * .19, -.09, .0)], [(0, 1, 2, 3)], Fi, MATS["palestone"])
     cylinder(Fi @ T((-1.38, -.07, .05)) @ RX(90), .035, .02, MATS["aqualight"], n=16), [tube([Fi @ Vector((-1.55 + .06 * i, -.05, -.04)), Fi @ Vector((-1.60 + .06 * i, -.05, -.22))], .010, MATS["tankbronze"]) for i in range(3)]
     for s in (-1.2, 0, 1.2):
         tube([Fi @ Vector((s, 0, 0)), Fi @ Vector((s, .5, 0))], .025, MATS["steel"])
-    lamp("AREA", Aq @ Vector((0, -.12, 4.95)), 70, (.35, .85, 1), 2.6, aim=Aq @ Vector((0, 3, 4.95))), lamp("SPOT", Aq @ Vector((0, -2.0, 3.3)), 260, (.7, .95, 1), .1, aim=Aq @ Vector((0, -.4, 5.1)), angle=70, blend=.7), lamp("SPOT", Aq @ Vector((-4.6, -2.4, .3)), 200, (.45, .85, 1), .1, aim=Aq @ Vector((-4.3, 0, 4.4)), angle=60, blend=.8), lamp("SPOT", Aq @ Vector((4.6, -2.4, .3)), 200, (.45, .85, 1), .1, aim=Aq @ Vector((4.3, 0, 4.4)), angle=60, blend=.8)
+    lamp("SPOT", Aq @ Vector((0, -2.0, 3.3)), 260, (.7, .95, 1), .1, aim=Aq @ Vector((0, -.4, 5.1)), angle=70, blend=.7), lamp("SPOT", Aq @ Vector((-4.6, -2.4, .3)), 200, (.45, .85, 1), .1, aim=Aq @ Vector((-4.3, 0, 4.4)), angle=60, blend=.8), lamp("SPOT", Aq @ Vector((4.6, -2.4, .3)), 200, (.45, .85, 1), .1, aim=Aq @ Vector((4.3, 0, 4.4)), angle=60, blend=.8)
     box(Aq, (-7, 0, 0), (-1.3, 6, 6.5), MATS[m], .04), box(Aq, (1.3, 0, 0), (9, 6, 6.5), MATS[m], .04), box(Aq, (-1.3, 0, 2.9), (1.3, 6, 6.5), MATS[m], .04), box(Aq, (-1.3, 2.4, 0), (1.3, 2.5, 2.9), MATS["aqualight"]), box(Aq, (-2.4, -1.5, 3.0), (2.4, .1, 3.2), MATS["concgrey"], .03)
     for x in (-1.26, -.60, .60, 1.26):
         box(Aq, (x - .035, .05, 0), (x + .035, .13, 2.9), MATS["steel"], .005)

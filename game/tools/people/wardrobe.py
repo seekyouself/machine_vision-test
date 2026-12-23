@@ -120,7 +120,7 @@ class Person:
         s.fig.meta = {**getattr(s.fig, 'meta', {}), 'eyes': [[round(float(x), 4) for x in e] for e in s.H.eyes], 'eye': round(float(s.H.eyeR), 4)}
         b = getattr(s, 'bodypart', None)
         if b:                                                                              # drop skin that is well covered, tuck in the rest under cloth
-            v, f = decimate(b['v'], b['f'], 12000); n = normals(v, f); T = bvh([(p['v'], p['f']) for p in s.fig.parts if p['name'] not in ('head', 'eye', 'teeth', 'handL', 'handR') and not p['hair']]); from mathutils import Vector
+            v, f = decimate(b['v'], b['f'], 12000); n = normals(v, f); T = bvh([(p['v'], p['f']) for p in s.fig.parts if p['name'] not in ('head', 'eye', 'teeth', 'handL', 'handR') and not p['hair'] and not p.get('layer')]); from mathutils import Vector
             hit = np.array([T.ray_cast(Vector(p - d * .004), Vector(d), .075)[0] is not None for p, d in zip(v, n)]) if T else np.zeros(len(v), bool)
             if hit.all(): b = None
             else:
@@ -153,10 +153,10 @@ def lock(root, path, width, n0, ncol, side=None, seg=6, curl=0):
         for i in range(seg): F += [(a + i, b + i, b + i + 1), (a + i, b + i + 1, a + i + 1)]
     return V, N, uv, np.array(F)
 
-def hair(s, paths, bone='head', name='hair', wfix=None):
+def hair(s, paths, bone='head', name='hair', wfix=None, seg=None):
     """paths: list of (points local to the head, width, surface normal)."""
     V, N, U, F, n = [], [], [], [], 0
-    for i, (p, w, nn) in enumerate(paths): v, no, u, f = lock(None, np.array(p), w, nn, i % 4, seg=6 if len(p) > 3 else 4); V.append(v + s.at); N.append(no); U.append(u); F.append(f + n); n += len(v)
+    for i, (p, w, nn) in enumerate(paths): v, no, u, f = lock(None, np.array(p), w, nn, i % 4, seg=seg or (6 if len(p) > 3 else 4)); V.append(v + s.at); N.append(no); U.append(u); F.append(f + n); n += len(v)
     s.fig.add(name, np.concatenate(V), np.concatenate(F), 1e9, None, bone=bone, attrs=dict(n=np.concatenate(N), uv=np.concatenate(U)), hair=True); 
     if wfix: s.fig.parts[-1]['wfix'] = wfix
 

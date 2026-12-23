@@ -1,7 +1,8 @@
 // Pictures of the fights: node test/fightshots.mjs out.png fight[:mode][@seconds] ... ; mode is a move (fist, slam, carry...) or gate, kneel, aim. Without a mode: the first seconds as they are.
 import { launch, game } from './lib.mjs';
 const [, , out, ...list] = process.argv, b = await launch(), { page, errors } = await game(b, { w: 640, h: 360 }), im = [];
-const LAB = { reaper1: ['m_ring2', ['got_chipA', 'got_chipB'], ['chipA', 'chipB']], squad: ['tv_stud', ['radio'], []], reaper2: ['subway', ['moved'], []], pack: ['park', ['cut_camp', 'missile', 'got_wireCutter'], []], gustav: ['q_tank', [], []], sky: ['q_sky', [], []], kane: ['testroom', [], []], rail: ['l_rail', ['kane'], []] };
+const LAB = { reaper1: ['m_ring2', ['got_chipA', 'got_chipB'], ['chipA', 'chipB']], squad: ['tv_stud', ['radio'], []], reaper2: ['subway', ['moved'], []], pack: ['park', ['cut_camp', 'missile', 'got_wireCutter'], []], gustav: ['q_tank', [], []], sky: ['q_sky', [], []], nora: ['h_chem', ['mixed'], []], kane: ['testroom', [], []], rail: ['l_rail', ['kane'], []] };
+const bad = list.filter((t) => !LAB[t.match(/^\w+/)?.[0]]); if (!list.length || bad.length) { console.log((bad.length ? 'no such fight: ' + bad.join(' ') + '. ' : '') + 'Fights: ' + Object.keys(LAB).join(' ')); await b.close(); process.exit(1); }
 for (const t of list) {
   const [, id, mode, at] = t.match(/^(\w+)(?::(\w+))?(?:@([\d.]+))?$/); await page.evaluate(async ([[room, flags, kit], mode, at]) => {
     const g = window.__g, p = g.player; g.lock = 0; g.fight = null; g.cheat.god = true; for (const f of flags) g.setFlag(f); g.s.inv.fill(null); for (const k of kit) g.give(k, 1); g.give('smg', 30); g.equip(g.s.inv.findIndex((x) => x?.id === 'smg')); await g.world.need(room); g.enter(room, g.rooms[room].doors[0].id); g.world.def.onEnter?.(g); for (let i = 0; i < 9; i++) await tick(); await skip(400);

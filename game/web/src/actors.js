@@ -5,7 +5,7 @@ import { Rig, posePlayer } from './anim.js';
 import { poseGunner, poseAct } from './anim2.js';
 import { hold, wrap } from './player.js';
 import { Grounding } from './fx.js';
-import { dress, baseOf, tintOf, sizeOf } from './dress.js';
+import { dress, bodyOf } from './dress.js';
 
 /** room: [who, {when, by: a spot he stands beside, ahead: metres in front of the door she came through, sit}] */
 const STAND = {
@@ -16,7 +16,7 @@ const STAND = {
 };
 export class Actor {
   constructor(g, who, x, z, yaw, o = {}) {
-    Object.assign(this, { g, who, o, yaw, t: 0, kick: 0, aim: null }); this.rig = new Rig(dress(who, character(baseOf(who), tintOf(who)))); this.pos = new THREE.Vector3(x, g.world.floorY(x, z), z); this.rig.root.scale.setScalar(sizeOf(who)); this.arm = who === 'jason' ? 'shotgun' : null; if (this.arm) hold(this.rig.b.handR, (this.piece = itemModel(this.arm)), this.arm);
+    Object.assign(this, { g, who, o, yaw, t: 0, kick: 0, aim: null }); this.rig = new Rig(dress(who, character(bodyOf(who)))); this.pos = new THREE.Vector3(x, g.world.floorY(x, z), z); this.arm = who === 'jason' ? 'shotgun' : null; if (this.arm) hold(this.rig.b.handR, (this.piece = itemModel(this.arm)), this.arm);
     this.col = { x, z, hw: 0.16, hd: 0.16, h: 1.2, c: 1, s: 0 }; this.ground = new Grounding(this.rig, ['footL', 'footR', 'hips', 'chest'], 0.27); g.world.scene.add(this.rig.root); g.world.cols.splice(Math.max(0, g.world.cols.length - 4), 0, this.col); for (let i = 0; i < 8; i++) this.step(0.05);
   }
   /** One round at whatever `aim` is. */

@@ -247,7 +247,7 @@ export function posePlayer(r, dt, st) {
 
 // ---------------------------------------------------------------- humanoid undead
 /** st: {mode, speed, t (0..1 through the action, seconds when falling), len (seconds the action takes), dir (-1: hit from the front), flinch, miss, dist} */
-const BIG = new Set(['brute', 'knocker']);
+const BIG = new Set(['brute']);
 export function poseZombie(r, dt, st, kind) {
   r.begin(); r.time += dt; const t = r.time, sd = r.seed, run = kind === 'runner', brute = BIG.has(kind), fat = kind === 'bloater', mat = kind === 'matron';
   const n1 = sin(t * 0.9 + sd) * 0.5 + sin(t * 1.7 + sd * 2) * 0.5, n2 = sin(t * 1.3 + sd * 3), tw = Math.pow(max(0, sin(t * 2.3 + sd * 5)), 24), m = st.mode, u = st.t ?? 0, len = st.len ?? 1;
@@ -268,7 +268,7 @@ export function poseZombie(r, dt, st, kind) {
   const hunt = m === 'chase' || m === 'swipe' || m === 'grab' || m === 'lunge'; r.curl.L = hunt ? 0.42 + n1 * 0.18 : 0.30 + n2 * 0.10; r.curl.R = hunt ? 0.36 - n1 * 0.18 : 0.22 - n2 * 0.10; r.lookAt = m === 'grab' || m === 'stagger' ? 0 : (st.look ?? 0) * (hunt ? 0.8 : 1);
   r.jaw = m === 'grab' ? 0.16 + 0.24 * sin(t * 13) : m === 'swipe' ? 0.32 : m === 'lunge' ? 0.4 : m === 'vomit' ? 0.5 : m === 'stagger' ? 0.25 : m === 'chase' ? 0.12 + 0.12 * max(0, sin(t * 2.1 + sd)) + tw * 0.1 : -0.04 + 0.05 * sin(t * 1.1 + sd) + tw * 0.2;
   const v = abs(st.speed), moving = v > 0.05 && m !== 'swipe' && m !== 'stagger', limp = run || brute || mat ? 0 : 0.55 + 0.4 * abs(sin(sd * 11)); let s = 0, co = 0;
-  if (moving) { const a = r.gait(dt, v, { run: v > 2.4 && (run || brute || kind === 'knocker'), back: st.speed < 0, limp, lift: run ? 0.24 : brute ? 0.09 : mat ? 0.03 : 0.035, wide: fat ? 0.05 : brute ? 0.04 : 0.012, sway: fat ? 0.05 : brute ? 0.03 : 0.02, short: mat ? 0.7 : 1 }); s = sin(a); co = cos(a); }
+  if (moving) { const a = r.gait(dt, v, { run: v > 2.4 && (run || brute), back: st.speed < 0, limp, lift: run ? 0.24 : brute ? 0.09 : mat ? 0.03 : 0.035, wide: fat ? 0.05 : brute ? 0.04 : 0.012, sway: fat ? 0.05 : brute ? 0.03 : 0.02, short: mat ? 0.7 : 1 }); s = sin(a); co = cos(a); }
   else { r.stand(t * 1.3, { l: 0.10, r: -0.07, k: 2.2 }); }
   r.rot('hips', run ? 0.22 : 0.05, -co * (brute ? 0.16 : 0.12), s * (fat ? 0.12 : 0.06) + n1 * 0.03);
   r.rot('spine', (run ? 0.28 : brute ? 0.18 : fat ? -0.05 : 0.16) + n2 * 0.03, co * 0.14 + n1 * 0.06, n1 * 0.07 - s * 0.07);
@@ -417,15 +417,26 @@ export function poseDog(r, dt, st) {
   const fl = st.flinch ?? 0; if (fl > 0.05) { const d = r.seed % 2 > 1 ? 1 : -1; r.add('spine', 0.06 * fl, 0.35 * d * fl); r.add('neck', 0.20 * fl, 0.30 * d * fl); r.add('head', 0.30 * fl, 0, 0.5 * d * fl); r.hip.y -= 0.05 * fl; }
   r.end(dt, 20);
 }
-/** The thing in the basin: a trunk standing out of the water. */
-export function poseLeech(r, dt, st) {
-  r.begin(); r.time += dt; const t = r.time, m = st.mode, u = st.t ?? 0, w = sin(t * 1.6), w2 = sin(t * 2.3 + 1); r.hip.y = st.rise; r.jaw = m === 'lash' || m === 'spit' ? 0.45 : 0.14 + w * 0.12; r.curl.L = 0.25 + w * 0.2; r.curl.R = 0.25 - w2 * 0.2;
-  r.rot('hips', 0.05 + w * 0.05, w2 * 0.10, w * 0.10); r.rot('spine', 0.10 + w2 * 0.06, 0, -w * 0.12); r.rot('chest', 0.12 + w * 0.05); r.rot('neck', 0.2); r.rot('head', -0.35 + w * 0.10, w2 * 0.25, w * 0.2);
-  r.rot('armL', -0.9 + w * 0.25, 0, 0.35); r.rot('foreL', -0.7 + w2 * 0.25); r.rot('armR', -0.8 - w * 0.25, 0, -0.35); r.rot('foreR', -0.8 - w2 * 0.2);
-  if (m === 'lash') { const a = u < 0.45 ? u / 0.45 : 1, h = u < 0.45 ? 0 : min(1, (u - 0.45) / 0.16); r.rot('spine', -0.40 * a + 1.05 * h); r.rot('chest', -0.2 * a + 0.5 * h); r.rot('armL', -2.4 * a + 1.1 * h, 0, 0.3); r.rot('armR', -2.4 * a + 1.1 * h, 0, -0.3); r.rot('foreL', -0.9 * a + 0.8 * h); r.rot('foreR', -0.9 * a + 0.8 * h); r.rot('head', -0.4); return r.end(dt, h && u < 0.8 ? 26 : 9); }
-  if (m === 'spit') { const a = key(u, 0, 0, 0.40, 1, 0.54, 0), h = key(u, 0.42, 0, 0.54, 1, 1, 0); r.rot('spine', 0.10 - 0.55 * a + 0.50 * h); r.rot('chest', 0.12 - 0.20 * a + 0.25 * h); r.rot('head', -0.35 - 0.50 * a - 0.10 * h); r.rot('armL', -0.9 + 1.0 * a + 0.9 * h, 0, 0.35 + 0.5 * a); r.rot('armR', -0.8 + 0.9 * a + 0.8 * h, 0, -0.35 - 0.5 * a); return r.end(dt, u > 0.40 && u < 0.75 ? 24 : 9); }
-  if (m === 'stun') { r.rot('spine', 0.75 + sin(t * 31) * 0.05); r.rot('head', 0.5 + sin(t * 27) * 0.1, 0.3); r.rot('armL', -1.3 + sin(t * 37) * 0.08, 0, 0.2); r.rot('armR', -1.2 + sin(t * 33) * 0.08, 0, -0.2); return r.end(dt, 20); }
-  if (m === 'dead') { const f = min(1, u); r.rot('spine', 0.8 * f, 0, 0.4 * f); r.rot('head', 0.6 * f); r.rot('armL', -1.6, 0, 0.5); r.rot('armR', -1.0, 0, -0.6); }
-  r.end(dt, 9);
+/** Four metres of sturgeon. The body is one spring from the skull to the tail: every joint does what the one before it did a moment ago. st: {mode, t 0..1, speed, turn (rad/s), dry (the water has gone)}
+ *  Its nose is what the game steers; the rest lies behind it in the basin. */
+const FISH = [['chest', 0.10, 0.35], ['spine', 0.16, 0], ['hips', 0, -0.35], ['tl1', 0.24, -0.75], ['tl2', 0.30, -1.2], ['tl3', 0.34, -1.7], ['tl4', 0.42, -2.2]];
+export function poseFish(r, dt, st) {
+  r.begin(); r.time += dt; const t = r.time, m = st.mode, u = st.t ?? 0, F = (r.fish ??= { ph: 0, amp: 0.3, bend: 0, back: -2.0 }), run = min(1, abs(st.speed ?? 0) / 2.4), up = m === 'under' ? 0 : m === 'sink' ? max(0, 1 - u * 1.6) : m === 'emerge' ? sm(0, 0.9, u) : 1; let k = 9, wag = 1, back = -1.95, pitch = 0, lift = 0, roll = 0, side = 0, tail = 0, gape = 0.05 + 0.04 * sin(t * 1.7), fin = 0;
+  F.amp += ((0.30 + 0.9 * run) - F.amp) * (1 - Math.exp(-dt * 2.5)); F.ph += dt * (1.6 + 4.6 * run); F.bend += (max(-1, min(1, (st.turn ?? 0) * 0.45)) - F.bend) * (1 - Math.exp(-dt * 4));
+  if (st.dry && ['under', 'chase', 'sink', 'emerge', 'stun', 'dead'].includes(m)) {                 // it lies on its belly in what is left, gasps, and every few seconds throws itself over
+    const c = (t * 0.62 + r.seed) % 5.6, h = m === 'dead' ? 0 : sm(0, 0.35, c) * (1 - sm(0.8, 1.5, c)), s2 = (((t * 0.62 + r.seed) / 5.6) | 0) % 2 ? 1 : -1; wag = 0.18; side = s2 * 1.5 * h * (c < 0.62 ? 1 : -0.6); lift = 0.30 * sin(PI * sm(0.30, 1.05, c)) * (h > 0 ? 1 : 0); roll = s2 * (0.10 + 0.75 * sm(0.4, 0.9, c) * (1 - sm(1.2, 2.6, c))); gape = 0.20 + 0.40 * max(0, sin(t * 2.2)); fin = 0.5 + 0.3 * sin(t * 5); back = -1.35; k = h > 0.05 ? 20 : 7;
+  }
+  if (m === 'stun') { const j = sin(t * 47) * 0.05, a = max(0, sin(t * 5.2)); wag = 0.1; side = (sin(t * 5.2) > 0 ? 1 : -1) * 0.95 * a + j; roll = 0.85 + 0.22 * sin(t * 3.1); lift = 0.10 + 0.10 * a; gape = 0.75; fin = 0.9 * sin(t * 13); k = 22; back = st.dry ? -1.35 : 0.15; if (!st.dry) lift += 0.42; }
+  else if (m === 'dead') { const f = sm(0, 1.4, u); wag = 0.15 * (1 - f); roll = 1.35 * f; side = 0.35 * f + 0.6 * sin(u * 9) * Math.exp(-u * 2.2); gape = 0.55 * f; fin = 0.6 * f; lift = -0.03 * f; k = 8; if (!st.dry) back = -1.35; }
+  else if (m === 'lash') {                                                    // the head goes out to one side, the body becomes a bow, and it comes round over the rim
+    const a = sm(0, 0.42, u) * (1 - sm(0.44, 0.60, u)), h = sm(0.44, 0.58, u) * (1 - sm(0.68, 1, u)); wag = 0.3; side = -1.35 * a + 1.75 * h; pitch = 0.42 + 0.22 * a - 0.12 * h; lift = 0.18 + 0.12 * h; back = -1.75 - 0.25 * a + 0.80 * h; tail = 1.1 * a - 0.8 * h; gape = 0.25 + 0.7 * h; k = u > 0.43 && u < 0.72 ? 30 : 10;
+  } else if (m === 'rush') {                                                  // away from the edge, then the whole of it over the edge
+    const a = sm(0, 0.40, u) * (1 - sm(0.47, 0.56, u)), h = sm(0.47, 0.60, u); wag = 1.4 * (1 - h); F.ph += dt * 9 * a; pitch = 0.10 + 0.30 * sm(0.42, 0.52, u) * (1 - sm(0.56, 0.66, u)); back = -1.95 - 0.75 * a + 2.10 * h; lift = 0.55 * h + 0.25 * sin(PI * h); gape = 0.9 * h + 0.2 * a; k = 24;
+  } else if (m === 'spit') { const a = key(u, 0, 0, 0.42, 1, 0.54, 0), h = key(u, 0.42, 0, 0.54, 1, 1, 0); wag = 0.4; pitch = 0.46 + 0.30 * a - 0.20 * h; lift = 0.16; back = -1.70 - 0.20 * a + 0.30 * h; gape = 0.15 + 0.9 * h; fin = 0.8 * a; side = 0.1 * sin(t * 20) * a; k = u > 0.4 && u < 0.75 ? 26 : 9; }
+  else if (!st.dry) { pitch = 0.40 * up + 0.05 * up * sin(t * 1.3); lift = 0.15 * up; back += 0.20 * up; wag = 1 - 0.55 * up; side = 0.18 * up * sin(t * 0.9); gape += 0.10 * up * max(0, sin(t * 2.4)); }
+  F.back += (back - F.back) * (1 - Math.exp(-dt * (k * 0.8))); r.hip.set(0, lift + (st.dry || up ? 0 : 0.012 * sin(t * 1.1)), F.back); let sum = 0;
+  for (const [n, w, z] of FISH) { const y = wag * F.amp * w * sin(F.ph + z * 1.5), T = n[0] === 't'; const q = T ? -(side * 0.55 + tail) * w - F.bend * w * 1.1 : (n === 'hips' ? side * 0.10 : side * 0.34) + F.bend * w * 0.8; r.rot(n, n === 'hips' ? -pitch * 0.30 : T ? pitch * 0.10 : -pitch * 0.42, y + q, n === 'hips' ? roll : T ? -roll * 0.08 : 0); sum += T ? 0 : y + q; }
+  r.rot('head', pitch * 0.62, -wag * F.amp * 0.10 * sin(F.ph + 1.2) + side * 0.22, 0); r.rot('jaw', gape * 0.75); r.rot('barb', 0.10 * sin(t * 1.9) - 0.25 * run, 0, 0.10 * sin(t * 1.3 + 1));
+  const f = sin(F.ph * 0.5) * 0.16; r.rot('finL', 0.10 + f * 0.6, 0.25 * run, -0.12 + f + fin * 0.6); r.rot('finR', 0.10 - f * 0.6, -0.25 * run, 0.12 + f - fin * 0.6); r.rot('pelL', 0, 0, f * 0.8); r.rot('pelR', 0, 0, f * 0.8); r.end(dt, k, k);
 }
-export const poseEnemy = (r, dt, st, kind) => (kind === 'leech' ? poseLeech(r, dt, st) : kind === 'dog' ? poseDog(r, dt, st) : kind === 'crawler' ? poseCrawler(r, dt, st) : poseZombie(r, dt, st, kind));
+export const poseEnemy = (r, dt, st, kind) => (kind === 'fish' ? poseFish(r, dt, st) : kind === 'dog' ? poseDog(r, dt, st) : kind === 'crawler' ? poseCrawler(r, dt, st) : poseZombie(r, dt, st, kind));

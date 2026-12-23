@@ -4,24 +4,16 @@ import { figure, built, paint } from './people.js';
 export { built, paint };
 
 /** Everything that walks, in the order the loading bar warms them up. */
-export const CHARACTER_KINDS = ['player', 'shambler', 'worker', 'runner', 'bloater', 'crawler', 'cop', 'nurse', 'patient', 'matron', 'leech', 'brute', 'knocker', 'dog'];
-const GLOW = { brute: '#ff2a10', runner: '#d02010', dog: '#e07a18', knocker: '#ff2a10', leech: '#c8c030' };
+export const CHARACTER_KINDS = ['player', 'shambler', 'worker', 'runner', 'bloater', 'crawler', 'cop', 'nurse', 'patient', 'brute', 'dog', 'jason', 'mei', 'cleaner', 'kane', 'kane2', 'kane3', 'reaper', 'reaper3', 'nora', 'sturgeon'];
+const GLOW = { brute: '#ff2a10', runner: '#d02010', dog: '#e07a18', reaper: '#ff2a10', reaper3: '#ff2a10', kane3: '#c03a18' }, BEAST = ['dog', 'sturgeon'];
 
 /** A figure from the workshop (tools/people), plus the parts that shine by themselves. */
 export function character(kind, tint) {
   const c = figure(kind, tint), { eyes = [], eye = 0.012 } = c.meta;
   if (GLOW[kind]) for (const [x, y, z] of eyes) { const e = new THREE.Mesh(new THREE.SphereGeometry(eye * 0.55, 10, 8), new THREE.MeshStandardMaterial({ color: '#1a0804', emissive: GLOW[kind], emissiveIntensity: 1.1, roughness: 0.2 })); e.position.set(x + (kind === 'dog' ? Math.sign(x) * eye * 0.35 : 0), y, z + eye * 0.5); c.b.head.add(e); }
-  if (kind !== 'dog') { const k = eye / 0.0121, m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), M('#160405', 0.7)); m.scale.set(0.034 * k, 0.034 * k, 0.026 * k); m.position.set(0, 0.026 * k, 0.026 * k); c.b.head.add(m); }     // the back of the throat
-  if (kind === 'knocker') coreOf(c);
+  if (!BEAST.includes(kind)) { const k = eye / 0.0121, m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), M('#160405', 0.7)); m.scale.set(0.034 * k, 0.034 * k, 0.026 * k); m.position.set(0, 0.026 * k, 0.026 * k); c.b.head.add(m); }     // the back of the throat
   return c;
 }
-/** The exposed heart in the last one's chest: its weak spot, animated by enemies.js. */
-function coreOf(c) {
-  const g2 = new THREE.IcosahedronGeometry(0.085, 5), P = g2.attributes.position, C2 = []; for (let i = 0; i < P.count; i++) { const [x, y, z] = [P.getX(i), P.getY(i), P.getZ(i)], n = Math.sin(x * 70 + Math.sin(y * 55) * 2) * Math.sin(y * 62 + z * 40), v = Math.max(0, 1 - Math.abs(n) * 5); P.setXYZ(i, x * (1 + n * 0.07 + v * 0.05), y * (1.2 + n * 0.07), z * (0.72 + n * 0.05)); C2.push(0.55 - v * 0.42, 0.10 - v * 0.08, 0.03 - v * 0.02); }
-  g2.setAttribute('color', new THREE.Float32BufferAttribute(C2, 3)); g2.computeVertexNormals(); const m2 = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ff4a10', emissiveIntensity: 0.35, roughness: 0.18 }); m2.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb * vColor.rgb * 5.0;'); };
-  const o = new THREE.Mesh(g2, m2); o.position.set(0.03, 0.10, 0.225); c.b.chest.add(o); c.core = o;
-}
-
 // ---------------------------------------------------------------- hard-surface models
 const mats = {};
 export const M = (c, rough = 0.5, metal = 0, emissive) => (mats[[c, rough, metal, emissive]] ??= new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...(emissive ? { emissive, emissiveIntensity: 1 } : {}) }));

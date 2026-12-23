@@ -351,6 +351,18 @@ def shaft_floor(x, z):
     return 4.2 if x > a else 0.0
 
 
+def drips():
+    """Water running down a wall from a ledge: many thin streaks, dense above, gone below."""
+    for name, col, k in (("drip", (.012, .014, .010, 1), .92), ("driprust", (.11, .040, .014, 1), .75)):
+        m, n = kit.new_mat(name)
+        uv = n.new("ShaderNodeTexCoord").outputs["UV"]
+        sx = n.new("ShaderNodeSeparateXYZ", {0: uv})
+        st = n.noise(n.new("ShaderNodeVectorMath", {0: n.new("ShaderNodeNewGeometry").outputs["Position"], 1: (1, 1, .06)}, operation="MULTIPLY").outputs[0], 9, 5)
+        edge = n.math("MULTIPLY", n.ramp(sx.outputs[0], 0, .25), n.ramp(n.math("SUBTRACT", 1.0, sx.outputs[0]), 0, .25))
+        a = n.math("MULTIPLY", n.math("MULTIPLY", n.ramp(n.math("ADD", st, n.math("MULTIPLY", n.math("SUBTRACT", sx.outputs[1], .5), .30)), .50, .64), edge), k)
+        n.surface(n.new("ShaderNodeMixShader", {0: a, 1: n.new("ShaderNodeBsdfTransparent").outputs[0], 2: n.new("ShaderNodeBsdfPrincipled", {"Base Color": col, "Roughness": .12 if name == "drip" else .7}).outputs[0]}))
+
+
 def ladder(M, h, cage=True):
     """Iron rung ladder up M's z, rungs along x, climber stands at -y."""
     for sx in (-.22, .22):
@@ -425,14 +437,15 @@ def room_s_shaft():
         for i in range(7):
             x = X_ - .17 + i * .055
             tube([F @ Vector((x + .02 * math.sin(k * 1.3 + i), -.12 - .02 * (i % 2) - (.35 * max(0, 1 - abs(k - 9) / 2.5) if i in (2, 5) else 0), k * .75)) for k in range(int(H / .75) + 1)], .016 + .006 * (i % 3), MATS[("black", "cable0", "black", "cable1", "black", "cable3", "black")[i]])
+    drips()
     import random
     r_ = random.Random(4)
-    plain("wetstreak", (.010, .013, .010), .08), plain("ruststreak", (.10, .035, .012), .7), plain("limestreak", (.34, .36, .30), .6)
     for F in Fs.values():
         for z in (3.2, 6.4, 9.6):
-            for i in range(9):
-                x, w_, l_ = r_.uniform(.2, 2 * R - .2), r_.uniform(.02, .09), r_.uniform(.5, 2.9)
-                mesh("streak", [(x - w_, -.012, z), (x + w_, -.012, z), (x + w_ * .5, -.010, z - l_ * .6), (x + w_ * .1, -.010, z - l_), (x - w_ * .3, -.010, z - l_ * .7)], [(0, 1, 2, 3, 4)], F, MATS[r_.choice(("wetstreak", "wetstreak", "ruststreak", "limestreak"))])
+            for i in range(3):
+                w_, l_ = r_.uniform(1.0, 2.2), r_.uniform(1.6, 3.0)
+                o = quad(F @ T((r_.uniform(w_ / 2, 2 * R - w_ / 2), -.012 - .002 * i, z - l_ / 2)), w_, l_, "drip" if i else "driprust")
+                o.visible_shadow = False
     for F, x, z in ((Fs["W"], .7, 3.0), (Fs["N"], 5.2, 4.7), (Fs["E"], 1.2, 7.8), (Fs["S"], 1.4, 2.7), (Fs["S"], 4.6, 6.0)):
         K.caged_bulb(F @ T((x, -.02, z)) @ RX(90), 34 if z < 7 else 14, z != 6.0, (1, .62, .26))
     text(Fs["N"] @ T((2.2, -.02, 7.4)), "EXIT  16 M", .5, MATS["whitepaint"], depth=.003), quad(Fs["W"] @ T((4.6, -.03, 1.9)), .75, .4, "sg_exit") if False else None
@@ -541,7 +554,7 @@ reg("s_disp", "站长调度室（存档）", room_s_disp, [((2.95, 2.4, 2.2), (-
     [(-.6, -1.9, "道岔手柄：甲、乙、丙"), (-3.1, -.6, "线路盘"), (-2.7, -2.4, "道岔说明"), (-2.4, .8, "内线电话"), (-2.4, .3, "磁带录音机（存档）"), (-.5, 2.2, "韦恩的照片")], [], ["三根道岔手柄（x -1.4, -0.6, 0.2；z -1.95）", "电话指示灯"], weather=dict(dust=.2, grime=.35, fade=.1), look=dict(target=.17, fog=.004, sat=1.0, black=.012, warm=1.15))
 reg("pump", "变电室", room_pump, [((-3.5, 2.75, 2.4), (1.6, .75, -.6), 23), ((3.0, 2.8, -2.5), (-1.4, .5, 1.0), 23), ((-1.6, 1.7, -1.6), (3.4, 1.35, -.2), 25)], [[-3.8, -2.8, 3.8, 2.8]],
     [("tunnel", -2.3, -2.7, 0, 1.1)], [(-3.1, 1.2, .82, "值班桌上"), (-2.9, -.3, .4, "工具箱旁")], [(3.3, -.3, "主闸：三块电容表都进绿区再合"), (3.3, -1.35, "三个加压按钮：甲、乙、丙"), (-3.1, 1.0, "包车运行单"), (.5, .1, "穿防护服的人")], [(-1.0, 1.0), (1.2, .4)], ["三块表的指针（x 3.30, y 1.80, z -1.35/-0.30/0.75）", "主闸手柄（3.27, 0.95, -0.30）"], weather=dict(dust=.2, grime=.7, fade=.1), look=LK)
-reg("s_shaft", "城东紧急竖井", room_s_shaft, [((1.5, 7.4, 2.5), (-.25, -.6, -.35), 23), ((-2.6, 1.7, 2.6), (1.3, 2.3, -1.9), 22), ((-2.5, 5.4, -2.5), (2.2, 3.5, 1.9), 22)], [[-1.7, -1.7, 1.7, 2.8], [-2.9, -2.9, -1.8, 2.0], [-1.8, -2.9, 1.8, -1.8], [1.8, -2.9, 2.9, 2.9]],
+reg("s_shaft", "城东紧急竖井", room_s_shaft, [((1.25, 8.6, 1.9), (.15, -2.0, -.15), 22), ((-2.6, 1.7, 2.6), (1.3, 2.3, -1.9), 22), ((-2.5, 5.4, -2.5), (2.2, 3.5, 1.9), 22)], [[-1.7, -1.7, 1.7, 2.8], [-2.9, -2.9, -1.8, 2.0], [-1.8, -2.9, 1.8, -1.8], [1.8, -2.9, 2.9, 2.9]],
     [("train", 0, 2.8, 180, 1.1), ("underpass", 2.8, 2.35, -90, 1.0)], [(1.9, -.6, .6, "木箱上的急救盒旁"), (1.2, 1.3, .2, "散开的行李里")], [(-2.35, 1.6, "绕着四面墙往上的铁梯"), (2.8, 2.35, "通街面的铁门"), (-2.9, -1.0, "墙上的手印"), (.2, 0, "栏杆中间的井，灯一盏一盏往下，看不到底")], [], [], shaft_floor,
     "(x<-1.75&&z>-1.75)?Math.max(0,Math.min(1.4,(1.95-z)*0.4)):(z<-1.75&&x<1.75)?1.4+Math.max(0,Math.min(1.4,(x+1.75)*0.4)):(x>1.75&&z<1.75)?2.8+Math.max(0,Math.min(1.4,(z+1.75)*0.4)):x>1.75?4.2:0", dict(dust=.15, grime=.8, fade=.1), LK, "rooms_bw_sub.py")
 reg("underpass", "桥洞街", room_underpass, [((-8.7, 3.3, -3.0), (1.6, .6, .8), 26), ((8.6, 3.4, 3.2), (-2.6, .6, -.4), 26), ((-.6, 1.5, 1.2), (9.6, 1.5, .1), 26), ((3.2, 2.8, 2.6), (-7.6, .8, .6), 26)], [[-9.3, -4.3, 9.4, 4.3]],
