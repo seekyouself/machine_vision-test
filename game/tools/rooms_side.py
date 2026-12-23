@@ -153,7 +153,7 @@ def room_drug():
     x0, z0, x1, z1, H = -4, -3.25, 4, 3.25, 3.0
     floor(x0, z0, x1, z1, "linobrown"), K.tile_ceiling(x0, z0, x1, z1, H, .14, .0)
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 8, H, "panelwood", "paintcream", 1.0, [(6.9, .9, 2.05, "wood")], band="mahogany"), K.slab(S, 8, H, "panelwood", "paintcream", 1.0, band="mahogany"), K.slab(W, 6.5, H, "panelwood", "paintcream", 1.0, band="mahogany"), K.slab(E, 6.5, H, "panelwood", "paintcream", 1.0, [(4.85, 1.1, 2.1, "glass")], band="mahogany")
+    K.slab(N, 8, H, "panelwood", "paintcream", 1.0, [(6.9, .9, 2.05, "wood")], band="mahogany"), K.slab(S, 8, H, "panelwood", "paintcream", 1.0, band="mahogany"), K.slab(W, 6.5, H, "panelwood", "paintcream", 1.0, [(3.55, .95, 2.05, "metal", "YARD")], band="mahogany"), K.slab(E, 6.5, H, "panelwood", "paintcream", 1.0, [(4.85, 1.1, 2.1, "glass")], band="mahogany")
     # broken street window, green neon behind it
     G = E @ T((2.35, 0, 0))
     box(G, (-1.45, -.03, .9), (1.45, .02, 2.5), MATS["hole"]), box(G, (-1.4, -.035, .95), (-.1, -.03, 2.45), MATS["dirtyglass"])
@@ -196,7 +196,7 @@ def room_drug():
         P = at(rnd.gauss(1.5, .7), rnd.gauss(1.5, .7), .02, rnd.uniform(0, 360)) @ RX(90)
         cylinder(P, rnd.uniform(.014, .03), rnd.uniform(.05, .13), MATS[f"vial{rnd.randrange(5)}"], n=10)
     # what happened: a queue, then a crush
-    A.corpse("prone_woman", .1, 1.9, 62, pool=1.2), A.corpse("sit_man", -3.55, .75, 92, pool=.8), A.corpse("slump_woman", 2.45, -.75, 200, y=-.02, pool=.8), A.mark(W @ T((3.0, -.03, 1.6)), "w_nohelp", 1.7, -2), A.mark(S @ T((3.2, -.03, 1.6)), "w_help", 1.2, 3), A.mark(E @ T((6.0, -.03, 1.2)), "hands", .8, 4), A.picture(W @ T((5.0, -.03, 1.75)), "poster0", .5, 3, 0), A.picture(W @ T((1.2, -.03, 1.7)), "sg_quarantine", .7, -2, 0), A.trace(.6, .2, "drag1", .8, 60, length=2.2), A.trace(-.2, -.7, "steps", .5, 95)
+    A.corpse("prone_woman", .1, 1.9, 62, pool=1.2), A.corpse("sit_man", -3.55, 1.85, 92, pool=.8), A.corpse("slump_woman", 2.45, -.75, 200, y=-.02, pool=.8), A.mark(W @ T((1.9, -.03, 1.95)), "w_nohelp", 1.5, -2), A.mark(S @ T((3.2, -.03, 1.6)), "w_help", 1.2, 3), A.mark(E @ T((6.0, -.03, 1.2)), "hands", .8, 4), A.picture(W @ T((5.0, -.03, 1.75)), "poster0", .5, 3, 0), A.picture(W @ T((1.2, -.03, 1.7)), "sg_quarantine", .7, -2, 0), A.trace(.6, .2, "drag1", .8, 60, length=2.2), A.trace(-.2, -.7, "steps", .5, 95)
     put("folding_wooden_stool", (-3.4, -2.35)), put("potted_plant_01", (-3.6, 2.75), s=.8), put("cardboard_box_01", (-2.7, 2.85, 0, 12)), put("cardboard_box_01", (-2.1, 2.9, 0, -20), s=.8), A.drop("metal_trash_can", 2.9, 2.6, 30, (90, 0), s=.6), put("vintage_telephone_wall_clock", S @ T((6.4, 0, 1.7)), wall=True)
     papers(0, .6, .002, 24, 1.8, ("doc0", "doc2", "doc3")), debris(0, .6, 0, 150, 2.0, "ceil", .013), flat(-.2, .4, .004, 2.0, 1.2, "puddle"), flat(3.0, .8, .004, 1.5, 1.1, "puddle", 20), A.garment(-.5, 2.5), A.shoe(.7, .6), A.shoe(-.4, .2, side=True)
     K.tube_light(at(-2.1, .2, H), 1.2, .9), K.tube_light(at(1.3, .4, H), 1.2, 0, loose=30), K.tube_light(at(-1.0, -2.4, H), 1.2, .5), moon(3.7, 2.0, 2.6, 0, 1, 30, .8)
@@ -209,9 +209,9 @@ def room_upper():
     floor(x0, z0, x1, z1, "hallfloor"), A.torn_ceiling(x0, z0, x1, z1, H, "ceilwet", [(-2.9, .1, .55, .4), (2.3, -.2, .4, .3)]), I.runner_strip(x0 + .3, 0, x1 - .3, 0, 1.15)
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
     I.wall(N, 12, H, "paperred", [(2.0, .95, 2.1, "wood", "201", 1), (4.9, .95, 2.1, "wood", "203", 1), (9.6, .95, 2.1, "wood", "206", 1)]), I.wall(S, 12, H, "paperred", [(2.4, .95, 2.1, "wood", "207", 1, True), (6.2, .95, 2.1, "wood", "204", 1, False, 22), (9.8, .95, 2.1, "wood", "202", 1)])
-    I.wall(W, 2.4, H, "paperred", [(1.2, 1.15, 2.1, "lift")], dado=False), I.wall(E, 2.4, H, "paperred", [(1.2, 1.1, 1.4, "window", .85, .3, "curtain")])
+    I.wall(W, 2.4, H, "paperred", [(1.2, 1.15, 2.1, "lift")], dado=False), I.wall(E, 2.4, H, "paperred", [(1.2, 1.0, 2.1, "metal", "FIRE EXIT")])
     # the stairhead: every wardrobe on the floor went into this barricade
-    put("painted_wooden_cabinet", (5.35, .72, 0, -96), s=.8, only="painted_wooden_cabinet"), A.drop("painted_wooden_chair_01", 5.45, -.75, 40, (0, 86)), put("vintage_suitcase", (4.75, .85, 0, 30), only="suitcase_01"), A.drop("ClassicNightstand_01", 4.7, -.85, 10, (0, 88))
+    put("painted_wooden_cabinet", (5.35, .72, 0, -96), s=.8, only="painted_wooden_cabinet"), A.drop("painted_wooden_chair_01", 5.0, -.85, 40, (0, 86)), put("vintage_suitcase", (4.65, .92, 0, 30), only="suitcase_01"), A.drop("ClassicNightstand_01", 4.2, -.90, 10, (0, 88))
     A.corpse("prone_worker", -.3, .15, 95, pool=1.2), A.trace(-1.8, .2, "drag0", .75, 92, length=2.6), A.trace(1.5, .1, "drag1", .7, 85, length=2.2), A.corpse("sit_woman", 1.45, .92, 184, pool=.7), A.mark(N @ T((3.45, -.05, 1.55)), "w_theyhear", 1.2, -2), A.mark(N @ T((7.3, -.05, 1.25)), "handdrag", .34, 6), A.mark(S @ T((4.4, -.05, 1.35)), "hands", .9, 3), A.mark(N @ T((4.9, .0, 1.35)), "hand", .16, 8), A.mark(N @ T((8.2, -.05, 1.45)), "spatter2", .7)
     put("ClassicConsole_01", (-3.0, -.95, 0, 0), s=.8), put("antique_ceramic_vase_01", (-3.0, -.95, .70)), put("potted_plant_02", (-5.55, .85), s=.75), A.drop("industrial_storage_cart", 3.2, .55, 20, (0, 86), s=.75), painting(N @ T((7.35, 0, 1.9)), .45, .55, "hanging_picture_frame_02", 9), painting(S @ T((8.0, 0, 1.75)), .5, .6, "hanging_picture_frame_03", -7), put("wine_bottles_01", (3.5, .2, 0, 60), only=[I.library("wine_bottles_01")[0][0].name])
     for a, x, k in ((N, 3.4, 1), (N, 8.0, 0), (S, 4.3, 1), (S, 8.1, 1), (N, 10.9, 1)):

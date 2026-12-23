@@ -45,6 +45,8 @@ if not hasattr(kit, "text_raw"):
     for _m in list(sys.modules.values()):
         if getattr(_m, "printed", None) is I.printed_raw:
             _m.printed = _printed
+    A.mark_raw = A.mark
+    A.mark = lambda M, name, *a, **k: A.mark_raw(M, f"bw_{name}" if (I.PRINTS / f"bw_{name}.png").exists() else name, *a, **k)
 text = kit.text
 
 
@@ -78,19 +80,22 @@ def lines(*rows):
 # ---------------------------------------------------------------- registration: picture data for the renderer, room data for the game
 def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live=(), floory=None, js="0", weather=None, look=None, py="rooms_bw_city.py"):
     """cams: (position, target, lens[, roll]); doors: (to, x, z, yaw[, width]); yaw is where somebody coming in looks: 0 south, 90 east, 180 north, -90 west."""
-    for k in [k for k in I.CAMERAS if k.rstrip("0123456789") == rid]:
+    c_ = rid + "_" if rid[-1].isdigit() else rid                             # apt304 -> apt304_1: the renderer finds the room by cutting the number off
+    for k in [k for k in I.CAMERAS if k.rstrip("0123456789") == c_]:
         del I.CAMERAS[k]
     for i, c in enumerate(cams):
-        I.CAMERAS[f"{rid}{i + 1}"] = tuple(c)
+        I.CAMERAS[f"{c_}{i + 1}"] = tuple(c)
     I.WALK[rid], I.FLOOR_Y[rid] = [list(w) for w in walk], floory or (lambda x, z: 0.0)
     if fn:
         I.ROOMS[rid] = fn
     if weather or rid not in I.WEATHER:
         I.WEATHER[rid] = weather or dict(dust=.45, grime=.75, fade=.25)
     if look:
-        grade.LOOKS[rid] = look
+        grade.LOOKS[rid] = grade.LOOKS[c_] = look
+    if c_ != rid:
+        I.ROOMS[c_], I.WEATHER[c_], I.WALK[c_], I.FLOOR_Y[c_] = I.ROOMS.get(rid), I.WEATHER[rid], I.WALK[rid], I.FLOOR_Y[rid]
     data = dict(id=rid, name=name, walk=I.WALK[rid], floorY=js, doors=[dict(to=d[0], x=d[1], z=d[2], yaw=d[3], w=d[4] if len(d) > 4 else 1.1) for d in doors],
-                cams=[dict(id=f"{rid}{i + 1}", pos=list(c[0]), look=list(c[1]), lens=c[2]) for i, c in enumerate(cams)],
+                cams=[dict(id=f"{c_}{i + 1}", pos=list(c[0]), look=list(c[1]), lens=c[2]) for i, c in enumerate(cams)],
                 items=[dict(x=a, z=b, h=h, where=w) for a, b, h, w in items], examine=[dict(x=a, z=b, what=w) for a, b, w in examine],
                 enemies=[dict(x=a, z=b) for a, b in enemies], live=list(live), py=py)
     s, p = json.dumps(data, ensure_ascii=False, indent=1), OUT / f"{rid}.json"
@@ -98,10 +103,14 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
         p.write_text(s)
 
 
+OLD = dict(office=(-3, -2.5, 3, 2.5), storage=(-3.5, -3, 3.5, 3), hotel=(-5.5, -4.5, 5.5, 4.5), subway=(-10.4, -2.45, 10.4, 3.95), train=(-7.2, -1.3, 7.2, 1.3), astair=(-3.2, -3.2, 3.2, 3.2), squad=(-6.2, -4.2, 6.2, 4), tunnel=(-8.5, -1.7, 5.9, 1.5),
+           diner=(-5, -3.5, 5, 3.5), kitchen=(-4, -3, 4, 3), drug=(-4, -3.25, 4, 3.25), upper=(-6, -1.2, 6, 1.2), r203a=(-3.2, -2.5, 3.2, 2.5), r206a=(-3.2, -2.5, 3.2, 2.5), chief=(-3.7, -2.9, 3.7, 2.9), pump=(-3.8, -2.8, 3.8, 2.8))
+
+
 def keep(rid, name, doors, items=(), examine=(), enemies=(), live=(), js="0", py="", walk=None):
     """Data file for a room whose set and cameras stay as they are."""
     n = sorted((k for k in I.CAMERAS if k.rstrip("0123456789") == rid), key=lambda k: int(k[len(rid):]))
-    reg(rid, name, None, [I.CAMERAS[k] for k in n], walk or I.WALK[rid], doors, items, examine, enemies, live, I.FLOOR_Y.get(rid), js, py=py)
+    reg(rid, name, None, [I.CAMERAS[k] for k in n], walk or I.WALK.get(rid) or [list(OLD[rid])], doors, items, examine, enemies, live, I.FLOOR_Y.get(rid), js, py=py)
 
 
 def L(kind, x, y, z, e, col, size=.1, aim=None, **k):
@@ -124,8 +133,9 @@ def outdoor():
 def bottles_row(x0, z0, dx, dz, n, y=0.0):
     """Tap water put out in jars and jugs."""
     for i in range(n):
-        x, z, h, r = x0 + dx * i + rnd.uniform(-.02, .02), z0 + dz * i + rnd.uniform(-.02, .02), rnd.uniform(.16, .30), rnd.uniform(.04, .06)
-        lathe(at(x, z, y), [(0, 0), (r, .005), (r, h * .7), (r * .45, h * .9), (r * .45, h), (0, h)], MATS["water"], 14)
+        x, z, h, r = x0 + dx * i + rnd.uniform(-.02, .02), z0 + dz * i + rnd.uniform(-.02, .02), rnd.uniform(.14, .24), rnd.uniform(.045, .06)
+        lathe(at(x, z, y), [(0, .002), (r, .002), (r, h * .84), (r * .78, h * .92), (r * .78, h), (r * .72, h)], MATS["shard"], 18)      # preserving jar, tin lid
+        cylinder(at(x, z, y + .006), r * .93, h * rnd.uniform(.55, .78), MATS["water"], n=18), cylinder(at(x, z, y + h - .012), r * .84, .022, MATS["steel"], n=18)
 
 
 # ---------------------------------------------------------------- second floor, the end of the corridor: the caretaker nailed the window shut from inside
@@ -173,19 +183,119 @@ def room_a_win():
     I.painting(N @ T((4.55, 0, 2.25)), .5, .5, "hanging_picture_frame_02", 7) if False else I.painting(at(5, 1.15, 0, 180) @ T((5.2, 0, 1.75)), .6, .6, "fancy_picture_frame_01", -9), I.radiator(N @ T((8.3, 0, 0)), .8)
     put("ClassicConsole_01", (-.35, .93, 0, 180), s=.75), put("vintage_oil_lamp", (-.45, .93, .66)), L("POINT", -.45, .95, .75, 26, (1, .58, .24), .05), put("vintage_telephone_wall_clock", at(5, 1.15, 0, 180) @ T((4.35, 0, 1.75)), wall=True) if False else None
     A.rubble(.9, -.2, .32, .5, mat="ceilwet"), papers(-1.4, .3, .012, 4, .3, ("doc0", "newspaper")), debris(.9, -.1, 0, 60, .5, "plastergrey", .014)
-    I.sconce(N @ T((.75, 0, 1.85)), True, 12), I.sconce(N @ T((4.75, 0, 1.85)), False, 0), I.sconce(at(5, 1.15, 0, 180) @ T((.7, 0, 1.85)), False, 0)
+    I.sconce(N @ T((.75, 0, 1.85)), True, 12), I.sconce(N @ T((4.75, 0, 1.85)), True, 16), I.sconce(at(5, 1.15, 0, 180) @ T((.7, 0, 1.85)), False, 0)
     # outside: rain-wet fire escape against the hotel's neon
     box(at(6.0, 0), (-.55, -1.4, .55), (.55, 1.4, .60), MATS["ironplate"])
     K.rail([(6.5, .6, -1.3), (6.5, .6, 1.3)], 1.0, "rustpaint", .02, .45), K.rail([(5.45, .6, 1.3), (6.5, .6, 1.3)], 1.0, "rustpaint", .02, .5)
     kit.building(at(9.0, -7.5, -3.4, -90), 5, 3, MATS["brickA"], MATS["stone"], .16)
-    lamp("SPOT", at(8.6, -1.4, 4.3).translation, 1500, (.45, .62, 1), .12, aim=at(3.2, .2, .1).translation, angle=30, blend=.3), L("AREA", 7.6, 2.3, 1.5, 120, RED, 1.6, (4.6, 1.2, -.4))
-    L("POINT", -4.2, 4.6, 3.6, 22, WARM, .2), L("POINT", -3.6, 2.2, .3, 7, WARM, .15)
+    lamp("SPOT", at(8.6, -1.4, 4.3).translation, 3200, (.45, .62, 1), .12, aim=at(3.2, .2, .1).translation, angle=30, blend=.3), L("AREA", 7.6, 2.3, 1.5, 55, RED, 1.6, (4.6, 1.2, -.4)), L("AREA", 6.9, 3.6, -1.6, 420, MOON, 2.5, (9.0, 1.0, .6)), L("POINT", 6.2, 1.9, .3, 40, MOON, .2)
+    L("POINT", -4.2, 4.6, 3.6, 22, WARM, .2), L("POINT", -3.6, 2.2, .3, 26, WARM, .15), L("POINT", .3, 2.45, 0, 16, (1, .72, .45), .3)
 
 
-reg("a_win", "二楼走廊尽头", room_a_win, [((-2.9, .85, -.88), (4.6, 1.15, .15), 26), ((4.72, 2.35, .92), (-2.6, .55, -.1), 26)],
+reg("a_win", "二楼走廊尽头", room_a_win, [((-4.6, 1.75, -.55), (4.6, .95, .05), 30), ((4.70, 2.40, .35), (-3.2, .45, .15), 25), ((-2.45, 2.35, -.85), (-4.1, .55, 1.5), 23)],
     [[-5, -1.15, 5, 1.15], [-5, 1.15, -2.2, 1.45]], [("astair", -4.2, 1.35, 180, 1.4), ("alley", 4.95, 0, -90, 1.25)],
     [(-.15, .9, .68, "走廊小桌上，油灯旁")], [(4.9, 0, "钉死又被抓过的窗，窗外是消防梯"), (3.05, -.8, "坐在窗下的人，指甲断在木板上"), (1.3, -.95, "每扇门口都摆着接好的自来水"), (4.35, .8, "管理员的工具箱和梯子"), (-2.75, 2.2, "往楼下的路被家具堵死"), (-.4, -1.1, "墙上：是水")],
     [(-3.4, .4)], ["窗上的木板（撬开前封住窗框，撬开后落地）"], weather=dict(dust=.45, grime=.65, fade=.25), look=dict(target=.15, fog=.012, sat=1.05, black=.012, warm=1.15))
+
+
+# ---------------------------------------------------------------- 304 and 301: the two sets changed places, a policewoman's flat and a family's
+def room_apt304():
+    """Erin's flat: a policewoman on seven days' suspension, a sofa she sleeps on, and a case she was told to drop."""
+    side_mats()
+    x0, z0, x1, z1, H = -3.4, -2.7, 3.4, 2.7, 2.7
+    I.floor(x0, z0, x1, z1, "floorwood"), I.ceiling(x0, z0, x1, z1, H, "ceilwet")
+    N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
+    I.wall(N, 6.8, H, "paperolive", [(1.7, 1.4, 1.3, "window", .95, .15, "curtain")]), I.wall(S, 6.8, H, "paperolive"), I.wall(W, 5.4, H, "paperolive"), I.wall(E, 5.4, H, "paperolive", [(4.3, .95, 2.1, "wood", "304", 1)])
+    RS.moon(-1.7, -3.2, 2.0, -1, .3, 45, 1.0), lamp("POINT", at(1.9, -1.2, 2.3).translation, 12, (1, .72, .45), .25)
+    # wall of case notes: the crate on the river bank, and who signed for it
+    quad(W @ T((2.9, -.03, 1.65)), 1.5, 1.05, "citymap")
+    for i, (x, z, k) in enumerate(((1.85, 1.95, "photo0"), (1.75, 1.45, "photo5"), (3.95, 1.95, "photo1"), (4.05, 1.4, "doc1"), (2.5, 2.25, "photo3"), (3.4, 1.15, "doc3"))):
+        A.picture(W @ T((x, -.045, z)), k, .24, rnd.uniform(-7, 7)), wire([(x0 + .06, z, 2.7 - x), (x0 + .06, 1.65 + rnd.uniform(-.2, .2), 2.7 - 2.9 + rnd.uniform(-.4, .4))], .002, "enamelred")
+    D = at(-2.85, -.1, 0, 90)
+    put("metal_office_desk", D), papers(-2.85, -.1, .77, 10, .2), I.bankers_lamp(D @ T((-.5, .1, .76))), put("vintage_radio_transceiver", D @ T((.5, .08, .76)) @ RZ(-8)), put("modern_arm_chair_01", (-2.05, -.05, 0, -70))
+    # table for one, uniform on the chair
+    ht = put("round_wooden_table_01", (.75, .35, 0, 0), s=.9)
+    for dx, dz in ((-.12, -.18), (.22, .10)):
+        cylinder(at(.75 + dx, .35 + dz, ht), .10, .012, MATS["porcelain"], .115, 28)
+    put("wine_bottles_01", (.60, .55, ht), only=[I.library("wine_bottles_01")[0][0].name]), put("painted_wooden_chair_02", (.75, -.55, 0, 6), only="painted_wooden_chair"), A.garment(.75, -.55, "clothB", 0, .47, 1.1)
+    put("sofa_03", (-.9, 2.15, 0, 180), s=.85), put("CoffeeTable_01", (-.9, 1.15, 0, 0), s=.75), put("cassette_player", (-.75, 1.15, .36, 20)), put("television_02", (-3.0, 2.2, .0, 60), s=.9), put("GothicCommode_01", (2.95, -.55, 0, -90), s=.8), put("standing_picture_frame_01", (2.95, -.75, .78, -80)), None
+    A.picture(E @ T((2.9, -.05, 1.7)), "photo2", .3, -4, 0), I.painting(E @ T((2.05, 0, 1.75)), .45, .55, "hanging_picture_frame_02", 5), put("wooden_bookshelf_worn", (.65, -2.45, 0, 0), s=.8), put("life_jacket", (3.0, 2.35, 0, 200)), put("baseball_bat", at(-.1, -2.55, 0, 10) @ RX(-8))
+    I.ceiling_lamp(at(.75, .35, H), .55, True, 46), lamp("POINT", at(-2.3, .4, 2.2).translation, 12, (1, .72, .45), .2), I.sconce(S @ T((5.4, 0, 1.75)), True, 9)
+    # sofa bed, still warm; wardrobe with the gun box; the machine by the door with one message
+    A.garment(-1.1, 2.0, "linen", 8, .42, 2.0), put("throw_pillows_01", (-1.75, 2.15, .42, 170), s=.8), flat(1.75, -1.5, .005, 1.6, 1.2, "rug_blue")
+    put("painted_wooden_cabinet", (2.25, -2.38, 0, 0), s=.95, only="painted_wooden_cabinet"), A.garment(1.55, -1.75, "clothA", 40, .01, .9), A.shoe(-.2, 1.6, rot=30), A.shoe(.02, 1.62, rot=12)
+    for z_ in (.13, .50, .87, 1.24):
+        I.book_row(at(.65, -2.42, z_, 0), -.36, rnd.uniform(.0, .34), lean=True)
+    M = at(2.93, -.25, .78, -84)
+    box(M, (-.13, -.09, 0), (.13, .09, .055), MATS["bakelite"], .012), box(M, (-.10, -.075, .055), (.02, .055, .060), MATS["pane"]), box(M, (.055, -.07, .052), (.085, -.04, .062), MATS["redglow"], .004), lamp("POINT", M @ Vector((.07, -.12, .12)), 1.6, RED, .02)
+    put("vintage_telephone_wall_clock", E @ T((2.35, 0, 1.75)), wall=True) if False else None
+    A.picture(E @ T((3.55, -.05, 1.55)), "calendar", .30, 2), A.picture(at(.93, .30, ht + .004, 0) @ RX(-90), "doc1", .19, 12, 0), papers(-2.7, .7, .005, 5, .25, ("doc1", "doc3")), bottles_row(-.2, -2.35, .13, 0, 3)
+    L("POINT", -2.55, 1.05, .45, 9, (.55, 1, .75), .04), L("AREA", -1.7, 1.6, -3.0, 60, RED, 1.1, (-1.2, .3, .6))
+    I.ceiling_lamp(at(.75, .35, H), .55, True, 46), I.sconce(S @ T((5.4, 0, 1.75)), True, 9)
+
+
+def room_flat301():
+    """301: four people sat down to supper and drank the water. No blood, nothing broken."""
+    side_mats()
+    x0, z0, x1, z1, H = -4.2, -2.9, 4.2, 2.9, 2.65
+    I.floor(x0, z0, .9, z1, "floorwood"), I.floor(.9, z0, x1, z1, "linobrown"), box(at(.9, 0), (-.03, -2.9, 0), (.03, 2.9, .012), MATS["oldbrass"])
+    I.ceiling(x0, z0, x1, z1, H, "ceilwet")
+    N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
+    I.wall(N, 5.1, H, "paperolive", [(1.9, 1.5, 1.3, "window", 1.0, .25, "curtain", 5)], dado=False), K.slab(N @ T((5.1, 0, 0)), 3.3, H, "tilesq", "paintcream", 1.5, [(2.35, .85, 2.05, "wood")])
+    I.wall(W, 5.8, H, "paperolive", dado=False), K.slab(E, 5.8, H, "tilesq", "paintcream", 1.5), I.wall(S, 8.4, H, "paperolive", [(5.6, .95, 2.1, "wood", "301", 1)], dado=False)
+    # the table laid for four: plates half eaten, every glass empty
+    ht = put("wooden_table_02", (-.35, .35, 0, 4), s=1.18)
+    for dx, dz, a in ((-.48, .05, 90), (.02, -.30, 0), (.46, .02, -90), (.02, .32, 180)):
+        P = at(-.35 + dx, .35 + dz, ht, a)
+        cylinder(P, .105, .012, MATS["porcelain"], .115, 32), cylinder(P @ T((0, 0, .012)), .07, .008, MATS["earth"], .05, 20), lathe(P @ T((.15, .07, 0)), [(0, .004), (.030, .004), (.038, .11), (.036, .11), (.028, .010), (0, .010)], MATS["shard"], 20)
+        for s in (-.15, .15):
+            box(P @ T((s, 0, 0)), (-.006, -.09, 0), (.006, .09, .003), MATS["steel"], .002)
+    put("jug_01", (-.35, .35, ht, 30), s=.9), A.candles(-.10, .22, 1, .02, ht, 1.0, 6)
+    A.corpse("chair_man", -1.38, .40, 88, y=.02), put("dining_chair_02", (-1.42, .40, 0, 90)), A.corpse("chair_woman", -.33, -.55, 4, y=.02), put("dining_chair_02", (-.33, -.60, 0, 4))
+    put("dining_chair_02", (.72, .38, 0, -82)), put("dining_chair_02", (-.28, 1.42, 0, 172))
+    # living corner: static on the television, child's drawings
+    put("vintage_cabinet_01", (-3.55, -2.45, 0, 20), s=.75), kit.box(at(-3.62, -1.62, 0, 52), (-.36, -.24, 0), (.36, .24, .52), MATS["panelwood"], .01)
+    TV = at(-3.62, -1.62, .52, 52)
+    put("Television_01", TV), quad(TV @ T((-.055, -.240, .245)), .34, .27, "tv_static"), lamp("AREA", TV @ Vector((-.05, -.34, .26)), 26, (.62, .78, 1.0), .35, aim=TV @ Vector((0, -3, -.6)))
+    put("painted_wooden_sofa", (-3.7, 1.25, 0, 90), s=.72), A.garment(-3.55, 1.0, "clothB", 70, .36, 1.8), A.garment(-2.6, -.35, "linen", 30, s=1.6)
+    for i, (x, z, w, t) in enumerate(((3.72, 1.62, .34, -4), (4.12, 1.40, .34, 5), (4.50, 1.68, .32, -7), (4.22, 1.86, .34, 3))):
+        A.picture(W @ T((x, 0, z)), f"kid{i}", w, t)
+    I.painting(W @ T((5.2, 0, 1.75)), .5, .6, "hanging_picture_frame_03", -9), A.picture(S @ T((3.7, 0, 1.6)), "calendar", .30, 3)
+    put("football", (-2.35, 1.65)), put("rubber_duck_toy", (-2.7, 1.9, 0, 40), s=.45), A.shoe(-1.9, 2.1, s=.55), A.shoe(-1.72, 2.2, s=.55), put("cassette_player", (-2.1, -1.5, 0, 30))
+    for i in range(10):
+        box(at(rnd.gauss(-2.3, .35), rnd.gauss(.9, .3), 0, rnd.uniform(0, 90)), (-.035, -.035, 0), (.035, .035, .07), MATS[("enamelred", "clothB", "yellowline", "enamel")[i % 4]], .005)
+    put("painted_wooden_cabinet", (.05, 2.45, 0, 172))
+    # kitchen
+    put("electric_stove", (3.86, -1.0, 0, -90), only=("stovetop", "sheet", "oven", "door", "knob"), skip=("wdg", "hinge")), put("pot_enamel_01", (3.82, -1.05, .87, 40))
+    for z in (-.15, .55, 1.25):
+        box(at(3.9, z, 0, -90), (-.345, -.30, .08), (.345, .30, .86), MATS["panelwhite"], .008), box(at(3.9, z, 0, -90), (-.31, -.312, .14), (.31, -.295, .66), MATS["panelwhite"], .01), box(at(3.9, z, 0, -90), (-.05, -.33, .72), (.05, -.31, .735), MATS["steel"], .004)
+    box(at(3.9, .55, .86, -90), (-1.06, -.32, 0), (1.06, .30, .035), MATS["marbletop"], .006), box(at(3.88, .55, .87, -90), (-.24, -.20, .012), (.24, .20, .03), MATS["stainless"], .01)
+    tube([at(4.12, .55, .9).translation, at(4.12, .55, 1.14).translation, at(3.95, .55, 1.16).translation, at(3.92, .55, 1.10).translation], .012, MATS["chrome"])
+    for z in (-.15, .55, 1.25):                                              # wall cupboards, one torn open
+        C = at(4.02, z, 1.55, -90)
+        box(C, (-.345, -.16, 0), (.345, .16, .72), MATS["panelwhite"], .006)
+        if z != .55:
+            box(C, (-.32, -.175, .03), (.32, -.155, .69), MATS["panelwhite"], .008)
+        else:
+            box(C, (-.31, -.165, .04), (.31, -.158, .68), MATS["black"]), box(C @ T((-.33, -.16, 0)) @ RZ(-70) @ RY(7), (0, -.012, .02), (.62, .006, .68), MATS["panelwhite"], .008)
+    art("program", lines((200, 60, "CONGRATULATIONS!", "sans", 40, "#1c5f9e"), (200, 190, "Your family of FOUR\nhas completed 2 years\nof the Drinking Water\nWellness Programme", "type", 27, "#222222"), (200, 340, "8th free blood test\nbefore October 1", "sans", 28, "#a01818"), (200, 455, "KRONOS PHARMA", "sans", 40, "#1c5f9e"), (200, 500, "we drink with you", "type", 24, "#222222")), (400, 540), rough=.8, dirt=.1)
+    F = at(3.80, 2.25, 0, -90)                                                 # refrigerator, door hanging open
+    box(F, (-.33, -.30, .06), (.33, .34, 1.62), MATS["enamel"], .04), box(F, (-.28, -.305, .12), (.28, -.298, 1.55), MATS["black"]), box(F, (-.33, -.31, .06), (.33, -.29, 1.62), MATS["enamel"], .01), box(F, (-.29, -.35, .85), (-.25, -.31, 1.15), MATS["chrome"], .006)
+    A.picture(F @ T((.06, -.312, 1.25)), "bwx_program", .30, -3, 0), A.picture(F @ T((-.16, -.312, 1.05)), "kid2", .20, 6, 0), A.picture(F @ T((.18, -.312, .85)), "photo2", .11, 9, 0)
+    for z in (.0, .13, .26, .39):                                             # four sponsored flasks in a row
+        lathe(at(3.86, 1.2 + z, .895), [(0, 0), (.04, 0), (.042, .16), (.03, .18), (.03, .215), (0, .215)], MATS["plasticblue"], 18)
+    wire([(2.55, H + .1, -.7), (2.6, 1.9, -.62), (2.5, 1.6, -.6)], .007)
+    I.ceiling_lamp(at(-.35, .35, H), .55, True, 40), lamp("POINT", at(-3.0, 1.9, 2.2).translation, 13, (1, .74, .46), .3), lamp("POINT", at(2.2, 1.2, 2.3).translation, 12, (.8, .88, 1), .4), A.shaft((-2.3, 2.0, -2.8), (-1.0, 0, -.4), .5, .85, strength=.10), lamp("SPOT", at(-3.1, -7.0, 4.4).translation, 5200, (.42, .60, 1.0), .06, aim=at(-1.6, -.9, .3).translation, angle=26, blend=.3), I.sky((-3.6, 3.7, .2), (-.8, 3.75, 3.2))
+    lamp("SPOT", at(2.6, -.6, H + .38).translation, 130, (.5, .65, 1), .08, aim=at(2.5, -.5, 0).translation, angle=85, blend=.7), lamp("POINT", at(2.7, -1.7, 2.1).translation, 26, (1, .72, .45), .15)
+
+
+reg("apt304", "艾琳的家（存档）", room_apt304, [((3.05, 1.45, 2.40), (-1.6, .75, -.7), 26), ((-3.05, 2.35, 2.35), (1.6, .55, -.9), 24)], [[-3.4, -2.7, 3.4, 2.7]], [("astair", 3.2, 1.6, -90, 1.0)],
+    [(2.25, -1.95, 1.1, "衣柜里的枪盒"), (.75, .35, .78, "圆桌上，停职通知旁"), (-.9, 1.15, .4, "茶几上的录音机"), (-2.6, .3, .8, "书桌上")],
+    [(2.95, -.25, "门边斗柜上闪红灯的答录机"), (-.9, 1.15, "磁带录音机（存档）"), (-3.3, -.2, "墙上：河边箱子的照片和红线"), (.95, .3, "停职七天的通知"), (.75, -.55, "椅背上的制服"), (-1.7, -2.6, "窗外的红光和警笛")], [], ["答录机红灯闪烁"],
+    weather=dict(dust=.35, grime=.45, fade=.2), look=dict(target=.16, fog=.006, sat=1.04, black=.012, warm=1.2))
+reg("flat", "301室", room_flat301, [((3.55, 1.35, .15), (-1.5, .85, .35), 26), ((-3.9, 2.25, 2.35), (1.4, .65, -.3), 25)], [[-4.2, -2.9, 4.2, 2.9]], [("astair", -1.4, 2.65, 180, 1.0)],
+    [(3.3, .5, .9, "厨房台面上"), (2.1, 2.1, .6, "木箱上"), (-3.0, -1.5, .4, "电视柜边")], [(-.35, .35, "一家四口的餐桌，四只空水杯，没有血"), (3.4, 2.2, "冰箱上：全民饮水健康计划"), (3.85, 1.3, "四只公司送的保温杯"), (-3.3, -1.4, "没有信号的电视"), (-4.0, 1.6, "孩子的画")],
+    [(2.2, -1.6), (.72, .4)], ["坐在桌边、开冰箱后会站起来的一人（第四把椅子空着）"], weather=dict(dust=.45, grime=.5, fade=.25), look=dict(target=.15, fog=.006, sat=.98, black=.012, warm=1.1))
 
 
 # ---------------------------------------------------------------- the yard behind Cannery Street
@@ -230,7 +340,7 @@ def room_alley():
     for x, z, y, a in ((.05, 3.5, .1, 10), (.05, 3.5, .42, 40), (1.85, -7.6, .1, 20), (1.85, -8.2, .1, 5)):
         put("cardboard_box_01", (x, z, y, a), s=1.05)
     put("plastic_crate_01", (.1, 6.7, .1, 10)), put("plastic_crate_01", (.1, 6.7, .42, 25)), put("wooden_crate_02", (1.75, -9.4, .1, 6), s=.8)
-    flat(1.55, -6.5, .115, 1.9, .8, "sheet", 90), A.garment(1.6, -6.2, "clothB", 10, .12, 1.8), put("wooden_lantern_01", (1.95, -5.6, .1), s=.8), L("POINT", 1.8, .4, -5.6, 26, (1, .55, .2), .05), put("street_rat", (1.2, -6.9, .0, 60)) if False else None
+    box(at(1.62, -6.5, .10), (-.36, -.92, 0), (.36, .92, .10), MATS["mattress"], .04), A.garment(1.6, -6.2, "clothB", 10, .21, 1.8), put("wooden_lantern_01", (1.95, -5.6, .1), s=.8), L("POINT", 1.8, .4, -5.6, 26, (1, .55, .2), .05), put("street_rat", (1.2, -6.9, .0, 60)) if False else None
     for x, y in ((1.8, 6.2), (4.6, 7.0)):
         put("exterior_aircon_unit", Ho @ T((x + 8, -.28, y - 1)))
     put("power_box_01", Di @ T((12.6, -.02, 1.6)), wall=False) if False else None
@@ -240,7 +350,7 @@ def room_alley():
     # car three: nose against the pharmacy's wall, one door open, the seat empty; something was carried to the gate
     C = at(3.05, 9.0, 0, 14)
     K.car(C, MATS["policepaint"], police=True)
-    lamp("POINT", at(3.0, 9.0, 1.95).translation, 260, (.10, .22, 1), .1), lamp("POINT", at(3.35, 9.3, 1.95).translation, 130, (1, .05, .03), .1), lamp("SPOT", C @ Vector((0, -2.6, .75)), 1500, (1, .88, .66), .1, aim=C @ Vector((.2, -12, .3)), angle=55, blend=.5)
+    lamp("POINT", at(3.0, 9.0, 1.95).translation, 150, (.12, .30, 1), .1), lamp("POINT", at(3.35, 9.3, 1.95).translation, 45, (1, .06, .03), .1), lamp("SPOT", C @ Vector((0, -2.6, .75)), 1500, (1, .88, .66), .1, aim=C @ Vector((.2, -12, .3)), angle=55, blend=.5)
     A.trace(1.35, 8.6, "drag0", .8, 170, .006, 2.6), A.trace(1.25, 11.2, "drag1", .8, 178, .006, 2.4), A.casings(1.9, 7.3, 60, .55), A.shoe(1.75, 8.2), A.shoe(1.6, 8.35, side=True), A.glass_bits(2.0, 9.6, 160, .4)
     A.corpse("prone_worker", 1.75, 4.3, 200, pool=1.2), A.trace(1.2, 3.4, "steps", .5, 10, .006), A.corpse("sit_man", 1.9, -10.6, -90, .1, pool=.7)
     A.luggage(-.9, -9.7, 30, 4), A.drop("vintage_suitcase", -1.4, -10.4, 60, (90, 0), only="suitcase_01"), A.mark(Di @ T((8.2, -.06, 1.7)), "w_ran", 1.7, -2) if False else None
@@ -255,7 +365,7 @@ def room_alley():
         flat(x, z, .004, w, d, "puddle", rnd.uniform(0, 90))
     K.D.grate(1.9, -2.6, .004, .9, .6) if hasattr(K.D, "grate") else None
     papers(.6, -3.5, .005, 6, .7, ("newspaper", "doc0")), debris(1.4, 3.4, 0, 120, 1.4, "concgrey", .018)
-    L("AREA", 0, 12, -6, 500, (.45, .62, 1), 5, (0, 0, -5)), L("AREA", 2, 11, 6, 380, (.45, .62, 1), 5, (2, 0, 6)), L("AREA", -1.9, 3.4, -11.6, 26, RED, 1.0, (0, .5, -8.5))
+    L("AREA", 0, 12, -6, 620, (.55, .74, 1), 5, (0, 0, -5)), L("AREA", 2, 11, 6, 460, (.50, .78, .95), 5, (2, 0, 6)), L("AREA", -1.9, 3.4, -11.6, 14, RED, 1.0, (0, .5, -8.5)), L("SPOT", .15, 3.0, 10.6, 420, WARM, .06, (.9, 0, 10.6), angle=130, blend=.7), L("SPOT", .15, 3.0, 5.5, 380, WARM, .06, (.9, 0, 5.4), angle=130, blend=.7), L("SPOT", -2.3, 4.2, -9.0, 700, SODIUM, .1, (.2, 0, -10.2), angle=110, blend=.7)
     A.shaft((-.2, 2.45, 5.5), (1.0, 0, 5.5), .12, .8, WARM, .05)
 
 
@@ -263,3 +373,89 @@ reg("alley", "后巷", room_alley, [((-1.75, 4.4, -11.9), (1.3, .7, 1.5), 27), (
     [[-2.6, -13, 2.2, .9], [-.4, -1.95, 4.4, 13]], [("a_win", -.1, -11.7, 0, 1.0), ("upper", -1.9, -3.2, 90, 1.0), ("kitchen", -.25, 5.5, 90, 1.1), ("drug", -.25, 10.6, 90, 1.1)],
     [(1.8, -7.5, .75, "铺盖旁的纸箱上"), (3.4, 6.4, .95, "三号车引擎盖上")], [(3.0, 8.0, "三号警车：车门、空枪套，执勤记录在座位上"), (1.3, 10.6, "拖到铁门就断掉的血迹"), (1.7, 8.3, "整齐放着的一双鞋"), (1.7, -6.4, "流浪汉的铺盖和提灯"), (2.0, 13.1, "锁死的巷口铁门，外面是坎纳里街"), (-1.5, .1, "餐馆的垃圾箱")],
     [(1.7, 3.9), (.2, -7.0)], ["警灯闪烁（可选叠加）"], weather=dict(dust=.05, grime=.8, fade=.2), look=dict(target=.17, fog=.014, sat=1.08, black=.012, warm=1.15))
+
+
+# ---------------------------------------------------------------- old rooms that changed: the hall's stairs door and chained front door
+def room_hall_bw():
+    side_mats()
+    lift = I.DOORS["lift"]
+    I.DOORS["lift"] = lambda F, w, h: (box(F, (-w / 2, 0, 0), (w / 2, .14, h), MATS["plastergrey"]), I.door_metal(F, .98, h, "STAIRS"))
+    try:
+        I.room_hall()
+    finally:
+        I.DOORS["lift"] = lift
+    N = at(4.8, -7)
+    for k, (a, b) in enumerate((((.55, 1.30), (1.66, .98)), ((.55, .95), (1.66, 1.32)), ((.60, 1.12), (1.62, 1.10)))):      # the caretaker's chain, three times round the push bar
+        K.chain(N @ Vector((a[0], -.10 - .01 * k, a[1])), N @ Vector((b[0], -.10 - .01 * k, b[1])), .10, .015)
+    box(N, (1.02, -.19, .92), (1.14, -.12, 1.04), MATS["brass"], .012), box(N, (.52, -.12, 1.05), (1.68, -.07, 1.12), MATS["steel"], .01)
+
+
+I.ROOMS["hall"] = room_hall_bw
+_py = "interiors.py / rooms_side.py / rooms_civic.py"
+keep("astair", "楼梯间", [("apt304", -2.95, 1.9, 90, 1.0), ("flat", .15, -2.95, 0, 1.0), ("hall", -1.4, 2.9, 180, 1.0), ("a_win", 2.4, .45, 180, 1.4)], [(2.8, 2.5, .3, "花盆旁")], [(-.75, -2.85, "邻居摆的蜡烛和照片"), (.1, -.6, "倒在楼梯口的人"), (2.4, .1, "往二楼的楼梯")], [(.6, 1.4)], py="rooms_civic.py")
+keep("hall", "一楼走廊", [("astair", -6.8, 0, 90), ("office", -5, .95, 180, 1.0), ("storage", 0, -.95, 0, 1.0), ("street", 5.9, -6.8, 0, 1.05)], [(-2.9, .8, .75, "玄关桌上")], [(5.9, -6.8, "管理员用铁链锁死的正门"), (3.3, .7, "自动售货机"), (-1.45, .86, "掩护邻居的警察"), (3.5, -1.0, "门上写着：别开，里面是死人")], [(1.0, 0), (5.9, -5.8)], walk=[[-7, -1.1, 7, 1.1], [4.8, -7, 7, -1.1]], py="interiors.py + rooms_bw_city.py")
+keep("office", "管理员室", [("hall", 2.8, .6, -90, 1.0)], [(-.9, -.9, .8, "书桌上")], [(-.9, -.9, "管理员的本子"), (2.6, -1.4, "钥匙板")], [], py="interiors.py")
+keep("storage", "仓库", [("hall", 0, 2.85, 180, 1.0)], [(-.5, -2.4, .9, "工作台上")], [(-.5, -2.5, "挂工具的板，撬棍的位置")], [(1.0, 0)], py="interiors.py")
+keep("kitchen", "餐馆后厨", [("diner", 2.5, 2.75, 180, 1.0), ("alley", 3.8, -2.0, -90, 1.0)], [(.3, .2, .95, "案板上"), (-3.4, 1.6, .8, "靠墙架子上")], [(-2.6, -1.9, "冷库里挂着的肉"), (1.35, -2.7, "灶台")], [(-.6, 1.0)], py="rooms_side.py")
+keep("diner", "餐馆", [("street", -4.75, 1.5, 90, 1.2), ("kitchen", 3.9, -3.25, 0, 1.0)], [(-1.0, -1.5, 1.1, "吧台上"), (2.35, 2.85, .8, "最里面的卡座")], [(4.6, 2.4, "还亮着的点唱机"), (3.75, .35, "最后一个卡座旁的警察"), (-4.4, -2.9, "坐在窗边的女人")], [(-4.3, -2.6)], ["杰森"], py="rooms_side.py")
+keep("drug", "药店", [("street", 3.75, 1.6, -90, 1.1), ("alley", -3.8, -.3, 90, 1.0)], [(-1.7, -1.55, 1.1, "柜台上"), (-2.0, -2.9, 1.2, "柜台后药架"), (-2.7, 2.7, .4, "墙角纸箱")], [(-1.0, -2.9, "搬空的退烧药抽屉"), (.1, 1.9, "排队时被踩倒的人"), (3.7, -.6, "砸碎的橱窗")], [(1.0, 2.2)], py="rooms_side.py")
+keep("hotel", "旅馆大堂（存档）", [("street", -3, 4.3, 180, 1.2), ("upper", 5.25, .55, -90, 1.2)], [(1.6, -3.0, 1.1, "前台上")], [(1.6, -3.2, "前台和钥匙柜"), (0, 0, "掉下来的吊灯")], [(-1.0, 1.0)], ["磁带录音机（前台上）"], py="interiors.py")
+keep("upper", "旅馆二楼", [("hotel", -5.75, 0, 90, 1.1), ("r203a", -1.1, -.95, 0, 1.0), ("r206a", 3.6, -.95, 0, 1.0), ("alley", 5.75, 0, -90, 1.0)], [(-3.0, -.95, .75, "玄关桌上")], [(5.3, .7, "用衣柜堵过的消防门"), (1.45, .9, "坐在墙边的女人")], [(-3.6, 0), (4.0, 0)], py="rooms_side.py")
+keep("r203a", "203室", [("upper", 1.9, 2.25, 180, 1.0)], [(-1.2, -2.1, .65, "床头柜上"), (-1.6, -.4, .1, "床底下")], [(-2.2, -1.1, "躺在床上的药剂师")], [(.4, .6)], py="rooms_side.py")
+keep("r206a", "经理室", [("upper", 1.9, 2.25, 180, 1.0)], [], [], [], py="rooms_side.py")
+
+
+# ---------------------------------------------------------------- seen from every street: the old custom house with the transmitter mast on its roof
+def mast(M, h=24.0, w=1.5, lit=True):
+    """Lattice tower on a flat roof, tapering, with red lamps."""
+    n = int(h / 1.5)
+    q = lambda k, s, t: M @ Vector((s * w * (1 - .78 * k / n), t * w * (1 - .78 * k / n), k * h / n))
+    for s in (-1, 1):
+        for t in (-1, 1):
+            tube([q(0, s, t), q(n, s, t)], .055, MATS["iron"])
+    for k in range(n):
+        for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            tube([q(k, *a), q(k + 1, *b)], .022, MATS["iron"]), tube([q(k + 1, *a), q(k + 1, *b)], .022, MATS["iron"])
+    tube([M @ Vector((0, 0, h)), M @ Vector((0, 0, h + 4))], .05, MATS["iron"])
+    if lit:
+        for z in (h * .5, h + 4):
+            cylinder(M @ T((0, 0, z)), .22, .36, MATS["beaconR"], n=14), lamp("POINT", M @ Vector((0, -.6, z)), 900, RED, .3)
+
+
+def station_roof(M):
+    """The TV company's letters and mast for rooms_lower.customs (same frame)."""
+    mast(M @ T((-9.5, 4, 10.4)), 21), mast(M @ T((11.8, 5, 10.4)), 8, .8, False)
+    for i, ch in enumerate("CHANNEL 6"):
+        text(M @ T((-4.4 + i * 1.1, -.35, 13.35)) if False else M @ T((-4.4 + i * 1.1, -1.0, 9.75)), ch, 1.15, MATS["signred"], depth=.06)
+    lamp("AREA", M @ Vector((0, -2.6, 9.6)), 260, RED, 4, aim=M @ Vector((0, 0, 7)))
+
+
+def mall_dock(F):
+    """Blind side of the arcade: goods shutter, staff door chained from outside, the shelter's banner. F: wall frame, x 0..6."""
+    M = MATS
+    box(F, (-9, .3, -1), (6, 9, 12.5), M["brickC"]), box(F, (-9, 0, -1), (0, .3, 12.5), M["brickC"]), box(F, (3.4, 0, -1), (3.75, .3, 3.4), M["brickC"]), box(F, (4.85, 0, -1), (6, .3, 3.4), M["brickC"]), box(F, (3.75, 0, 2.2), (4.85, .3, 3.4), M["brickC"]), box(F, (0, 0, 3.4), (6, .3, 12.5), M["brickC"]), box(F, (0, 0, -1), (.35, .3, 3.4), M["brickC"])
+    for z in (3.9, 8.2, 12.3):
+        I.moulding(F, -9, 6, z, ((.12, .10), (.10, .2)), "stone")
+    kit.place("rollershutter_window_01", F @ T((1.88, .14, -.15)) @ Matrix.Diagonal((1.40, 1, 1.72, 1)), ["rollershutter_window_01"], recentre=False)
+    box(F, (.35, .2, -.3), (3.4, .28, 3.4), M["shutter"]), box(F, (.35, -.35, -.4), (3.4, .0, .42), M["concgrey"], .02)
+    for x in (.45, 3.3):
+        box(F, (x - .09, -.42, -.3), (x + .09, -.34, .42), M["rubber"], .02)
+    box(F, (.1, -1.7, 3.42), (5.3, .0, 3.55), M["ironplate"], .01), tube([F @ Vector((.2, -1.6, 3.5)), F @ Vector((.2, -.02, 5.0))], .02, M["iron"]), tube([F @ Vector((5.2, -1.6, 3.5)), F @ Vector((5.2, -.02, 5.0))], .02, M["iron"])
+    text(F @ T((2.7, -1.73, 3.70)), "FOUNDERS ARCADE", .30, M["signW"], depth=.02), text(F @ T((1.9, -.03, 3.12)), "DELIVERIES", .22, M["whitepaint"], depth=.004)
+    D = F @ T((4.3, .05, 0))
+    I.door_metal(D, 1.0, 2.15, "STAFF", "redmetal")
+    for k in range(3):
+        K.chain(D @ Vector((-.50, -.09, 1.02 + k * .09)), D @ Vector((.52, -.09, 1.10 - k * .05)), .10, .016)
+    box(D, (-.08, -.19, .78), (.08, -.10, .95), M["steel"], .012), cylinder(D @ T((0, -.19, .865)) @ RX(90), .045, .006, M["bluesteel"], n=6)
+    quad(F @ T((2.0, -.06, 5.6)), 5.2, 1.3, "ml_shelter" if "ml_shelter" in M else "sg_evac"), box(F, (2.0 - 2.65, -.05, 4.9), (2.0 + 2.65, -.01, 6.3), M["linen"])
+    for x, e in ((1.9, 520), (4.3, 420)):
+        K.caged_bulb(F @ T((x, -.8, 3.38)) @ RX(180), 20, True, COLD if x < 2 else WARM), lamp("SPOT", F @ Vector((x, -.8, 3.3)), e, COLD if x < 2 else WARM, .1, aim=F @ Vector((x, -.7, 0)), angle=130, blend=.7)
+    for x in (-6.5, -3.5, 1.0, 4.0):                                          # half the arcade is still lit
+        box(F, (x - .8, -.03, 9.0), (x + .8, .02, 11.4), M["farwin" if x < 2 else "hole"]), box(F, (x - .03, -.06, 9.0), (x + .03, .02, 11.4), M["stone"]), box(F, (x - .8, -.06, 10.1), (x + .8, .02, 10.18), M["stone"])
+    lamp("AREA", F @ Vector((-2, 5, 15)), 1500, (1, .80, .5), 6, aim=F @ Vector((-2, -6, 24)))
+
+
+reg("tramhill", "电车坡", None, [I.CAMERAS["tramhill1"], I.CAMERAS["tramhill2"], ((-2.9, 3.15, -5.6), (4.7, 3.55, -13.4), 27)], [[-4.8, -14, 4.8, 12.5], [4.8, -3.2, 8.6, .6]],
+    [("street", -3.4, 12.2, 180, 1.4), ("m_dock", 4.65, -12.7, -90, 1.0)], [(6.6, -2.3, .85, "死胡同里提灯旁的药箱"), (1.6, 10.8, .3, "路中间的箱子旁")],
+    [(4.6, -12.7, "从外面缠了三道的新铁链，锁上有公司标志"), (3.9, -15.0, "避难所的横幅：食物、药品、安全"), (.9, -1.5, "脱轨的七路电车"), (7.7, -2.2, "晾着的床单后面躲过的一家人"), (-4.0, 11.4, "堵死来路的公共汽车"), (3, -13.9, "坡顶：老海关和楼顶的发射塔")],
+    [(-2.0, 3.0), (2.4, -7.6)], [], lambda x, z: min(2.4, max(0.0, (12.5 - z) * .09)), "Math.min(2.4,Math.max(0,(12.5-z)*0.09))", py="rooms_lower.py + rooms_bw_city.py")

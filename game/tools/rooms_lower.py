@@ -1435,13 +1435,14 @@ def bride(M):
 
 
 def room_tramhill():
-    street_materials()
+    import rooms_bw_city as BW
+    street_materials(), BW.side_mats(), plain("signred", (1, .10, .05), .4, emit=3.2)
     plain("opalbig", (1, .60, .26), .4, emit=5.0), plain("tramgreen", (.018, .075, .045), .28, coat=.6), plain("tramcream", (.42, .36, .24), .35, coat=.4), plain("tramroof", (.06, .062, .06), .6), plain("ferrywin", (1, .82, .55), .4, emit=9), plain("bridal", (.62, .60, .55), .8)
     m, n = new_mat("tramglass")
     n.surface(n.new("ShaderNodeMixShader", {0: n.math("ADD", .12, n.math("MULTIPLY", n.ramp(n.noise(n.new("ShaderNodeNewGeometry").outputs["Position"], 3, 6), .42, .72), .45)), 1: n.new("ShaderNodeBsdfTransparent", {"Color": (.82, .88, .86, 1)}).outputs[0], 2: n.new("ShaderNodeBsdfPrincipled", {"Base Color": (.10, .11, .10, 1), "Roughness": .15}).outputs[0]}))
     art("nofare", lambda im, d: (line(d, 150, 65, "NO FARE", font("type", 56)), line(d, 150, 135, "TONIGHT", font("type", 56))), (300, 200), rough=.9, dirt=.1)
-    art("route", lambda im, d: (im.paste("#0a0a0a", (0, 0, 740, 280)), line(d, 90, 140, "7", font("sans", 210), "#ffd98a"), line(d, 440, 140, "CUSTOMS SQ", font("sans", 78), "#ffd98a")), (740, 280), rough=.4, emit=1.2)
-    art("notice", lambda im, d: (line(d, 250, 60, "EVACUATION", font("sans", 62), "#8c1712"), line(d, 250, 150, "PROCEED TO", font("sans", 44)), line(d, 250, 210, "CUSTOMS SQUARE", font("sans", 50)), line(d, 250, 330, "TO REGISTER", font("sans", 60)), d.line((60, 334, 440, 322), fill="#8c1712", width=9), line(d, 255, 430, "stand in line", font("type", 62), "#8c1712")), (500, 520), rough=.9, dirt=.2)
+    art("route", lambda im, d: (im.paste("#0a0a0a", (0, 0, 740, 280)), line(d, 90, 140, "7", font("sans", 210), "#ffd98a"), line(d, 445, 140, "FOUNDERS SQ", font("sans", 72), "#ffd98a")), (740, 280), rough=.4, emit=1.2)
+    art("notice", lambda im, d: (line(d, 250, 60, "EVACUATION", font("sans", 62), "#8c1712"), line(d, 250, 150, "PROCEED TO", font("sans", 44)), line(d, 250, 210, "FOUNDERS ARCADE", font("sans", 44)), line(d, 250, 330, "TO REGISTER", font("sans", 60)), d.line((60, 334, 440, 322), fill="#8c1712", width=9), line(d, 255, 430, "stand in line", font("type", 62), "#8c1712")), (500, 520), rough=.9, dirt=.2)
     # ground: the whole hill is one tilted plane, with the cross street cut through the blocks
     G = on_hill(0, 12.5)
     box(G, (-60, -40, -.4), (60, 26.7, 0), MATS["settsroad"]), box(at(4, -34), (-50, -12, 1.9), (50, 20, 2.39), MATS["setts"])
@@ -1469,8 +1470,8 @@ def room_tramhill():
     for s in (-1, 1):
         box(Q, (s * 1.28 - .03, .1, -.5), (s * 1.28 + .03, 3.5, 2.75), MATS["concgrey"])
     lamp("POINT", Q @ Vector((0, 1.6, 2.3)), 30, (.8, 1, .85), .1)
-    RC.bars(Q @ T((-1.22, -.05, .02)) @ RZ(-104), 0, 1.2, 2.55), RC.bars(Q @ T((1.22, -.05, .02)) @ RZ(-12) @ T((0, 0, 0)), 0, 1.2, 2.55)
-    ch = Q @ T((-1.22, -.05, 0)) @ RZ(-104)
+    RC.bars(Q @ T((-1.22, -.05, .02)), 0, 2.44, 2.55)                        # shut and locked: nobody gets out that way
+    ch = Q @ T((-1.10, -.08, 0))
     c = ch @ Vector((1.12, -.03, 1.25))
     bigchain([(c.x, c.z, -c.y), (c.x + .03, c.z - .62, -c.y + .02)], .020), bigchain([(c.x, c.z, -c.y), (c.x - .04, c.z - .38, -c.y - .05)], .020)
     frontage(W_(6.5, 2), 2, 4, "brickC", ((0, 6, "NORTHWAY CAMERA", "shutter", "shelves", None, None),), .12)
@@ -1480,7 +1481,10 @@ def room_tramhill():
     frontage(W_(-11.0, 2), 2, 3, "brickC", ((0, 6, "SQUARE NEWS", "lit", "shelves", None, None),), .14)
     frontage(E_(6.6, 2), 2, 3, "brickC", ((0, 6, "BAY LAUNDRY", "lit", "shelves", None, ("WASH", MATS["neoncyan"], (.1, .8, 1))),), .14)
     frontage(E_(.6, 2), 2, 4, "brickA", ((0, 6, "PIONEER HARDWARE", "shutter", "shelves", None, None),), .10)
-    frontage(E_(-17, 2), 2, 3, "brickA", ((0, 6, "HOTEL SUPPLY CO", "shutter", "shelves", None, None),), .14)
+    BW.mall_dock(E_(-17, 2))                                               # the arcade's goods entrance, where this street ends
+    for x, a in ((-3.6, 4), (-1.5, -5), (.6, 3), (2.7, -4)):
+        kit.place("concrete_road_barrier", at(x, -14.9, 2.4, a), ["concrete_road_barrier_LOD0"])
+    K.D.sawhorse(at(-1.0, -14.5, 2.4, 6))
     box(at(6.8, -4.35, 1.2), (-2.0, -1.1, -1), (6, 1.1, 10.5), MATS["brickC"]), box(at(4.78, -4.35, 1.2), (-.03, -1.12, -1), (.05, 1.12, .6), MATS["stone"], .01), quad(at(4.74, -4.3, 3.3, -90), 1.5, 2.0, "sg_volt")
     # dead-end court between the houses: washing, a family that waited behind it
     y0 = rise(-1.3)
@@ -1503,7 +1507,7 @@ def room_tramhill():
     car(-2.95, 6.6, 6, "cartan", lights=False), car(3.1, 8.7, 192, "carred", lights=True), car(-2.9, 2.6, 2, "policepaint", lights=False) if False else None
     kit.place("covered_car", on_hill(2.9, -13.6 - 1.5, 0, 88)) if False else None
     # south: the road down is stopped by a pile-up
-    car(-1.0, 16.6, 74, "cartan", lights=False), car(2.6, 15.6, 118, "char", burnt=True, lights=False), car(1.2, 19.0, 96, "carred"), kit.flames(on_hill(2.6, 15.6, .8).translation, 1.4, 1.8, 6, 650), box(on_hill(-3.0, 19.6, 0, 80), (-3.2, -1.1, .5), (3.2, 1.1, 2.9), MATS["limedark"], .05), box(on_hill(-3.0, 19.6, 0, 80), (3.2, -1.05, .4), (4.7, 1.05, 2.1), MATS["enamel"], .10)
+    car(-1.0, 16.6, 74, "cartan", lights=False), car(2.6, 15.6, 118, "char", burnt=True, lights=False), car(1.2, 19.0, 96, "carred"), kit.flames(on_hill(2.6, 15.6, .8).translation, 1.4, 1.8, 6, 650), K.V.bus(on_hill(-1.2, 21.5, 0, 9))
     # west arm of the junction: a truck jack-knifed into a delivery van; east arm: police line, burning car. Streets go on behind both
     box(on_hill(-7.2, -8.6, 0, 98), (-3.6, -1.15, .7), (2.6, 1.15, 3.3), MATS["whitepaint"], .04), text(on_hill(-6.05, -8.4, 2.1, 98 - 90) if False else on_hill(-6.03, -8.75, 2.2, 98), "COLD HARBOR FISH", .5, MATS["policeblue"], depth=.01), box(on_hill(-6.7, -4.95 - .3, 0, 130), (-1.1, -1.05, .5), (1.1, 1.05, 2.4), MATS["enamelred"], .12), box(on_hill(-6.7, -5.25, 0, 130), (-1.12, -.95, 1.45), (1.12, .95, 2.15), MATS["carglass"], .05), car(-6.4, -11.4, 60, "cartan", lights=False)
     for q in (-2.6, 1.6):
@@ -1518,7 +1522,7 @@ def room_tramhill():
     for x in (-12, -21, 13, 24):
         lamp_post(x, -5.4 if x % 2 else -11, 1.8, True, 900, 1)
     # the square at the top, and the clock
-    customs(at(9, -28.9, 2.4), False), block(-12, -26, 10, 9, 13, 0, .14, "brickC", y=2.4), block(27, -27, 9, 9, 15, 0, .14, "limedark", y=2.4), lamp("SPOT", at(-3, -21, 5).translation, 7000, (1, .84, .62), .2, aim=at(9, -29, 9).translation, angle=70, blend=.8)
+    customs(at(9, -28.9, 2.4), False), BW.station_roof(at(9, -28.9, 2.4)), block(-12, -26, 10, 9, 13, 0, .14, "brickC", y=2.4), block(27, -27, 9, 9, 15, 0, .14, "limedark", y=2.4), lamp("SPOT", at(-3, -21, 5).translation, 7000, (1, .84, .62), .2, aim=at(9, -29, 9).translation, angle=70, blend=.8)
     # lamps, wires, street furniture
     lamp_post(4.25, -11.4, rise(-11.4), True, 620, 1), lamp_post(-4.3, -4.9, rise(-4.9), False, 0, 1), lamp_post(-4.25, 3.6, rise(3.6), True, 620, 1), lamp_post(4.25, 11.8, rise(11.8), True, 420, 1)
     lamp_post(-4.3, -11.5, rise(-11.5), False, 0, 1), quad(on_hill(-4.24, -11.34, 1.55, 35), .42, .44, "lower_notice")

@@ -25,6 +25,8 @@ CAMERAS = {  # location, target, focal length (mm, 36 mm sensor)
     "alley": ((-22.6, 12.7, 3.1), (-11.0, 14.3, 1.25), 24),
     "corner": ((-4.35, 3.0, 1.05), (3.2, 12.6, 2.0), 22),
     "front": ((2.6, 11.4, 3.3), (6.0, 4.4, 0.9), 22),
+    "north": ((-1.6, 12.4, 3.3), (0.9, 23.0, 1.0), 22),
+    "south": ((-5.9, 7.4, 3.2), (4.4, -1.2, 0.7), 24),
     "shopside": ((-2.4, 6.2, 3.4), (-6.1, 12.4, 0.8), 22),
 }
 
@@ -513,7 +515,7 @@ def bus(F):
             cylinder(R, 0.60, 0.262, MATS["black"], n=40)
             cylinder(R, 0.49, 0.27, MATS["rubber"], n=40)
             cylinder(R, 0.26, 0.28, MATS["steel"], 0.2)
-    text(F @ T((0.4, -W - 0.01, 2.68)), "HOLLIN BAY TRANSIT", 0.30, MATS["ink"], depth=0.004)
+    text(F @ T((0.4, -W - 0.01, 2.68)), "BLACKWATER TRANSIT", 0.30, MATS["ink"], depth=0.004)
 
 
 # ---------------------------------------------------------------- street dressing
@@ -602,6 +604,7 @@ GOODS = []
 
 def make_materials():
     plain("black", (0.012, 0.012, 0.013), 0.6)
+    plain("amberpane", (1, 0.55, 0.22), 0.4, emit=0.55)
     glass_mat(), flame_mat(), paint_mat(), window_glow()
     plain("carglass", (0.008, 0.010, 0.012), 0.06, coat=1.0)
     plain("frame", (0.045, 0.045, 0.05), 0.35, 0.8)
@@ -669,6 +672,31 @@ def ground():
             pass
 
 
+def apartment_entrance(F, w):
+    """Front door of the apartment house: stone porch, transom light, the double door chained from the inside."""
+    M = MATS
+    c = 3.4
+    box(F, (0, 0.0, 0), (c - 0.95, 0.4, GROUND_H), M["brickB"]), box(F, (c + 0.95, 0.0, 0), (w, 0.4, GROUND_H), M["brickB"]), box(F, (c - 0.95, 0.0, 2.95), (c + 0.95, 0.4, GROUND_H), M["brickB"])
+    for s in (-1, 1):
+        box(F, (c + s * 0.95 - 0.16, -0.22, 0), (c + s * 0.95 + 0.16, 0.05, 2.95), M["stone"], 0.02)
+    box(F, (c - 1.25, -0.34, 2.95), (c + 1.25, 0.05, 3.35), M["stone"], 0.02), box(F, (c - 1.2, -0.75, 0), (c + 1.2, 0.3, 0.28), M["stone"], 0.02)
+    text(F @ T((c, -0.36, 3.15)), "214 CANNERY", 0.20, M["signW"], depth=0.01)
+    box(F, (c - 0.80, 0.18, 2.42), (c + 0.80, 0.22, 2.90), M["amberpane"])
+    for s in (-1, 1):
+        a, b = sorted((c + s * 0.02, c + s * 0.80))
+        box(F, (a, 0.12, 0.28), (b, 0.19, 2.40), M["wood"], 0.01), box(F, (a + 0.14, 0.10, 1.25), (b - 0.14, 0.125, 2.22), M["amberpane"]), box(F, (a + 0.14, 0.10, 0.45), (b - 0.14, 0.13, 1.05), M["wood"], 0.02)
+        for k in range(4):
+            tube([F @ Vector((a + 0.18 + k * 0.14, 0.085, 1.25)), F @ Vector((a + 0.18 + k * 0.14, 0.085, 2.22))], 0.010, M["steel"])
+        box(F, (c + s * 0.08 - 0.015, 0.04, 1.02), (c + s * 0.08 + 0.015, 0.12, 1.24), M["steel"], 0.008)
+    for x, z in ((0.55, 1.2), (1.45, 1.2)):                                   # boarded ground-floor windows
+        box(F, (x - 0.36, -0.03, z), (x + 0.36, 0.05, z + 1.5), M["black"])
+        for k in range(4):
+            box(F @ T((x, -0.06, z + 0.2 + k * 0.36)) @ Matrix.Rotation(math.radians((5, -4, 7, -6)[k]), 4, "Y"), (-0.46, -0.03, -0.09), (0.46, 0.0, 0.09), M["wood"], 0.004)
+    lamp("SPOT", F @ Vector((c, -0.55, 2.85)), 260, (1, 0.66, 0.36), 0.06, F @ Vector((c, -0.5, 0)), 140, 0.7)
+    lamp("POINT", F @ Vector((c, 0.6, 1.9)), 60, (1, 0.62, 0.32), 0.2)
+    box(F, (c - 0.8, 0.9, 0), (c + 0.8, 0.95, 2.9), M["interior"])
+
+
 def set_street():
     ground()
     R = lambda y: T((WALL, y, 0)) @ RZ(-90)      # right side, local +x runs towards -y
@@ -676,12 +704,13 @@ def set_street():
     M = MATS
     # right side
     building(R(4), 4, 3, M["brickC"], M["stone"], ground=None)
-    shop(R(4), 0, 6, "PAWN & LOAN", M["signW"], M["stone"], "shutter")
+    shop(R(4), 0, 6, "CORVIN PHARMACY", M["signG"], M["stone"], "broken", (0.8, 0.95, 0.85))
+    blade_sign(R(3.6), "DRUGS", 4.3, M["neonG"], (0.1, 1, 0.45), 0.5, 45)
     shop(R(4), 6, 6, "VIDEO CELLAR", M["signW"], M["stone"], "shutter")
     building(R(13), 3, 4, M["brickA"], M["stone"], 0.2)
     shop(R(13), 0, 9, "MARLOWE'S DINER", M["neonR"], M["stone"], "lit", (1, 0.72, 0.42), ("OPEN 24 HRS", M["neonB"], (0.1, 0.42, 1)), "bar")
     building(R(25), 4, 5, M["brickB"], M["stone"], 0.25)
-    shop(R(25), 0, 5, "LAUNDRY", M["signW"], M["stone"], "dark")
+    apartment_entrance(R(25), 5.0)
     shop(R(25), 5, 7, "HOTEL ALDER", M["signW"], M["stone"], "lit", (1, 0.62, 0.32), None, "bar")
     building(R(40), 5, 4, M["brickC"], M["stone"], 0.1, "wall")
     blade_sign(R(17), "HOTEL", 4.6, M["neonR"], (1, 0.06, 0.05), 0.72, 110)
@@ -689,8 +718,7 @@ def set_street():
     building(L(-6), 6, 4, M["brickB"], M["stone"], 0.1)
     shop(L(-6), 0, 6, "", M["signW"], M["stone"], "shutter")
     shop(L(-6), 6, 5, "BOOKS", M["signW"], M["stone"], "dark")
-    shop(L(-6), 11, 7, "CORVIN PHARMACY", M["signG"], M["stone"], "broken", (0.8, 0.95, 0.85))
-    blade_sign(L(10.6), "DRUGS", 4.3, M["neonG"], (0.1, 1, 0.45), 0.5, 45)
+    shop(L(-6), 11, 7, "PAWN & LOAN", M["signW"], M["stone"], "shutter")
     building(L(ALLEY[1]), 4, 4, M["brickA"], M["stone"], 0.15)
     shop(L(ALLEY[1]), 0, 6, "THE NIGHTJAR", M["neonO"], M["stone"], "lit", (1, 0.45, 0.22), ("BAR", M["neonB"], (0.1, 0.42, 1)), "bar")
     shop(L(ALLEY[1]), 6, 6, "SHOE REPAIR", M["signW"], M["stone"], "shutter")
@@ -703,13 +731,13 @@ def set_street():
     sedan(T((2.9, 19.4, 0)) @ RZ(-14), M["char"], burnt=True)
     sedan(T((-2.95, 0.2, 0)) @ RZ(3), M["carred"])
     place("covered_car", T((2.95, 1.6, 0)) @ RZ(180))
-    bus(T((0.3, 25.6, 0)) @ RZ(-11))
+    bus(T((1.2, 25.6, 0)) @ RZ(-11))                                       # leaves the left pavement free: the way to the tram hill
     for x, y, a in ((-3.1, 21.7, 8), (-1.3, 22.1, -6), (0.5, 21.9, 12)):
         place("concrete_road_barrier", T((x, y, 0)) @ RZ(a), ["concrete_road_barrier_LOD0"])
     flames((2.9, 18.7, 0.85), 1.5, 2.3, 7, 900)
     flames((-2.4, 24.0, 0.05), 1.3, 1.9, 5, 700)
-    place("barrel_03", T((-5.4, 20.4, 0.15)))
-    place("Barrel_01", T((-4.8, 19.9, 0.15)) @ RZ(40))
+    place("barrel_03", T((4.6, 23.2, 0.15)))
+    place("Barrel_01", T((3.5, 22.6, 0.0)) @ RZ(40))
 
     for x, y, on in ((-4.6, 5.4, True), (4.6, 14.6, True), (-4.6, 22.5, False), (4.6, -3.0, True)):
         street_light(x, y, on)

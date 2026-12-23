@@ -513,3 +513,352 @@ reg("m_book", "书店", room_book,
     [(1.9, -1.15, 1.02, "收银台银行灯旁"), (-.1, -.1, .85, "签售桌的书堆上"), (-5.4, .7, .45, "读书角的扶手椅"), (3.6, .4, .9, "中间书架")],
     [(-.1, -.1, "《安静的河》签售桌，一本也没动过"), (-5.0, .2, "读书角：一圈小凳子和蜡烛，有人给孩子念书，让他们别出声"), (5.0, -.2, "推倒的书架"), (1.8, 2.45, "通员工通道的后门")],
     [(3.0, .2)], [], weather=dict(dust=.45, grime=.6, fade=.1), look=dict(target=.17, warm=1.3), off=(39.7, 7.45), py=PY)
+
+
+# ================================================================= second floor (height 0 = the gallery floor)
+def food_stall(F, w, sign, menu, smat, col, lit=True):
+    """Counter with a hood, menu board and back kitchen, set into a wall frame at its left end."""
+    box(F, (0, -1.5, 0), (w, -.95, 1.02), MATS["mteal" if smat == "ntube_y" else "mcA"], .01), box(F, (-.03, -1.58, 1.02), (w + .03, -.90, 1.07), MATS["stainless"], .008)
+    for i in range(int(w / .3)):
+        box(F, (.02 + i * .3, -1.51, .12), (.27 + i * .3, -1.495, .9), MATS["mfloorw"])
+    box(F, (-.05, -1.55, 2.45), (w + .05, -.6, 2.95), MATS["mblack"], .02), sheet(F @ T((w * .5, -1.55, 2.70)), menu, min(w * .62, 1.7), emit=.9 if lit else 0), box(F, (0, -.012, 0), (w, 0, 2.95), MATS["stainless"])
+    neon(F @ T((w / 2, -1.0, 3.22)), sign, .34, smat, col, 34 if lit else 0) if lit else letters(F @ T((w / 2, -1.0, 3.22)), sign, .34, "mwhite", "round", .01)
+    box(F, (.1, -.62, 0), (w - .1, 0, .9), MATS["stainless"], .01), box(F, (.4, -.55, 2.0), (w - .4, 0, 2.4), MATS["stainless"], .02)
+    for k in range(int(w / .6)):
+        put(rnd.choice(("pot_enamel_01", "plastic_container", "vintage_microwave")), F @ T((.45 + k * .6, -.3, .9)) @ RZ(rnd.uniform(-20, 20)), s=.8)
+    box(F, (w * .25, -1.52, 1.07), (w * .75, -1.50, 1.45), MATS["glassm"]), put("CashRegister_01", F @ T((w - .4, -1.25, 1.07)), s=.8)
+    if lit:
+        lamp("AREA", F @ Vector((w / 2, -.8, 2.4)), 46, (1, .80, .55), w * .7, aim=F @ Vector((w / 2, -1.2, 0)))
+
+
+def meal(x, z, y=.75, n=2):
+    """Tray with a dinner nobody finished."""
+    for k in range(n):
+        a = rnd.uniform(0, 6.28)
+        px, pz = x + .26 * math.cos(a + k * 2.6), z + .26 * math.sin(a + k * 2.6)
+        M = at(px, pz, y, rnd.uniform(0, 360))
+        box(M, (-.19, -.14, 0), (.19, .14, .012), MATS[rnd.choice(("mcA", "mcE", "mteal"))], .006), cylinder(M @ T((-.05, .02, .012)), .085, .012, MATS["porcelain"], .10, 20), cylinder(M @ T((-.05, .02, .022)), .06, .012, MATS[rnd.choice(("g7", "g3", "g2"))], .045, 14), cylinder(M @ T((.12, .05, .012)), .032, .10, MATS[rnd.choice(("mcA", "mwhite"))], .04, 14)
+
+
+def round_table(x, z, rot=0, fallen=(), y=0.0):
+    M = at(x, z, y)
+    cylinder(M @ T((0, 0, .71)), .46, .035, MATS["formica"], n=32), cylinder(M, .035, .71, MATS["chrome"], n=14), cylinder(M, .26, .025, MATS["iron"], n=24)
+    for k in range(4):
+        a = math.radians(rot + 90 * k)
+        cx, cz = x + .72 * math.sin(a), z + .72 * math.cos(a)
+        if k in fallen:
+            A.drop("SchoolChair_01", cx + .15, cz, rnd.uniform(0, 360), (92, 0), y=y)
+        else:
+            put("SchoolChair_01", (cx, cz, y, rot + 90 * k + 180 + rnd.uniform(-14, 14)))
+
+
+def room_food():
+    H = 3.9
+    W = shell(-6, -5.25, 6, 5.25, H, "mfloorw", "mcream", 1.1, "mchk", {"S": [(3.05, 1.2, 2.2, d_steel, "ml_staff"), (-2.3, 1.2, 2.1, K.door_swing, "stainless")]}, band="mteal", ceil="mblack")
+    N = W("N", -5.8)
+    food_stall(N @ T((0, 0, 0)), 3.6, "BIG LOU'S GRILL", "ml_menu", "ntube_y", (1, .6, .15)), food_stall(N @ T((4.0, 0, 0)), 3.4, "LUCKY WOK", "ml_menu2", "ntube_p", (1, .15, .35), False), food_stall(N @ T((7.8, 0, 0)), 3.7, "SODA TERRACE", "ml_menu", "ntube_t", (.1, .9, .85))
+    for x in (-1.9, 1.95):
+        scol(x, -.6, H, .22)
+    for i in range(5):                                                            # hanging lattice with lamps
+        box(Matrix(), (-6, 3.6 - i * 1.6 - .04, H - .55), (6, 3.6 - i * 1.6 + .04, H - .40), MATS["bench"])
+    # supper time: soup for the whole hall, then nobody
+    for x, z, r, f in ((-4.2, -1.9, 10, ()), (-4.1, .7, 40, (1,)), (.0, -2.0, 25, ()), (.1, .5, 60, (0, 2)), (4.1, -1.7, 15, (3,)), (4.2, .6, 50, ()), (-.4, 3.0, 0, (1,))):
+        round_table(x, z, r, f), meal(x, z)
+    table(at(-5.35, 3.0, 0, 90), 2.0, .7), put("pot_enamel_01", at(-5.35, 2.5, .73), s=1.7), put("pot_enamel_01", at(-5.35, 3.2, .73), s=1.7), sheet(at(-5.94, 3.0, 1.7, 90), "ml_safe", .7)
+    for k in range(9):
+        cylinder(at(-5.4 + .13 * (k % 3), 3.7 + .12 * (k // 3), .73), .05, .055, MATS["mwhite"], .065, 14)
+    A.corpse("slump_man", 4.25, 1.32, 175, y=.02, pool=.7), A.corpse("prone_woman", 1.9, 2.4, 60, pool=1.1), A.trace(.8, 3.9, "drag1", 1.0, 60), A.trace(3.0, 4.4, "steps", .7, 0), put("metal_trash_can", (5.6, 3.4), only="metal_trash_can_rust"), put("potted_plant_02", (5.5, 4.8), s=.8), put("vintage_suitcase", (-3.2, 3.9, 0, 40), only="suitcase_01")
+    A.mark(W("E", 2.0, 1.7), "w_water", 1.5, -2), sheet(W("E", -1.6, 1.7), "ml_fall", .8), put("wheelchair_01", (5.2, 2.0, 0, -70)), band(.2, 2.8, "W", .75), band(3.9, .8, "Y", .75)
+    for x, z, k in ((-4.2, -.6, 1), (0, 1.5, 0), (4.1, -.4, 1), (-.2, 3.3, 1)):
+        I.ceiling_lamp(at(x, z, H - .4), 1.0, bool(k), 34)
+    lamp("AREA", V3(3.05, 1.7, 5.1), 20, MOON, .9, aim=V3(2.6, .3, 0))
+
+
+reg("m_food", "美食广场", room_food,
+    [((5.5, 2.9, 4.7), (-1.4, .7, -1.2), 24), ((-5.5, 1.5, 4.7), (1.6, .9, -1.4), 24), ((-5.5, 2.8, -3.0), (2.6, .5, 2.0), 23), ((.9, 1.2, 4.9), (.6, 1.6, -4.0), 26)],
+    [[-5.85, -3.6, 5.85, 5.1]], [("m_ring2", 3.05, 5.25, 180, 1.2), ("m_cook", -2.3, 5.25, 180, 1.2)],
+    [(-5.35, 3.2, .8, "汤锅旁的长桌"), (.0, -2.0, .76, "中间餐桌的托盘边"), (-.9, -4.0, 1.1, "幸运锅柜台"), (4.3, .6, .76, "趴着的人面前")],
+    [(-4.2, -1.9, "吃了一半的晚饭：每人一份汤，水是从自来水龙头接的"), (6, 2.0, "墙上的字：是水"), (-5.35, 2.6, "两大锅汤，下午六点开饭"), (4.2, 1.0, "趴在桌上的人，像睡着了"), (-3.9, -5.0, "大卢烤肉还亮着灯")],
+    [(-2.2, 2.4), (2.6, -.6), (-2.0, -2.8)], [], level=2, look=dict(target=.19, warm=1.2), off=(-1.0, -10.25), py=PY)
+
+
+def room_cook():
+    H = 2.9
+    W = shell(-3.4, -4.9, 3.4, 4.9, H, "tilesq", "tilesq", 1.2, "tiledirty", {"E": [(0, 1.1, 2.1, d_steel, "ml_staff")], "N": [(.1, 1.2, 2.1, K.door_swing, "stainless")]}, missing=.08)
+    # cooking line along the west wall
+    F = W("W", 4.4)
+    for i, w in enumerate((1.3, 1.3, 1.1, 1.3)):
+        G = F @ T((.1 + sum((1.35, 1.35, 1.15)[:i]) + w / 2, 0, 0))
+        box(G, (-w / 2, -.78, .12), (w / 2, 0, .92), MATS["stainless"], .01), box(G, (-w / 2 + .06, -.80, .22), (w / 2 - .06, -.78, .74), MATS["ironplate"], .01), tube([G @ Vector((-w / 2 + .1, -.83, .78)), G @ Vector((w / 2 - .1, -.83, .78))], .012, MATS["chrome"])
+        for x in (-.3, .3):
+            for y in (-.55, -.22):
+                lathe(G @ T((x, y, .92)), [(.05, 0), (.13, .0), (.13, .02), (.05, .02)], MATS["iron"], 16)
+        if i != 2:
+            put("pot_enamel_01", G @ T((-.3, -.3, .94)) @ RZ(30 * i), s=1.4)
+    box(F, (0, -.95, 1.95), (5.3, 0, 2.5), MATS["stainless"], .03), spot((-2.6, 1.95, 2.2), (-2.6, .8, 2.2), 60, (1, .85, .6), .1, 120), spot((-2.6, 1.95, 4.0), (-2.6, .8, 4.0), 60, (1, .85, .6), .1, 120)
+    # island with the rack of pans, a meal being plated
+    box(at(.35, 1.9), (-.5, -1.5, .85), (.5, 1.5, .90), MATS["stainless"], .008), box(at(.35, 1.9), (-.46, -1.46, .25), (.46, 1.46, .28), MATS["stainless"])
+    for x in (-.45, .45):
+        for y in (-1.4, 0, 1.4):
+            cylinder(at(.35 + x, 1.9 + y), .02, .86, MATS["chrome"], n=10)
+    tube([V3(.35, 2.15, .6), V3(.35, 2.15, 3.2)], .015, MATS["chrome"])
+    for k in range(6):
+        P = at(.35, .75 + k * .45, 1.95 - .05 * (k % 2)) @ RX(90)
+        cylinder(P, .11 + .02 * (k % 3), .05, MATS["iron" if k % 2 else "stainless"], n=22), tube([P @ Vector((0, .1, .02)), P @ Vector((0, .28, .02))], .008, MATS["iron"])
+    for k in range(5):
+        meal(.35, .8 + k * .5, .90, 1)
+    # the walk-in freezer in the north-east corner: insulated walls, steel door ajar is live; frost inside
+    X0, X1, Z0, Z1 = .9, 3.3, -4.8, -1.35
+    box(Matrix(), (X0 - .12, -Z1, 0), (X0, -Z0, H), MATS["stainless"])
+    for x0, x1 in ((X0 - .12, 1.45), (2.65, X1 + .1)):
+        box(Matrix(), (x0, -Z1 - .12, 0), (x1, -Z1, H), MATS["stainless"])
+    box(Matrix(), (1.45, -Z1 - .12, 2.1), (2.65, -Z1, H), MATS["stainless"]), box(Matrix(), (X0, -Z1, 0), (X1 + .1, -Z0 + .1, .012), MATS["mfrost"]), box(Matrix(), (X0, -Z0 - .02, 0), (X1 + .1, -Z0, H), MATS["mfrost"]), box(Matrix(), (X1 - .02, -Z1, 0), (X1, -Z0, H), MATS["mfrost"]), box(Matrix(), (X0, -Z1, 0), (X0 + .02, -Z0, H), MATS["mfrost"])
+    for z in (-4.35,):
+        shelf(at(2.1, -4.75, 0, 0), 2.2, .45, 2.0, 4, "chrome", .7, size=(.16, .34), back=False)
+    for k, x in enumerate((1.5, 2.1, 2.7)):                                       # hanging sides of beef in cloth
+        M = at(x + .1, -3.6 + .3 * (k % 2), .75)
+        lathe(M, [(0, 0), (.12, .05), (.17, .35), (.13, .8), (.16, 1.05), (.05, 1.35), (0, 1.4)], MATS["linen"], 14), tube([M @ Vector((0, 0, 1.38)), M @ Vector((0, 0, 1.95))], .008, MATS["steel"])
+    tube([V3(1.0, 2.68, -3.45), V3(3.3, 2.68, -3.45)], .03, MATS["steel"]), A.corpse("sit_man", 2.95, -2.3, -90), lamp("AREA", V3(2.1, 2.75, -2.9), 60, (.55, .82, 1), 1.0, aim=V3(2.1, 0, -2.7)), box(at(2.1, -2.2, 2.78), (-.5, -.08, 0), (.5, .08, .05), MATS["mlampw"])
+    P = at(3.02, Z1 + .12, 1.35, 0)                                              # thermostat with three settings beside the freezer door
+    box(P, (-.16, -.08, -.20), (.16, 0, .20), MATS["mwhite"], .01), lathe(P @ T((0, -.08, .05)) @ RX(90), [(0, 0), (.07, 0), (.06, .03), (0, .035)], MATS["mblack"], 20)
+    for i, m in enumerate(("redglow", "bulb", "cyanled")):
+        cylinder(P @ T((-.09 + .09 * i, -.08, -.10)) @ RX(90), .012, .01, MATS[m], n=10)
+    # dish side, sink; the shift ended with the lights on
+    G = W("E", 3.2)
+    box(G, (-1.4, -.62, .80), (1.4, 0, .88), MATS["stainless"], .01), box(G, (-1.35, -.58, .45), (.1, -.05, .82), MATS["stainless"], .02)
+    for x in (-1.3, 1.3):
+        cylinder(G @ T((x, -.5, 0)), .02, .82, MATS["chrome"], n=10)
+    tube([G @ Vector(p) for p in ((-.6, -.05, .88), (-.6, -.05, 1.25), (-.6, -.32, 1.25), (-.6, -.32, 1.15))], .014, MATS["chrome"])
+    for k in range(7):
+        cylinder(G @ T((.55, -.3, .88 + k * .02)), .13, .016, MATS["porcelain"], .14, 22)
+    shelf(W("S", -.4), 2.6, .4, 2.0, 4, "chrome", .6, size=(.12, .3), back=False), put("trashbag", (2.9, 4.4)), put("trashbag", (2.4, 4.5, 0, 60)), put("plastic_crate_01", (-1.6, -4.4, 0, 6)), put("plastic_crate_02", (-1.6, -4.4, .32, -8)), put("cardboard_box_01", (-2.5, -4.3, 0, 10)), put("WetFloorSign_01", (-.6, -1.0, 0, 30)), flat(-.4, -.4, .004, 2.0, 1.4, "puddle"), A.trace(1.6, -.2, "drag0", .9, 0), A.corpse("prone_worker", -1.2, .2, 30, pool=1.0), sheet(W("N", -1.8, 1.6), "ml_staff", .6)
+    tubes([(-1.0, -3.2, H, .8, 90), (.6, 4.0, H, .15)]), glow((.0, 2.3, 3.2), 24, WARM, .2)
+
+
+reg("m_cook", "后厨冷库", room_cook,
+    [((2.9, 2.5, 4.5), (-.8, .7, .2), 22), ((-3.0, 2.4, -4.4), (1.2, .7, .8), 22), ((.35, 1.7, -.2), (2.3, 1.0, -3.6), 24), ((3.05, 2.45, -4.6), (1.8, .5, -1.6), 18)],
+    [[-3.25, -4.75, .75, 4.75], [.75, -1.2, 3.25, 4.75], [1.02, -4.65, 3.2, -1.2]], [("m_ring2", 3.4, 0, -90), ("m_food", .1, -4.9, 0, 1.2)],
+    [(2.75, -2.1, .35, "冻僵的值班经理手里"), (.35, 1.6, .92, "备餐台上"), (3.0, 2.6, .9, "水槽边"), (-2.5, -4.3, .45, "纸箱上")],
+    [(3.0, -1.2, "冷库温控器：快速化霜、慢速化霜、制冷"), (2.95, -2.3, "冷库里冻僵的值班经理，手里攥着东西"), (.35, 1.9, "装到一半的盘子，一字排开"), (-2.8, 2.4, "灶上的锅，水烧干了"), (3.4, 3.2, "水龙头，滴着发黄的水")],
+    [(-1.4, 2.8), (1.6, -3.9), (2.6, -3.0), (2.2, -4.2)], ["冷库门 (2.05,-1.29) 宽1.2 高2.1，温控打开前是关着的", "通回廊的门 (3.4,0) 从这边打开"], level=2, look=dict(target=.18, sat=.95, warm=.9), off=(-3.4, 0), py=PY)
+
+
+def room_dress():
+    H = 3.5
+    W = shell(-7, -4, 7, 4, H, "mcream", "mcream", 1.0, "mparq", {"S": [(0, 1.2, 2.2, d_glass)]}, band="mgold", ceil="mcream", base="mahogany")
+    for x in (-3.3, 3.3):
+        scol(x, -.4, H, .22)
+    neon(W("N", 0, 2.75), "Rosalind", .75, "ntube_p", (1, .12, .4), 70, font="ital")
+    # the crowd: dummies pulled together facing the door, as if they were the ones waiting
+    r = __import__("random").Random(3)
+    tops, k = ("mcA", "mcB", "mcC", "mcD", "mcE", "mcF"), 0
+    for x, z in ((-1.7, -2.6), (-.9, -3.0), (0, -2.5), (.9, -3.0), (1.75, -2.5), (-1.3, -1.7), (1.35, -1.6), (-5.6, -2.9), (-4.6, -3.2), (5.2, -3.2), (6.1, -2.5), (-6.2, 1.6), (6.2, 1.5), (4.6, 2.9), (-4.9, 3.1), (-2.2, 3.2)):
+        k += 1
+        mannequin(x, z, math.degrees(math.atan2(0 - x, 3.4 - z)) + r.uniform(-12, 12), r.choice(("stand", "stand", "reach", "wave")), r.choice(tops), r.choice(tops), bare=k % 7 == 0, headless=k % 6 == 0)
+    lying_mannequin(-.4, .6, 70, top="mcC", low="mcF"), lying_mannequin(2.6, 1.4, 130, top="mcA", low="mcA")
+    for k in range(4):                                                            # hands swept into a box
+        cylinder(at(3.4 + .1 * k, 3.4 - .06 * k, .32 + .02 * k, 50 * k) @ RX(70), .035, .42, MATS["mplas"], .022, 12)
+    put("cardboard_box_01", (3.5, 3.4, 0, 12))
+    for x, z, a in ((-5.4, -.6, 90), (-4.2, -.8, 90), (-3.0, 1.6, 0), (3.2, .9, 0), (4.6, -.7, 90), (5.7, -.5, 90)):
+        rack(at(x, z, 0, a), 1.6, n=18)
+    # fitting rooms along the west wall: three curtains, one pair of feet
+    F = W("W", 3.9)
+    for i in range(4):
+        box(F, (.2 + i * 1.05, -1.0, 0), (.25 + i * 1.05, 0, 2.2), MATS["mahogany"])
+    tube([F @ Vector((.2, -1.0, 2.1)), F @ Vector((3.4, -1.0, 2.1))], .014, MATS["mgold"])
+    for i, c in enumerate(((0, 1), (0, .42), (0, .95))):
+        x0, x1 = .27 + i * 1.05, 1.22 + i * 1.05
+        I.curtain(F @ T(((x0 + x1) / 2 - (1 - c[1]) * .47, -1.0, 0)), .95 * c[1], .22, 2.08, "velvetred", 5, .03), box(F, (x0, -.015, .3), (x1, 0, 1.9), MATS["mirror"])
+    for q in (-.09, .10):
+        A.shoe(-6.25, 3.32 + q, 90, "mcA")
+    # triple mirror, tills, a nest under the rails
+    for a, x in ((-28, -.72), (0, 0), (28, .72)):
+        M = at(6.6, -.0 - x * .9, 0, -90 + a)
+        box(M, (-.36, -.03, .1), (.36, 0, 2.0), MATS["mirror"]), box(M, (-.39, 0, .06), (.39, .03, 2.05), MATS["mgold"], .01)
+    counter(at(-1.9, .9, 0, 0), 1.7, .55, 1.0, "mahogany"), put("CashRegister_01", at(-1.5, .9, 1.0), s=.8), papers(-2.2, .9, 1.005, 3, .08), A.garment(4.4, 1.9, "clothB", s=1.3), A.garment(5.1, 2.0, "clothA", s=1.2), put("vintage_flashlight", (4.8, 1.6, 0, 40)), put("plastic_thermos", (5.5, 2.2)), band(4.7, 2.3, "W"), band(-.7, 2.6, "B"), A.trace(.3, 2.3, "drag0", 1.0, 5), A.mark(W("E", 2.4, 1.6), "w_theyhear", 1.7, 2), A.corpse("prone_woman", 1.9, 3.1, 80, pool=.9)
+    spot((.2, 3.3, .6), (0, 1.1, -2.6), 330, (1, .74, .46), .05, 58), spot((-4.6, 3.3, -1.0), (-5.2, 1.0, -3.2), 110, (1, .7, .42), .05, 50), spot((5.0, 3.3, 1.2), (5.6, .9, -2.6), 90, (.7, .85, 1), .05, 50), lamp("AREA", V3(0, 2.0, 3.8), 70, MOON, 1.6, aim=V3(0, .4, -1)), globe(at(-5.0, 1.9, 2.6), True, 26, .12), tube([V3(-5, 2.7, 1.9), V3(-5, H, 1.9)], .008, MATS["mgold"])
+
+
+reg("m_dress", "服装店", room_dress,
+    [((6.4, 2.7, 3.5), (-1.2, .8, -1.2), 24), ((-1.1, 1.0, 2.2), (.3, 1.25, -2.8), 26), ((-6.4, 2.6, -3.6), (-1.8, .6, 1.6), 23), ((1.9, 2.4, -3.6), (5.8, .7, 1.2), 23)],
+    [[-6.85, -3.85, 6.85, 3.85]], [("m_ring2", 0, 4, 180, 1.2)],
+    [(-1.6, .9, 1.02, "收银台上"), (4.8, 1.7, .05, "衣架底下的地铺"), (3.5, 3.4, .45, "装断手的纸箱里")],
+    [(0, -2.6, "假人都被搬到一起，脸朝着门口"), (-6.3, 2.7, "试衣间，帘子下面有一双红鞋"), (7, 2.4, "墙上的字：它们听得见"), (4.8, 1.9, "衣架后的地铺，躲在这里的人靠假人打掩护"), (-.7, 2.6, "一条剪断的蓝腕带")],
+    [(-3.9, -2.6), (3.6, -2.3)], ["收割者会打烂的两个假人：可用实时模型放在 (2.4,-.4) 和 (-2.3,-.6)"], level=2, look=dict(target=.18, warm=1.2), off=(18.45, -9.0), py=PY)
+
+
+def records(M, w, d, h, full=.8, size=None):
+    x, by = -w / 2, {}
+    while x < w / 2 - .02:
+        c = rnd.choice(("g0", "g1", "g2", "g4", "g5", "g6", "g7", "mcC", "mcF"))
+        if rnd.random() < full:
+            by.setdefault(c, []).append((x, -d * .4, 0, x + .010, d * .3, min(.30, h)))
+        x += .016
+    for c, b in by.items():
+        boxes(M, b, c)
+
+
+def bin_(M, w=1.5):
+    """Browser bin with record sleeves leaning back."""
+    box(M, (-w / 2, -.42, 0), (w / 2, .42, .62), MATS["mblack"], .01), box(M, (-w / 2 - .02, -.44, .62), (w / 2 + .02, .44, .80), MATS["bench"], .01), box(M, (-w / 2 + .03, -.40, .64), (w / 2 - .03, .40, .801), MATS["hole"])
+    for c in range(int(w / .36)):
+        x = -w / 2 + .20 + c * .36
+        for k in range(11):
+            box(M @ T((x + rnd.uniform(-.006, .006), -.32 + k * .06, .66)) @ RX(-16 + rnd.uniform(-5, 5)), (-.155, -.003, 0), (.155, .003, .31), MATS[rnd.choice(("g0", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "mcF", "mcC"))])
+        sheet(M @ T((x, -.36, .84)) @ RX(-16), f"ml_album{1 + c % 3}", .30)
+
+
+def room_music():
+    H = 3.3
+    W = shell(-6, -3.3, 6, 3.3, H, "mblack", "mcD", 1.0, "mcarpetb", {"S": [(-1.0, 1.2, 2.2, d_glass)]}, band="ntube_t", ceil="mblack")
+    neon(W("N", -2.6, 2.6), "SPINDLE", .62, "ntube_t", (.1, .9, .85), 60, font="black"), cylinder(W("N", 1.0, 2.35) @ RX(90), .62, .03, MATS["mblack"], n=48), cylinder(W("N", 1.0, 2.35) @ T((0, -.03, 0)) @ RX(90), .20, .012, MATS["mcA"], n=32)
+    for k in range(5):
+        tube([W("N", 1.0, 2.35) @ Vector(((.28 + k * .07) * math.cos(a * .2618), -.034, (.28 + k * .07) * math.sin(a * .2618))) for a in range(25)], .003, MATS["frame"])
+    for x in (-3.9, -1.9, 2.4, 4.4):
+        shelf(W("N", x), 1.9, .34, 1.95, 5, "mblack", .85, records)
+    for x, z in ((-3.9, -.7), (-3.9, 1.1), (-.9, -.7), (2.3, -.7), (2.3, 1.1), (4.2, .2)):
+        bin_(at(x, z, 0, 0 if x < 4 else 90))
+    # listening post still playing to a pair of headphones on the floor
+    P = W("W", -1.4)
+    for i in range(3):
+        G = P @ T((i * .9 - .3, 0, 0))
+        box(G, (-.3, -.22, .9), (.3, 0, 1.5), MATS["mblack"], .02), box(G, (-.18, -.225, 1.22), (.18, -.22, 1.40), MATS["exitglow" if i == 1 else "mcB"]), sheet(G @ T((0, -.0, 1.85)), f"ml_album{i + 1}", .46)
+        lathe(G @ T((0, -.26, 1.05)) @ RY(90) @ T((0, 0, -.09)), [(0, 0), (.045, 0), (.05, .02), (.05, .035), (0, .035)], MATS["mblack"], 16), lathe(G @ T((0, -.26, 1.05)) @ RY(90) @ T((0, 0, .06)), [(0, 0), (.05, 0), (.05, .02), (.045, .035), (0, .035)], MATS["mblack"], 16), tube([G @ Vector((.085 * math.cos(a * .4488), -.26, 1.05 + .11 * math.sin(a * .4488))) for a in range(8)], .008, MATS["mblack"])
+    glow((-5.2, 1.3, -.9), 12, (.1, 1, .5), .1)
+    # stage corner for the in-store concert: drum riser, amp, boombox, a barricade of speakers
+    box(at(4.6, -2.2), (-1.2, -.9, 0), (1.2, .9, .22), MATS["bench"], .02)
+    for x, z, h in ((3.9, -2.7, 1.2), (4.6, -2.75, .8), (5.4, -2.6, 1.4)):
+        M = at(x, z, .22, rnd.uniform(-10, 10))
+        box(M, (-.32, -.22, 0), (.32, .22, h), MATS["mblack"], .02)
+        for q in range(int(h / .4)):
+            lathe(M @ T((0, -.22, .22 + q * .4)) @ RX(90), [(.16, 0), (.17, .012), (.14, .006), (.05, -.02), (0, .0)], MATS["ironplate"], 22)
+    put("boombox", at(4.6, -1.9, .22, 10)), wire([(4.6, .24, -1.9), (4.0, .02, -1.2), (3.2, .01, -1.6), (1.6, .01, -2.9)], .006), put("standing_chalkboard_01", (5.4, -1.0, 0, -50))
+    counter(at(-4.6, 2.55, 0, 180), 2.0, .55, 1.02, "mblack", "stainless"), put("CashRegister_01", at(-5.1, 2.55, 1.02, 180), s=.8), put("cassette_player", at(-4.2, 2.55, 1.02, 170)), papers(-4.6, 2.5, 1.025, 3, .08)
+    for i, x in enumerate((1.0, 1.9, 2.8, 3.7)):
+        sheet(W("S", x, 1.85), f"ml_album{1 + i % 3}", .72, rnd.uniform(-3, 3))
+    A.drop("Television_01", 1.0, 2.0, 30, (70, 0)), A.glass_bits(1.0, 1.7, 50, .3), A.corpse("sit_man", 5.5, 2.4, -60, pool=.6), A.corpse("prone_woman", -1.9, 2.0, 100, pool=1.0), A.trace(.2, .6, "drag1", .9, 80)
+    for k in range(24):
+        flat(rnd.gauss(.5, .7), rnd.gauss(1.0, .4), .004 + k * .0006, .31, .31, pr(f"ml_album{1 + k % 3}") if k % 2 else "g0", rnd.uniform(0, 360))
+    spot((-1.8, 3.2, 2.0), (-.9, .7, -.6), 170, (1, .72, .45), .05, 65), spot((3.6, 3.2, .6), (4.6, .8, -2.4), 130, (.55, .5, 1), .05, 55), lamp("AREA", V3(-1.0, 1.9, 3.1), 26, MOON, .9, aim=V3(-.8, .4, 0)), I.ceiling_lamp(at(-4.6, 2.3, H), .7, True, 22)
+
+
+reg("m_music", "音像店", room_music,
+    [((5.4, 2.6, 2.8), (-1.2, .7, -.8), 23), ((-5.5, 1.3, -2.6), (1.4, .9, .8), 23), ((.4, 2.6, -2.8), (-3.6, .5, 1.7), 22)],
+    [[-5.85, -3.15, 5.85, 3.15]], [("m_ring2", -1.0, 3.3, 180, 1.2)],
+    [(-4.6, 2.55, 1.04, "柜台上"), (4.6, -1.9, .25, "小舞台上的收音机旁"), (2.3, .9, .82, "唱片格里")],
+    [(-5.8, -.9, "试听机还在放歌，绿灯亮着"), (4.6, -2.4, "店内演出的小舞台，音箱被推去堵门又搬回来"), (1.0, 2.0, "摔碎的电视"), (2.4, 3.3, "本地乐队的唱片海报")],
+    [(.6, .2)], [], level=2, look=dict(target=.18), off=(40.5, -8.3), py=PY)
+
+
+def room_photo():
+    H = 3.0
+    W = shell(-4, -3.5, 4, 3.5, H, "mcB", "mcream", 1.0, "hallfloor", {"N": [(.45, 1.2, 2.2, d_glass)], "E": [(2.0, 1.1, 2.1, d_steel, None, "rustpaint")]}, band="mgold", missing=.05)
+    # the set: painted backdrop, stool, soft lamps; behind it the mug-shot line used for wristband photographs
+    n = 14
+    v = [(x, y, z) for x in (-1.5, 1.5) for y, z in [(-.02, 2.6 - .2 * i) for i in range(11)] + [(-.05 - .08 * i * i * .25, .5 - .12 * i) for i in range(1, 5)] + [(-1.9, .006)]]
+    m = len(v) // 2
+    mesh("backdrop", v, [(i, i + 1, m + i + 1, m + i) for i in range(m - 1)], W("W", 1.4) @ T((0, -.10, 0)), MATS["mdusk2"], True), cylinder(W("W", 2.95, 2.62) @ T((0, -.1, 0)) @ RY(90), .04, 3.1, MATS["chrome"], n=14)
+    put("metal_stool_02", (-2.6, 1.4)), bear(-2.5, 1.95, 60, .3)
+    for x, z, a, e in ((-1.5, -.2, 150, 170), (-1.3, 2.9, 40, 0)):
+        M = at(x, z, 0, a)
+        for q in range(3):
+            tube([M @ Vector((0, 0, .7)), M @ Vector((.42 * math.cos(q * 2.094), .42 * math.sin(q * 2.094), 0))], .01, MATS["mblack"])
+        tube([M @ Vector((0, 0, .7)), M @ Vector((0, 0, 1.9))], .012, MATS["mblack"])
+        U = M @ T((0, 0, 1.95)) @ RX(-70)
+        cylinder(U @ T((0, 0, 0)), .05, .30, MATS["mwhite"], .46, 8), cylinder(U @ T((0, 0, .29)), .44, .01, MATS["mlampw" if e else "mwhite"], n=8)
+    spot((-1.5, 1.95, -.05), (-2.7, .9, 1.4), 200, (1, .93, .82), .25, 85)
+    C = at(-.1, 1.4)
+    for q in range(3):
+        tube([C @ Vector((0, 0, 1.0)), C @ Vector((.4 * math.cos(q * 2.094 + .5), .4 * math.sin(q * 2.094 + .5), 0))], .014, MATS["bench"])
+    box(C, (-.16, -.13, 1.05), (.16, .13, 1.33), MATS["mahogany"], .015), cylinder(C @ T((-.15, 0, 1.19)) @ RY(-90), .06, .16, MATS["mblack"], .05, 24), I.curtain(C @ T((.18, 0, 0)) @ RZ(90), .32, .75, 1.38, "mblack", 3, .03)
+    # wall of family portraits; Site 7's tally under it
+    for i, (x, y, w) in enumerate(((-3.2, 1.9, .62), (-2.4, 1.75, .5), (-1.7, 2.0, .56), (-.95, 1.7, .44))):
+        F = W("N", x, y)
+        box(F, (-w / 2 - .05, -.04, -w * .633 - .05), (w / 2 + .05, 0, w * .633 + .05), MATS["mgold"], .012), sheet(F @ T((0, -.036, 0)), "ml_portrait", w)
+    counter(at(2.7, -1.5, 0, -90), 2.2, .55, 1.0, "mahogany", glass=True), put("vintage_video_camera", at(2.7, -1.0, 1.01, -70)), put("CashRegister_01", at(2.7, -2.2, 1.01, -90), s=.8), put("clipboard", at(2.65, -1.55, 1.01, -80)), sheet(W("E", -1.4, 1.75), "ml_safe", .6), shelf(W("S", 2.7), 1.9, .36, 2.0, 5, "mahogany", .7, size=(.08, .16))
+    table(at(.6, 2.95, 0, 180), 1.5, .65), papers(.6, 2.95, .735, 8, .2, ("photo0", "photo1", "photo2", "photo3")), crate(1.05, 2.95, 5, .73, .4, .28, .22, lid=False)
+    for k in range(12):
+        band(.2 + rnd.uniform(-.2, .3), 2.9 + rnd.uniform(-.2, .2), "WWYB"[k % 4], .74 + .004 * k)
+    papers(.6, .3, .003, 9, .5, ("photo4", "photo5", "photo1", "photo3")), A.trace(2.6, 1.6, "drag1", .9, 90), A.mark(W("E", 3.0, 1.4), "handdrag", .7, 5), put("folding_wooden_stool", (-3.4, -2.7)), put("ArmChair_01", (-3.2, -2.3, 0, 60)), put("fern_02", (-3.6, -3.1)), I.ceiling_lamp(at(2.2, -1.2, H), .5, True, 24)
+    box(W("E", 2.0, 2.24), (-.28, -.16, 0), (.28, 0, .2), MATS["mblack"], .01), letters(W("E", 2.0, 2.34) @ T((0, -.165, 0)), "DARK ROOM", .075, "redglow", "bold", .002), glow((3.5, 2.2, 2.0), 7, (1, .06, .03), .05), lamp("AREA", V3(.45, 1.8, -3.3), 16, MOON, .8, aim=V3(.2, .3, 0))
+
+
+reg("m_photo", "照相馆", room_photo,
+    [((3.5, 2.5, 3.0), (-1.7, .8, .1), 22), ((-3.6, 1.35, -2.9), (1.2, .9, 1.2), 23), ((-1.0, 2.5, -3.0), (2.2, .6, 1.4), 22)],
+    [[-3.85, -3.35, 3.85, 3.35]], [("m_ring2", .45, -3.5, 0, 1.2), ("m_dark", 4, 2.0, -90)],
+    [(.6, 2.95, .75, "证件照桌上"), (2.7, -1.5, 1.02, "玻璃柜台上（冲洗步骤）"), (-3.2, -2.3, .45, "扶手椅上")],
+    [(-2.6, 1.4, "拍证件照的布景：一千四百个人在这张凳子上坐过"), (.6, 2.9, "没发完的腕带，白、黄、蓝混在一起"), (-2.2, -3.4, "全家福，标价三十九块九"), (4, 2.0, "暗房门，红灯亮着，门框上有拖出来的手印"), (2.65, -1.55, "《冲洗步骤》")],
+    [], [], level=2, look=dict(target=.17, warm=1.2), off=(13.9, 8.5), py=PY)
+
+
+def room_dark():
+    H = 2.5
+    W = shell(-2.2, -2.6, 2.2, 2.6, H, "mblack", "concgrey", 1.1, "linobrown", {"W": [(.7, 1.1, 2.1, d_steel, None, "rustpaint")]}, ceil="concbase")
+    red = (1, .045, .02)
+    F = W("N", 0)                                                                 # wet bench with the three unlabelled trays
+    box(F, (-2.1, -.68, .80), (2.1, 0, .88), MATS["stainless"], .01), box(F, (-2.05, -.62, .1), (2.05, -.02, .14), MATS["bench"])
+    for x in (-2.0, 0, 2.0):
+        box(F, (x - .03, -.62, 0), (x + .03, -.56, .8), MATS["bench"])
+    for i, (x, m) in enumerate(((-1.35, "mcC"), (-.55, "mcE"), (.25, "mcB"))):
+        for a, b in (((-.30, -.24), (.30, -.21)), ((-.30, .21), (.30, .24)), ((-.30, -.24), (-.27, .24)), ((.27, -.24), (.30, .24))):
+            box(F @ T((x, -.36, .88)), (*a, 0), (*b, .09), MATS["mwhite"], .008)
+        box(F @ T((x, -.36, .88)), (-.27, -.21, 0), (.27, .21, .05), MATS["mdevel"]), quad(F @ T((x + .03, -.36, .935)) @ RZ(8 - 9 * i) @ RX(-90), .20, .26, "photo4") if i == 2 else None
+        box(F @ T((x, -.68, .84)), (-.05, -.004, -.03), (.05, 0, .03), MATS["paper"])
+    bottles(F @ T((1.2, -.2, .88)), .9, 6, .3), put("plastic_jerrycan", F @ T((1.75, -.35, .88)) @ RZ(20), s=.6), put("all_purpose_cleaner", F @ T((.85, -.4, .88)), s=.9)
+    for k in range(9):                                                            # drying line, the prints are the crowd at the gate
+        x = -1.9 + k * .47
+        A.picture(F @ T((x, -.80 + .02 * (k % 2), 1.80 - .05 * math.sin(math.pi * k / 8))), f"photo{k % 6}", .22, rnd.uniform(-5, 5)), box(F @ T((x, -.80, 1.955 - .05 * math.sin(math.pi * k / 8))), (-.012, -.012, 0), (.012, .012, .06), MATS["bench"])
+    tube([F @ Vector((-2.2, -.80, 2.0)), F @ Vector((2.2, -.80, 2.0))], .003, MATS["steel"], sag=.05)
+    # enlarger on its table: the key hides in its bellows
+    E = W("E", .9)
+    box(E, (-.75, -.68, 0), (.75, 0, .80), MATS["bench"], .01), box(E, (-.35, -.62, .80), (.35, -.10, .84), MATS["mwhite"], .005), tube([E @ Vector((0, -.12, .84)), E @ Vector((0, -.20, 1.75))], .02, MATS["chrome"])
+    for k in range(6):
+        cylinder(E @ T((0, -.36, 1.18 + k * .035)), .10 - .006 * (5 - k), .018, MATS["mblack"], .085 - .004 * (5 - k), 16), cylinder(E @ T((0, -.36, 1.198 + k * .035)), .085, .017, MATS["mblack"], .10, 16)
+    box(E, (-.13, -.49, 1.39), (.13, -.18, 1.62), MATS["ironplate"], .03), cylinder(E @ T((0, -.36, 1.62)), .09, .12, MATS["ironplate"], .06, 18), cylinder(E @ T((0, -.36, 1.10)), .05, .08, MATS["chrome"], .06, 18), put("alarm_clock_01", E @ T((.55, -.35, .80)) @ RZ(15))
+    # the corner where Wayne stood; his jacket, chair, torch; scratches at the light trap
+    put("metal_stool_01", (1.75, 2.15)), A.garment(1.3, 2.2, "clothB"), put("vintage_flashlight", (.9, 2.3, 0, 60)), flat(1.2, 1.9, .006, 1.1, .8, "blooddry"), A.trace(-.6, 1.4, "drag0", .8, 70), A.mark(W("S", .9, 1.3), "claws", .7, 10), shelf(W("S", -1.0), 1.6, .32, 2.0, 4, "bench", .6, size=(.09, .22)), papers(-.4, .6, .003, 4, .3, ("photo2", "photo5"))
+    for x, y in ((-1.0, 2.12), (1.3, 2.12)):
+        box(F @ T((x, -.10, y)), (-.10, -.12, 0), (.10, .10, .16), MATS["mblack"], .01), box(F @ T((x, -.224, y + .02)), (-.08, 0, 0), (.08, .004, .12), MATS["redglow"])
+        lamp("SPOT", F @ Vector((x, -.35, y)), 60, red, .08, aim=F @ Vector((x, -.7, .8)), angle=150, blend=.8)
+    glow((-.2, 2.0, .2), 9, red, .3), glow((1.7, 1.1, .9), 4, red, .1)
+
+
+reg("m_dark", "暗房", room_dark,
+    [((1.8, 2.2, 2.2), (-.6, .85, -1.4), 21), ((-1.9, 1.9, -.6), (1.4, .8, 1.3), 21)],
+    [[-2.05, -2.45, 2.05, 2.45]], [("m_photo", -2.2, .7, 90)],
+    [(1.85, .9, 1.25, "放大机的皮腔里（保安钥匙）"), (-1.0, 2.3, 1.0, "南墙架子上"), (1.3, 2.1, .05, "韦恩的外套旁")],
+    [(-1.35, -2.2, "左边的盘子：一股醋味"), (-.55, -2.2, "中间的盘子：像刚划过的火柴"), (.25, -2.2, "右边的盘子：没什么味，摸着滑"), (1.85, .9, "放大机"), (0, -1.8, "晾着的照片：第一晚门口的人群"), (1.3, 2.2, "保安制服外套和手电")],
+    [(1.35, 1.7)], ["韦恩从墙角 (1.35,1.8) 站起"], level=2, weather=dict(dust=.3, grime=.7, fade=0), look=dict(target=.13, fog=.004, sat=.95, warm=.6), off=(20.2, 9.8), py=PY)
+
+
+def room_wc():
+    H = 2.8
+    W = shell(-2.9, -3.2, 2.9, 3.2, H, "tilesq", "tilesq", 1.2, "tiledirty", {"N": [(0, 1.2, 2.2, "wood")]}, missing=.12)
+    F = W("E", 3.0)                                                               # basins and the long mirror
+    for i in range(4):
+        G = F @ T((-.7 - i * .95, 0, 0))
+        box(G, (-.32, -.48, .74), (.32, 0, .86), MATS["porcelain"], .04), lathe(G @ T((0, -.27, .862)), [(.20, 0), (.17, -.03), (.05, -.07), (0, -.075)], MATS["mirror"] if i == 1 else MATS["porcelain"], 20), tube([G @ Vector(p) for p in ((0, -.05, .86), (0, -.05, .98), (0, -.17, .98), (0, -.17, .94))], .012, MATS["chrome"]), tube([G @ Vector((0, -.2, .74)), G @ Vector((0, -.2, .5)), G @ Vector((0, 0, .5))], .02, MATS["chrome"])
+        if i != 2:
+            box(G, (-.42, -.02, 1.10), (.42, 0, 1.95), MATS["mirror"], .003)
+    A.mark(F @ T((-1.9, -.03, 1.55)), "w_water", 1.3, 3)
+    # cubicles on the west wall
+    C = W("W", 3.1)
+    for i in range(5):
+        box(C, (i * 1.1, -1.5, .18), (i * 1.1 + .03, 0, 2.05), MATS["rustgreen"], .004)
+        if i < 4:
+            G = C @ T((.56 + i * 1.1, 0, 0))
+            lathe(G @ T((0, -.45, 0)), [(.10, 0), (.12, .15), (.19, .34), (.20, .40), (.14, .40), (.08, .30), (0, .28)], MATS["porcelain"], 22), box(G, (-.21, -.20, .42), (.21, -.02, .80), MATS["porcelain"], .03)
+            a = (70, 0, -18, 84)[i]
+            D = C @ T((.04 + i * 1.1, -1.5, 0)) @ RZ(-abs(a))
+            box(D, (0, -.015, .2), (.72, .015, 2.0), MATS["rustgreen"], .004), box(D, (.62, -.03, 1.0), (.68, -.015, 1.08), MATS["chrome"])
+            box(C, (.76 + i * 1.1, -1.515, .18), (1.1 + i * 1.1, -1.485, 2.05), MATS["rustgreen"], .004)
+    A.corpse("sit_woman", -2.2, .45, 90, pool=.8), A.shoe(-1.0, 1.4), band(-1.0, 1.9, "Y"), sheet(W("S", 1.2, 1.6), "ml_notice", .5), box(W("S", 1.9, 1.2), (-.16, -.22, 0), (.16, 0, .36), MATS["mwhite"], .02), put("metal_trash_can", (2.5, 2.8), only="metal_trash_can_rust"), papers(1.7, 2.4, .003, 7, .35, ("doc0",)), put("wooden_bucket_02", (.4, 2.8)), put("wooden_broom", W("S", .1, 0) @ T((0, -.12, 0)) @ RX(-6)), put("WetFloorSign_01", (.9, -1.4, 0, -30)), flat(1.1, .6, .004, 3.0, 2.2, "puddle"), A.trace(.2, .8, "drag1", .9, 100), A.trace(.5, -1.9, "steps", .7, 0), A.mark(W("N", 1.6, 1.4), "handdrag", .7, -4)
+    tubes([(1.3, .2, H, 1, 90), (-.9, -1.0, H, 0, 90, 26), (.4, 2.2, H, .15)]), glow((-2.2, 2.2, 2.6), 8, (.7, .9, 1), .1)
+
+
+reg("m_wc", "洗手间", room_wc,
+    [((2.5, 2.35, 2.9), (-1.0, .6, -.7), 21), ((-.6, 1.2, 2.9), (1.4, .9, -2.2), 22), ((2.4, 2.4, -2.9), (-1.2, .5, 1.4), 21)],
+    [[-1.3, -3.05, 2.75, 3.05]], [("m_ring2", 0, -3.2, 0, 1.2)],
+    [(2.6, 1.4, .88, "洗手台上"), (2.5, 2.8, .7, "垃圾桶上"), (-1.0, -.6, .05, "第三个隔间门口")],
+    [(2.7, .4, "镜子上的字：是水"), (2.6, 1.3, "水龙头流出来的水发黄，盆里有沉渣"), (-2.2, .45, "坐死在隔间里的人"), (-1.0, 1.9, "一条黄腕带，被牙咬断的")],
+    [(-.6, 2.2), (1.2, -.4)], [], level=2, weather=dict(dust=.2, grime=1.0, fade=.1), look=dict(target=.17, sat=.9, warm=.9), off=(26.8, 8.2), py=PY)

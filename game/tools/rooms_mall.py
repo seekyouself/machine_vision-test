@@ -176,12 +176,13 @@ def mats():
     plain("mteal", (.03, .20, .20), .35, coat=.3), plain("mpink", (.42, .10, .18), .4, coat=.3), plain("mcard", (.27, .18, .10), .85), plain("mrope", (.22, .02, .03), .75), plain("mfoil", (.30, .30, .30), .25, .9), plain("mcot", (.12, .15, .09), .8), plain("mblanket", (.22, .20, .18), .95)
     for i, c in enumerate(GOODSC):
         plain(f"g{i}", c, .45, coat=.15)
-    for n, c, e in (("ntube_w", (1, .80, .50), 9), ("ntube_p", (1, .10, .34), 9), ("ntube_t", (.05, .9, .85), 7), ("ntube_y", (1, .56, .10), 9), ("mbulb", (1, .66, .30), 16), ("mem", (1, .82, .58), 26), ("mexit", (1, .10, .05), 5), ("mlit", (1, .72, .40), 1.1), ("mlit2", (1, .62, .30), .35), ("mdusk", (.16, .24, .40), .55), ("mfire", (1, .34, .08), 1.4), ("mlampw", (.8, .92, 1), 9)):
+    for n, c, e in (("ntube_w", (1, .80, .50), 9), ("ntube_p", (1, .10, .34), 9), ("ntube_t", (.05, .9, .85), 7), ("ntube_y", (1, .56, .10), 9), ("mbulb", (1, .66, .30), 16), ("mem", (1, .82, .58), 26), ("mexit", (1, .10, .05), 5), ("mlit", (1, .72, .40), 1.1), ("mlit2", (1, .50, .20), .10), ("mdusk", (.16, .24, .40), .55), ("mfire", (1, .34, .08), 1.4), ("mlampw", (.8, .92, 1), 9)):
         plain(n, c, .4, emit=e)
     for n, c in (("wbW", (.62, .62, .60)), ("wbY", (.55, .36, .03)), ("wbB", (.03, .14, .45))):
         plain(n, c, .35, coat=.3)
     for n, c in (("mcA", (.30, .035, .04)), ("mcB", (.05, .10, .22)), ("mcC", (.40, .34, .24)), ("mcD", (.04, .13, .11)), ("mcE", (.34, .20, .05)), ("mcF", (.035, .035, .04))):
         plain(n, c, .92)
+    plain("mfrost", (.62, .72, .78), .55, coat=.3), plain("mdevel", (.10, .07, .03), .03, coat=1.0), kit.textured("mdusk2", "plastered_wall_04", 3.0, (.20, .30, .46))
     m, n = new_mat("mroofglass")                                             # sooty roof panes: the night sky glows faintly through them, sun lamps pass
     pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
     g = n.ramp(n.noise(pos, .55, 6), .40, .68)
@@ -533,19 +534,20 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
     """Rooms may be written around their own origin; `off` moves the finished set, its cameras and data into mall coordinates."""
     ox, oz = off
     r2 = lambda v: round(v, 2)
+    key = rid + ("_" if rid[-1].isdigit() else "")                                # camera names are the room key plus a number
     for i, c in enumerate(cams):
         p, t, lens, *roll = c
-        I.CAMERAS[f"{rid}{i + 1}"] = ((p[0] + ox, p[1], p[2] + oz), (t[0] + ox, t[1], t[2] + oz), lens, *roll)
+        I.CAMERAS[f"{key}{i + 1}"] = ((p[0] + ox, p[1], p[2] + oz), (t[0] + ox, t[1], t[2] + oz), lens, *roll)
     I.WALK[rid] = [[r2(a + ox), r2(b + oz), r2(c + ox), r2(d + oz)] for a, b, c, d in walk]
     if floory:
         I.FLOOR_Y[rid] = (lambda x, z: floory(x - ox, z - oz)) if (ox or oz) else floory
     I.WEATHER[rid] = weather or dict(dust=.45, grime=.75, fade=.2)
-    grade.LOOKS[rid] = dict(target=.17, fog=.008, sat=1.0, black=.011, warm=1.1, **{}) | (look or {})
+    grade.LOOKS[key] = dict(target=.17, fog=.008, sat=1.0, black=.011, warm=1.1, **{}) | (look or {})
     data = {"id": rid, "name": name, "level": level, "walk": I.WALK[rid], "floorY": js,
             "doors": [dict(to=d[0], x=r2(d[1] + ox), z=r2(d[2] + oz), yaw=d[3], w=d[4] if len(d) > 4 else 1.1) for d in doors],
-            "cams": [dict(id=f"{rid}{i + 1}", pos=[r2(v) for v in I.CAMERAS[f"{rid}{i + 1}"][0]], look=[r2(v) for v in I.CAMERAS[f"{rid}{i + 1}"][1]], lens=c[2]) for i, c in enumerate(cams)],
+            "cams": [dict(id=f"{key}{i + 1}", pos=[r2(v) for v in I.CAMERAS[f"{key}{i + 1}"][0]], look=[r2(v) for v in I.CAMERAS[f"{key}{i + 1}"][1]], lens=c[2]) for i, c in enumerate(cams)],
             "items": [dict(x=r2(a + ox), z=r2(b + oz), h=h, where=w) for a, b, h, w in items], "examine": [dict(x=r2(a + ox), z=r2(b + oz), what=w) for a, b, w in examine],
-            "enemies": [dict(x=r2(a + ox), z=r2(b + oz)) for a, b in enemies], "live": list(live), "py": py}
+            "enemies": [dict(x=r2(a + ox), z=r2(b + oz)) for a, b in enemies], "live": list(live), "look": grade.LOOKS[key], "py": py}
     META[rid] = data
 
     def build():
@@ -559,7 +561,10 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
         p = OUT / f"{rid}.json"
         if not p.exists() or p.read_text() != text_:
             p.write_text(text_)
-    I.ROOMS[rid] = build
+    I.ROOMS[rid] = I.ROOMS[key] = build
+    I.WALK[key], I.WEATHER[key] = I.WALK[rid], I.WEATHER[rid]
+    if rid in I.FLOOR_Y:
+        I.FLOOR_Y[key] = I.FLOOR_Y[rid]
 
 
 # ================================================================= the atrium shell, shared by five rooms
@@ -582,7 +587,7 @@ FRONTS = {
     (3, "N"): [("shut", "", "bold", "mwhite"), ("board", "", "bold", "mwhite"), ("glass", "COMMUNITY ROOM", "serif", "mgold"), ("glass", "COMMUNITY ROOM", "serif", "mgold"), ("door", "SHELTER  BEDS", "black", "mwhite"), ("glass", "COMMUNITY ROOM", "serif", "mgold"), ("board", "", "bold", "mwhite"),
                ("lift", "FREIGHT", "bold", "mwhite"), ("glass", "TICKETS", "black", "mgold"), ("glass", "TICKETS", "black", "mgold"), ("door", "TICKETS", "black", "ntube_y"), ("shut", "", "bold", "mwhite")],
     (3, "S"): [("staff", "MANAGEMENT", "serif", "mgold"), ("shut", "", "bold", "mwhite"), ("plastic", "HEALTH SCREENING", "bold", "mwhite"), ("medic", "HEALTH SCREENING", "bold", "mwhite"), ("plastic", "", "bold", "mwhite"), ("shut", "", "bold", "mwhite"), ("iso", "", "bold", "mwhite"),
-               ("plastic", "", "bold", "mwhite"), ("board", "DANCE STUDIO", "ital", "mgold"), ("staff", "", "bold", "mwhite"), ("shut", "", "bold", "mwhite"), ("board", "", "bold", "mwhite")],
+               ("plastic", "", "bold", "mwhite"), ("board", "DANCE STUDIO", "ital", "mgold"), ("shut", "", "bold", "mwhite"), ("staff", "", "bold", "mwhite"), ("board", "", "bold", "mwhite")],
 }
 
 
@@ -946,9 +951,9 @@ def hall_light(near):
     """Half of the gallery lamps still burn; a cold sky glow fills the void."""
     a, b = near
     lit = lambda k: {(i, 1 if (i + k) % 2 else -1) for i in range(11) if a - 3 < XS[i + 1] < b + 3 and i not in (4, 9)}
-    globes(XS[1:-1], H2 - .28, lit(0), energy=46), globes(XS[1:-1], H3 - .28, lit(1), energy=46)
+    globes(XS[1:-1], H2 - .28, lit(0), energy=78), globes(XS[1:-1], H3 - .28, lit(1), energy=70)
     globes(XS[1:-1], HR, {(i, -1) for i in range(1, 11, 3)}, energy=40)
-    o = lamp("AREA", V3((a + b) / 2, HR + .6, 0), 420, (.40, .58, 1.0), b - a, aim=V3((a + b) / 2, 0, 0))
+    o = lamp("AREA", V3((a + b) / 2, HR + .6, 0), 760, (.40, .58, 1.0), b - a, aim=V3((a + b) / 2, 0, 0))
     o.data.shape, o.data.size_y = "RECTANGLE", 4.0
 
 
@@ -1178,11 +1183,12 @@ reg("m_atriumw", "中庭西", room_atriumw,
 def room_atriume():
     atrium(near=(28, L)), fire_line(), banners(), dress_east(), dress_west(), dress_ring2()
     hall_light((28, L))
-    flood(35.6, -2.0, 60, (41.5, 1.6, .2), 700), lamp("POINT", V3(39.5, 2.7, -4.1), 30, (1, .55, .15), .3), lamp("POINT", V3(48.6, 2.2, .2), 14, (1, .10, .05), .1)
+    flood(35.6, -2.0, 60, (41.5, 1.6, .2), 700), lamp("POINT", V3(39.5, 2.7, -4.1), 30, (1, .55, .15), .3), lamp("POINT", V3(47.4, 3.6, -2.2), 95, (.72, .88, 1), .12), K.caged_bulb(at(L, -3.4, 2.3, -90) @ RX(90), 34, True, (1, .12, .05))
+    K.tube_light(at(47.6, -2.2, H2 - .3, 90), 1.2, 0), K.tube_light(at(48.4, 1.2, H2 - .3, 90), 1.2, 1)
 
 
 reg("m_atriume", "中庭东", room_atriume,
-    [((30.2, .85, 2.3), (44.0, 3.0, -.6), 25), ((47.8, 7.5, 1.9), (37.4, 1.4, -.4), 27), ((44.9, 2.3, 4.6), (32.5, .8, 3.5), 28), ((45.4, 2.4, -4.55), (32.0, .9, -3.5), 28), ((46.7, 2.3, 4.5), (49.6, .6, -2.0), 22), ((29.6, 5.6, -2.4), (36.4, .5, .9), 27)],
+    [((30.2, .85, 2.3), (44.0, 3.0, -.6), 25), ((47.8, 7.5, 1.9), (37.4, 1.4, -.4), 27), ((45.2, 2.2, 3.9), (32.5, .8, 3.7), 28), ((45.4, 2.3, -3.9), (32.0, .9, -3.7), 28), ((45.6, 2.5, 4.5), (50.0, .5, -.9), 22), ((29.6, 5.6, -2.4), (36.4, .5, .9), 27)],
     [[29.3, -4.8, 38.5, 4.8], [38.5, -4.8, 47.0, -2.25], [38.5, 2.25, 47.0, 4.8], [47.0, -4.8, 50.3, 4.8], [38.5, -1.8, 46.7, 1.8]],
     [("m_atriumw", 29.0, 0, 90, 4.6), ("m_lift", 31.1, -5, 0, 1.6), ("m_toy", 39.5, -5, 0, 1.2), ("m_book", 39.5, 5, 180, 1.2), ("m_ring2", 46.4, 0, -90, 3.6)],
     [(42.4, 3.5, .78, "签名售书桌，书堆旁"), (48.0, .4, .05, "台阶背后的鞋堆里"), (32.9, 4.2, .45, "行军床上"), (38.3, 1.15, .1, "蜡烛旁"), (33.9, -4.4, .8, "货梯旁的纸箱上")],
@@ -1240,7 +1246,7 @@ def dress_ring3():
     rope_at([(47.9, -2.4), (48.0, -3.6), (46.2, -3.7)], y), A.garment(48.6, 2.6, "mcA", y=y), A.corpse("prone_man", 47.9, 3.7, 20, y=y, pool=1.0), put("ArmChair_01", (49.8, 4.2, y, -130)), A.drop("metal_trash_can", 49.6, -4.4, 10, (90, 0), y=y, only="metal_trash_can_rust")
     # south-east: the staff door, mattresses against the wall
     for i in range(3):
-        box(at(43.6 + i * .16, 4.7, y) @ RX(-9), (-.9, -.10, 0), (.9, .04, 1.0), MATS["mattress"], .04)
+        box(at(39.4 + i * .16, 4.7, y) @ RX(-9), (-.9, -.10, 0), (.9, .04, 1.0), MATS["mattress"], .04)
     put("industrial_storage_cart", (35.2, 4.4, y, 90)), A.body_bag(33.0, 4.4, 92, y), A.body_bag(33.1, 3.75, 88, y)
 
 
@@ -1253,7 +1259,7 @@ def room_ring3():
 reg("m_ring3", "三楼回廊", room_ring3,
     [((9.4, 11.9, -4.5), (.9, 9.9, .6), 25), ((5.4, 11.3, 4.6), (18.5, 10.0, 3.6), 30), ((24.0, 11.0, 1.4), (17.0, 10.3, -4.4), 27), ((30.6, 11.6, 4.6), (20.0, 9.9, 3.7), 30), ((25.4, 11.7, -4.6), (38.8, 10.0, -3.6), 30), ((41.4, 12.2, -3.8), (50.4, 10.4, .8), 24), ((49.9, 11.8, 2.4), (37.5, 9.9, 3.8), 27)],
     [[.2, -4.8, 50.3, -2.75], [.2, 2.75, 50.3, 4.8], [.2, -2.75, 3.4, 2.75], [46.95, -2.75, 50.3, 2.75]],
-    [("m_arcade", 0, 0, 90, 1.6), ("m_boss", 2.05, 5, 180, 1.2), ("m_beds", 18.45, -5, 0, 1.2), ("m_lift", 31.1, -5, 0, 1.6), ("m_ticket", 43.7, -5, 0, 1.2), ("m_blood", 14.35, 5, 180, 1.2), ("m_iso", 26.8, 5, 180, 1.2), ("m_staff2", 39.5, 5, 180, 1.2), ("m_cinema", L, 0, -90, 1.6)],
+    [("m_arcade", 0, 0, 90, 1.6), ("m_boss", 2.05, 5, 180, 1.2), ("m_beds", 18.45, -5, 0, 1.2), ("m_lift", 31.1, -5, 0, 1.6), ("m_ticket", 43.7, -5, 0, 1.2), ("m_blood", 14.35, 5, 180, 1.2), ("m_iso", 26.8, 5, 180, 1.2), ("m_staff2", 43.7, 5, 180, 1.2), ("m_cinema", L, 0, -90, 1.6)],
     [(23.2, -4.4, .15, "医护尸体旁的药箱"), (18.6, 4.4, .6, "走廊病床上"), (35.2, 4.4, .8, "推车上"), (49.8, 4.2, .4, "影院门口的扶手椅上")],
     [(14.35, 4.8, "健康筛查入口：排队的椅子、地上的箭头，白箭头进去，红箭头出来只通向隔离间"), (12.0, 4.8, "手环颜色说明"), (24.4, 3.6, "隔离间门外盖着白布的人"), (33.0, 4.1, "推车和装好的尸袋，还没来得及从货梯运走"), (16.5, -4.6, "床位室门口一双双摆整齐的鞋"), (50.4, 0, "影院招牌：避难者免费观影"), (.3, 0, "街机厅的霓虹还亮着，用的是应急电路")],
     [(20.8, 3.9), (29.0, -3.8), (38.0, 3.8), (2.0, 1.5), (47.6, .6)], ["货梯门 (31.1,-5)"],
