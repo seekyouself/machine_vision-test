@@ -1,0 +1,1570 @@
+{
+"rooms": {
+"apt304": {
+"area": "公寓",
+"name": "艾琳的家（存档）",
+"old": "apartment"
+},
+"astair": {
+"area": "公寓",
+"name": "楼梯间",
+"old": "astair"
+},
+"flat": {
+"area": "公寓",
+"name": "301室",
+"old": "flat"
+},
+"hall": {
+"area": "公寓",
+"name": "一楼走廊",
+"old": "hall"
+},
+"office": {
+"area": "公寓",
+"name": "管理员室",
+"old": "office"
+},
+"storage": {
+"area": "公寓",
+"name": "仓库",
+"old": "storage"
+},
+"a_win": {
+"area": "公寓",
+"name": "二楼走廊尽头",
+"old": null
+},
+"alley": {
+"area": "街区",
+"name": "后巷",
+"old": null
+},
+"street": {
+"area": "街区",
+"name": "坎纳里街",
+"old": "street"
+},
+"kitchen": {
+"area": "街区",
+"name": "餐馆后厨",
+"old": "kitchen"
+},
+"diner": {
+"area": "街区",
+"name": "餐馆（遇到杰森）",
+"old": "diner"
+},
+"drug": {
+"area": "街区",
+"name": "药店",
+"old": "drug"
+},
+"hotel": {
+"area": "街区",
+"name": "旅馆大堂（存档）",
+"old": "hotel"
+},
+"upper": {
+"area": "街区",
+"name": "旅馆二楼",
+"old": "upper"
+},
+"r203a": {
+"area": "街区",
+"name": "203室",
+"old": "r203a"
+},
+"r206a": {
+"area": "街区",
+"name": "经理室",
+"old": "r206a"
+},
+"tramhill": {
+"area": "街区",
+"name": "电车坡（过渡，通商场卸货口）",
+"old": "tramhill"
+},
+"m_dock": {
+"area": "购物中心",
+"name": "卸货区",
+"old": null
+},
+"m_staff1": {
+"area": "购物中心",
+"name": "一楼员工通道",
+"old": null
+},
+"m_cctv": {
+"area": "购物中心",
+"name": "监控室（存档）",
+"old": null
+},
+"m_atriumw": {
+"area": "购物中心",
+"name": "中庭西",
+"old": null
+},
+"m_atriume": {
+"area": "购物中心",
+"name": "中庭东",
+"old": null
+},
+"m_dept": {
+"area": "购物中心",
+"name": "百货大厅",
+"old": null
+},
+"m_drug": {
+"area": "购物中心",
+"name": "药房",
+"old": null
+},
+"m_tool": {
+"area": "购物中心",
+"name": "五金店",
+"old": null
+},
+"m_toy": {
+"area": "购物中心",
+"name": "玩具店",
+"old": null
+},
+"m_clock": {
+"area": "购物中心",
+"name": "钟表店",
+"old": null
+},
+"m_book": {
+"area": "购物中心",
+"name": "书店",
+"old": null
+},
+"m_ring2": {
+"area": "购物中心",
+"name": "二楼回廊和桥",
+"old": null
+},
+"m_food": {
+"area": "购物中心",
+"name": "美食广场",
+"old": null
+},
+"m_cook": {
+"area": "购物中心",
+"name": "后厨冷库",
+"old": null
+},
+"m_dress": {
+"area": "购物中心",
+"name": "服装店",
+"old": null
+},
+"m_music": {
+"area": "购物中心",
+"name": "音像店",
+"old": null
+},
+"m_photo": {
+"area": "购物中心",
+"name": "照相馆",
+"old": null
+},
+"m_dark": {
+"area": "购物中心",
+"name": "暗房",
+"old": null
+},
+"m_wc": {
+"area": "购物中心",
+"name": "洗手间",
+"old": null
+},
+"m_staff2": {
+"area": "购物中心",
+"name": "二三楼员工楼梯",
+"old": null
+},
+"m_bridge": {
+"area": "购物中心",
+"name": "连廊大厅",
+"old": null
+},
+"m_ring3": {
+"area": "购物中心",
+"name": "三楼回廊",
+"old": null
+},
+"m_arcade": {
+"area": "购物中心",
+"name": "街机厅",
+"old": null
+},
+"m_boss": {
+"area": "购物中心",
+"name": "经理办公室",
+"old": null
+},
+"m_beds": {
+"area": "购物中心",
+"name": "避难所床位",
+"old": null
+},
+"m_blood": {
+"area": "购物中心",
+"name": "抽血站",
+"old": null
+},
+"m_iso": {
+"area": "购物中心",
+"name": "隔离间",
+"old": null
+},
+"m_ticket": {
+"area": "购物中心",
+"name": "影院售票处",
+"old": null
+},
+"m_cinema": {
+"area": "购物中心",
+"name": "影院",
+"old": null
+},
+"m_proj": {
+"area": "购物中心",
+"name": "放映室",
+"old": null
+},
+"m_lift": {
+"area": "购物中心",
+"name": "货梯",
+"old": null
+},
+"m_b1": {
+"area": "购物中心",
+"name": "地下后勤走廊",
+"old": null
+},
+"m_power": {
+"area": "购物中心",
+"name": "配电室",
+"old": null
+},
+"m_tools": {
+"area": "购物中心",
+"name": "工具间",
+"old": null
+},
+"m_press": {
+"area": "购物中心",
+"name": "垃圾压缩站",
+"old": null
+},
+"m_boil": {
+"area": "购物中心",
+"name": "锅炉房",
+"old": null
+},
+"m_cold": {
+"area": "购物中心",
+"name": "冷冻仓库",
+"old": null
+},
+"skywalk": {
+"area": "购物中心",
+"name": "空中连廊（过渡，看得见全城）",
+"old": null
+},
+"police": {
+"area": "电视台",
+"name": "老海关大厅",
+"old": "police"
+},
+"whall": {
+"area": "电视台",
+"name": "西侧走廊",
+"old": null
+},
+"squad": {
+"area": "电视台",
+"name": "新闻部",
+"old": "squad"
+},
+"tv_arch": {
+"area": "电视台",
+"name": "录像带资料库",
+"old": null
+},
+"ehall": {
+"area": "电视台",
+"name": "东侧走廊",
+"old": null
+},
+"tv_stud": {
+"area": "电视台",
+"name": "演播厅",
+"old": null
+},
+"tv_ctrl": {
+"area": "电视台",
+"name": "导播室",
+"old": null
+},
+"eupper": {
+"area": "电视台",
+"name": "东侧二楼走廊",
+"old": null
+},
+"chief": {
+"area": "电视台",
+"name": "台长办公室",
+"old": "chief"
+},
+"pupper": {
+"area": "电视台",
+"name": "西侧二楼走廊",
+"old": null
+},
+"pbreak": {
+"area": "电视台",
+"name": "化妆间（存档）",
+"old": null
+},
+"clockroom": {
+"area": "电视台",
+"name": "钟室",
+"old": null
+},
+"tv_roof": {
+"area": "电视台",
+"name": "屋顶信号塔",
+"old": null
+},
+"tv_b1": {
+"area": "电视台",
+"name": "地下室检修口",
+"old": null
+},
+"tunnel": {
+"area": "地铁站",
+"name": "检修隧道（过渡）",
+"old": "tunnel"
+},
+"subway": {
+"area": "地铁站",
+"name": "站台和检票大厅",
+"old": "subway"
+},
+"s_disp": {
+"area": "地铁站",
+"name": "站长调度室（存档）",
+"old": null
+},
+"pump": {
+"area": "地铁站",
+"name": "变电室",
+"old": "pump"
+},
+"train": {
+"area": "地铁站",
+"name": "故障车厢",
+"old": "train"
+},
+"s_shaft": {
+"area": "地铁站",
+"name": "城东紧急竖井",
+"old": null
+},
+"underpass": {
+"area": "地铁站",
+"name": "桥洞街（过渡）",
+"old": null
+},
+"pk_gate": {
+"area": "公园",
+"name": "公园西门",
+"old": null
+},
+"park": {
+"area": "公园",
+"name": "中央营地",
+"old": "park"
+},
+"pk_tent": {
+"area": "公园",
+"name": "指挥帐篷（存档）",
+"old": null
+},
+"pk_green": {
+"area": "公园",
+"name": "温室花房",
+"old": null
+},
+"pk_shed": {
+"area": "公园",
+"name": "园丁工具房",
+"old": null
+},
+"quay": {
+"area": "公园",
+"name": "河堤步道（过渡，断桥）",
+"old": null
+},
+"q_hall": {
+"area": "水族馆",
+"name": "中央展厅",
+"old": null
+},
+"q_office": {
+"area": "水族馆",
+"name": "售票和值班室（存档）",
+"old": null
+},
+"q_tunnel": {
+"area": "水族馆",
+"name": "海底玻璃隧道",
+"old": null
+},
+"q_ctrl": {
+"area": "水族馆",
+"name": "维生控制室",
+"old": null
+},
+"q_touch": {
+"area": "水族馆",
+"name": "触摸池展区",
+"old": null
+},
+"q_shop": {
+"area": "水族馆",
+"name": "纪念品店",
+"old": null
+},
+"q_lab": {
+"area": "水族馆",
+"name": "兽医室",
+"old": null
+},
+"sewer": {
+"area": "水族馆",
+"name": "净水蓄水池",
+"old": "sewer"
+},
+"basin": {
+"area": "水族馆",
+"name": "过滤池",
+"old": "basin"
+},
+"q_tank": {
+"area": "水族馆",
+"name": "主水箱大厅",
+"old": null
+},
+"q_sky": {
+"area": "水族馆",
+"name": "侧门天桥（过渡）",
+"old": null
+},
+"atrium": {
+"area": "医院",
+"name": "门诊大厅",
+"old": "atrium"
+},
+"hospital": {
+"area": "医院",
+"name": "急诊大厅",
+"old": "hospital"
+},
+"h_nurse": {
+"area": "医院",
+"name": "值班护士站（存档）",
+"old": null
+},
+"records": {
+"area": "医院",
+"name": "挂号和病案室",
+"old": "records"
+},
+"h_xray": {
+"area": "医院",
+"name": "X光室",
+"old": null
+},
+"hstair": {
+"area": "医院",
+"name": "楼梯间",
+"old": "hstair"
+},
+"ward": {
+"area": "医院",
+"name": "住院部",
+"old": "ward"
+},
+"pharm": {
+"area": "医院",
+"name": "药房",
+"old": "pharm"
+},
+"h_chem": {
+"area": "医院",
+"name": "化验室",
+"old": null
+},
+"h_mix": {
+"area": "医院",
+"name": "配药间",
+"old": null
+},
+"h_iso": {
+"area": "医院",
+"name": "隔离病房",
+"old": null
+},
+"theatre": {
+"area": "医院",
+"name": "手术室",
+"old": "theatre"
+},
+"h_dir": {
+"area": "医院",
+"name": "院长办公室",
+"old": null
+},
+"morgue": {
+"area": "医院",
+"name": "停尸房",
+"old": "morgue"
+},
+"h_cold": {
+"area": "医院",
+"name": "冷库和巨型升降梯",
+"old": null
+},
+"intake": {
+"area": "病毒实验室",
+"name": "气闸和化学淋浴",
+"old": "intake"
+},
+"shaft": {
+"area": "病毒实验室",
+"name": "中央竖井",
+"old": "shaft"
+},
+"lounge": {
+"area": "病毒实验室",
+"name": "接待厅",
+"old": "lounge"
+},
+"voss": {
+"area": "病毒实验室",
+"name": "阿瑟博士的套间（存档）",
+"old": "voss"
+},
+"control": {
+"area": "病毒实验室",
+"name": "总控监控室",
+"old": "control"
+},
+"l_suit": {
+"area": "病毒实验室",
+"name": "正压服更衣室",
+"old": null
+},
+"cold": {
+"area": "病毒实验室",
+"name": "样本冷库",
+"old": "cold"
+},
+"grow": {
+"area": "病毒实验室",
+"name": "培养槽大厅",
+"old": "grow"
+},
+"lab": {
+"area": "病毒实验室",
+"name": "四级负压实验舱",
+"old": "lab"
+},
+"l_waste": {
+"area": "病毒实验室",
+"name": "废水灭活和设备层",
+"old": null
+},
+"testroom": {
+"area": "病毒实验室",
+"name": "兵器测试舱",
+"old": "testroom"
+},
+"l_rail": {
+"area": "病毒实验室",
+"name": "撤离轨道站台",
+"old": null
+}
+},
+"doors": [
+[
+"apt304",
+"astair",
+""
+],
+[
+"astair",
+"flat",
+"landlord"
+],
+[
+"astair",
+"hall",
+""
+],
+[
+"astair",
+"a_win",
+""
+],
+[
+"hall",
+"office",
+""
+],
+[
+"hall",
+"storage",
+"landlord"
+],
+[
+"hall",
+"street",
+"x"
+],
+[
+"a_win",
+"alley",
+"crowbar"
+],
+[
+"alley",
+"kitchen",
+""
+],
+[
+"kitchen",
+"diner",
+""
+],
+[
+"diner",
+"street",
+""
+],
+[
+"street",
+"drug",
+""
+],
+[
+"street",
+"hotel",
+""
+],
+[
+"drug",
+"alley",
+"<drug"
+],
+[
+"hotel",
+"upper",
+""
+],
+[
+"upper",
+"r203a",
+"hotelKey"
+],
+[
+"upper",
+"r206a",
+"hotelKey"
+],
+[
+"upper",
+"alley",
+"<upper"
+],
+[
+"street",
+"tramhill",
+""
+],
+[
+"tramhill",
+"m_dock",
+"boltCutter"
+],
+[
+"m_dock",
+"m_staff1",
+""
+],
+[
+"m_staff1",
+"m_cctv",
+""
+],
+[
+"m_cctv",
+"m_atriumw",
+""
+],
+[
+"m_staff1",
+"m_clock",
+""
+],
+[
+"m_staff1",
+"m_book",
+""
+],
+[
+"m_staff1",
+"m_b1",
+""
+],
+[
+"m_clock",
+"m_atriumw",
+"<m_clock"
+],
+[
+"m_book",
+"m_atriume",
+""
+],
+[
+"m_atriumw",
+"m_atriume",
+"<m_atriume"
+],
+[
+"m_atriumw",
+"m_dept",
+""
+],
+[
+"m_atriumw",
+"m_drug",
+""
+],
+[
+"m_atriumw",
+"m_tool",
+"guardKey"
+],
+[
+"m_atriume",
+"m_toy",
+""
+],
+[
+"m_atriume",
+"m_ring2",
+""
+],
+[
+"m_atriumw",
+"m_ring2",
+""
+],
+[
+"m_atriume",
+"m_lift",
+"!power"
+],
+[
+"m_ring2",
+"m_lift",
+"!power"
+],
+[
+"m_ring3",
+"m_lift",
+"!power"
+],
+[
+"m_b1",
+"m_lift",
+"!power"
+],
+[
+"m_ring2",
+"m_dress",
+""
+],
+[
+"m_ring2",
+"m_music",
+""
+],
+[
+"m_ring2",
+"m_photo",
+""
+],
+[
+"m_photo",
+"m_dark",
+""
+],
+[
+"m_ring2",
+"m_wc",
+""
+],
+[
+"m_ring2",
+"m_staff2",
+"<m_staff2"
+],
+[
+"m_staff2",
+"m_ring3",
+""
+],
+[
+"m_ring2",
+"m_food",
+"staffCard"
+],
+[
+"m_food",
+"m_cook",
+""
+],
+[
+"m_cook",
+"m_ring2",
+"<m_cook"
+],
+[
+"m_ring2",
+"m_bridge",
+""
+],
+[
+"m_ring3",
+"m_arcade",
+""
+],
+[
+"m_ring3",
+"m_boss",
+"guardKey"
+],
+[
+"m_ring3",
+"m_beds",
+""
+],
+[
+"m_ring3",
+"m_blood",
+""
+],
+[
+"m_ring3",
+"m_iso",
+"staffCard"
+],
+[
+"m_iso",
+"m_blood",
+"<m_iso"
+],
+[
+"m_ring3",
+"m_ticket",
+""
+],
+[
+"m_ring3",
+"m_cinema",
+""
+],
+[
+"m_staff2",
+"m_proj",
+"staffCard"
+],
+[
+"m_proj",
+"m_cinema",
+"<m_proj"
+],
+[
+"m_b1",
+"m_power",
+""
+],
+[
+"m_b1",
+"m_tools",
+"guardKey"
+],
+[
+"m_b1",
+"m_press",
+"staffCard"
+],
+[
+"m_b1",
+"m_boil",
+""
+],
+[
+"m_b1",
+"m_cold",
+""
+],
+[
+"m_boil",
+"m_cold",
+"<m_boil"
+],
+[
+"m_bridge",
+"skywalk",
+"!twoKeys"
+],
+[
+"skywalk",
+"pupper",
+""
+],
+[
+"pupper",
+"pbreak",
+""
+],
+[
+"pupper",
+"police",
+""
+],
+[
+"pupper",
+"whall",
+"<pupper"
+],
+[
+"police",
+"whall",
+"!shutter"
+],
+[
+"whall",
+"squad",
+""
+],
+[
+"squad",
+"tv_arch",
+"pressKey"
+],
+[
+"police",
+"ehall",
+""
+],
+[
+"ehall",
+"tv_stud",
+""
+],
+[
+"tv_stud",
+"tv_ctrl",
+""
+],
+[
+"ehall",
+"eupper",
+""
+],
+[
+"eupper",
+"police",
+"<eupper"
+],
+[
+"eupper",
+"chief",
+"pressKey"
+],
+[
+"police",
+"clockroom",
+"towerKey"
+],
+[
+"clockroom",
+"tv_roof",
+"!relay"
+],
+[
+"ehall",
+"tv_b1",
+"!radio"
+],
+[
+"tv_b1",
+"tunnel",
+""
+],
+[
+"tunnel",
+"subway",
+""
+],
+[
+"tunnel",
+"pump",
+""
+],
+[
+"subway",
+"s_disp",
+"<s_disp"
+],
+[
+"tunnel",
+"s_disp",
+""
+],
+[
+"subway",
+"train",
+"!moved"
+],
+[
+"train",
+"s_shaft",
+""
+],
+[
+"s_shaft",
+"underpass",
+""
+],
+[
+"underpass",
+"pk_gate",
+""
+],
+[
+"pk_gate",
+"park",
+""
+],
+[
+"park",
+"pk_tent",
+""
+],
+[
+"park",
+"pk_shed",
+""
+],
+[
+"park",
+"pk_green",
+"gardenKey"
+],
+[
+"pk_gate",
+"pk_green",
+"<pk_green"
+],
+[
+"park",
+"quay",
+"wireCutter"
+],
+[
+"quay",
+"q_hall",
+""
+],
+[
+"q_hall",
+"q_office",
+""
+],
+[
+"q_hall",
+"q_shop",
+""
+],
+[
+"q_hall",
+"q_touch",
+""
+],
+[
+"q_hall",
+"q_tunnel",
+""
+],
+[
+"q_touch",
+"q_lab",
+"aquaKey"
+],
+[
+"q_hall",
+"q_ctrl",
+"aquaKey"
+],
+[
+"q_lab",
+"sewer",
+""
+],
+[
+"q_tunnel",
+"q_tank",
+"!drained"
+],
+[
+"q_ctrl",
+"q_tank",
+"<q_ctrl"
+],
+[
+"sewer",
+"basin",
+""
+],
+[
+"basin",
+"q_tunnel",
+"<basin"
+],
+[
+"q_tank",
+"q_sky",
+"!boss_aqua"
+],
+[
+"q_sky",
+"atrium",
+""
+],
+[
+"atrium",
+"hospital",
+""
+],
+[
+"hospital",
+"h_nurse",
+""
+],
+[
+"hospital",
+"records",
+""
+],
+[
+"atrium",
+"h_xray",
+""
+],
+[
+"hospital",
+"hstair",
+""
+],
+[
+"hstair",
+"ward",
+""
+],
+[
+"hstair",
+"pharm",
+"medCard"
+],
+[
+"ward",
+"h_chem",
+"medCard"
+],
+[
+"h_chem",
+"h_mix",
+""
+],
+[
+"h_mix",
+"pharm",
+"<h_mix"
+],
+[
+"hstair",
+"h_iso",
+"!vaccine"
+],
+[
+"h_iso",
+"theatre",
+""
+],
+[
+"theatre",
+"h_dir",
+""
+],
+[
+"h_dir",
+"hstair",
+"<h_dir"
+],
+[
+"hstair",
+"morgue",
+"!liftPower"
+],
+[
+"morgue",
+"h_cold",
+"!coldCode"
+],
+[
+"h_cold",
+"intake",
+""
+],
+[
+"intake",
+"shaft",
+"blue"
+],
+[
+"shaft",
+"lounge",
+""
+],
+[
+"shaft",
+"voss",
+""
+],
+[
+"shaft",
+"control",
+"red"
+],
+[
+"shaft",
+"l_suit",
+"blue"
+],
+[
+"l_suit",
+"grow",
+""
+],
+[
+"grow",
+"cold",
+"red"
+],
+[
+"cold",
+"shaft",
+"<cold"
+],
+[
+"grow",
+"lab",
+"red"
+],
+[
+"lab",
+"control",
+"<lab"
+],
+[
+"control",
+"l_waste",
+"gold"
+],
+[
+"l_waste",
+"testroom",
+""
+],
+[
+"testroom",
+"l_rail",
+"!destruct"
+]
+],
+"events": [
+[
+"pistol",
+"apt304",
+"-",
+"pistol"
+],
+[
+"landlord",
+"office",
+"-",
+"landlord"
+],
+[
+"crowbar",
+"storage",
+"landlord",
+"crowbar"
+],
+[
+"hotelKey",
+"drug",
+"-",
+"hotelKey"
+],
+[
+"jason",
+"diner",
+"-",
+"metJason"
+],
+[
+"boltCutter",
+"r206a",
+"hotelKey",
+"boltCutter"
+],
+[
+"guardKey",
+"m_dark",
+"-",
+"guardKey"
+],
+[
+"fuse",
+"m_tool",
+"guardKey",
+"fuse"
+],
+[
+"power",
+"m_power",
+"fuse",
+"power"
+],
+[
+"staffCard",
+"m_boss",
+"guardKey",
+"staffCard"
+],
+[
+"chipA",
+"m_proj",
+"staffCard",
+"chipA"
+],
+[
+"chipB",
+"m_cook",
+"staffCard",
+"chipB"
+],
+[
+"twoKeys",
+"m_bridge",
+"chipA,chipB",
+"twoKeys"
+],
+[
+"reaper1",
+"m_ring2",
+"chipA,chipB",
+"reaper1"
+],
+[
+"shutter",
+"police",
+"-",
+"shutter"
+],
+[
+"pressKey",
+"squad",
+"-",
+"pressKey"
+],
+[
+"tapeRoom",
+"tv_arch",
+"pressKey",
+"tape"
+],
+[
+"tower",
+"chief",
+"pressKey",
+"towerKey"
+],
+[
+"relay",
+"tv_ctrl",
+"tape",
+"relay"
+],
+[
+"radio",
+"tv_roof",
+"relay",
+"radio"
+],
+[
+"traction",
+"pump",
+"-",
+"traction"
+],
+[
+"moved",
+"s_disp",
+"traction",
+"moved"
+],
+[
+"gardenKey",
+"pk_shed",
+"-",
+"gardenKey"
+],
+[
+"wireCutter",
+"pk_green",
+"gardenKey",
+"wireCutter"
+],
+[
+"aquaKey",
+"q_office",
+"-",
+"aquaKey"
+],
+[
+"valve",
+"sewer",
+"-",
+"valve"
+],
+[
+"drained",
+"q_ctrl",
+"valve",
+"drained"
+],
+[
+"boss_aqua",
+"q_tank",
+"drained",
+"boss_aqua"
+],
+[
+"infected",
+"q_sky",
+"boss_aqua",
+"infected"
+],
+[
+"medCard",
+"h_xray",
+"-",
+"medCard"
+],
+[
+"r1",
+"records",
+"-",
+"reagentA"
+],
+[
+"r2",
+"pharm",
+"medCard",
+"reagentB"
+],
+[
+"r3",
+"ward",
+"-",
+"reagentC"
+],
+[
+"vaccine",
+"h_mix",
+"reagentA,reagentB,reagentC",
+"vaccine"
+],
+[
+"liftPower",
+"h_dir",
+"vaccine",
+"liftPower"
+],
+[
+"coldCode",
+"h_dir",
+"vaccine",
+"coldCode"
+],
+[
+"blue",
+"h_cold",
+"coldCode",
+"blue"
+],
+[
+"red",
+"voss",
+"blue",
+"red"
+],
+[
+"gold",
+"lab",
+"red",
+"gold"
+],
+[
+"kane",
+"testroom",
+"gold",
+"kane"
+],
+[
+"destruct",
+"testroom",
+"kane",
+"destruct"
+],
+[
+"ending",
+"l_rail",
+"destruct",
+"END"
+]
+]
+}
