@@ -6,6 +6,7 @@ import { ENEMIES, PLAYER, MOVES } from './data.js';
 import { wrap, hold as grip } from './player.js';
 import { Grounding } from './fx.js';
 import { meshOf } from './standin.js';
+import { dress, tintOf, sizeOf } from './dress.js';
 const V3 = new THREE.Vector3();
 const POOL = [-4.2, -1.8, 4.2, 1.4];                                          // where the basin's tenant can swim
 
@@ -20,7 +21,7 @@ export class Enemy {
     if (this.def.pool) { this.mode = this.dead ? 'dead' : 'under'; this.under = true; this.t = this.dead ? 9 : 0; } if (this.def.blind && !this.dead) this.heard = { x: this.pos.x, z: this.pos.z }; this.pos.y = g.world.floorY(this.pos.x, this.pos.z); g.world.scene.add(this.rig.root); for (let i = 0; i < (this.dead ? 40 : 6); i++) this.pose(0.05);
     if (this.dead) g.fx.pool(this.pos.x, this.pos.y, this.pos.z, 1.1 + this.def.radius, '#2a0302', false);
   }
-  setKind(k) { this.rig?.root.removeFromParent(); this.kind = k; this.def = ENEMIES[k]; this.look = meshOf(k); this.shield = null; this.rig = new Rig(character(this.look, TINT[k]?.[hash(this.id ?? '') % TINT[k].length])); this.under = false; if (this.def.pool) this.rig.root.scale.setScalar(1.5); if (this.def.size) this.rig.root.scale.multiplyScalar(this.def.size); if (this.def.gun) { const m = itemModel(this.def.gun.model); grip(this.rig.b.handR, m, this.def.gun.model); this.piece = m; } if (this.def.shield && !this.broken) this.raise(); this.ground = this.def.pool ? null : new Grounding(this.rig, this.look === 'dog' ? ['hips', 'chest', 'handL', 'handR', 'footL', 'footR'] : this.look === 'crawler' ? ['chest', 'hips', 'handL', 'handR'] : ['footL', 'footR', 'hips', 'chest'], (this.look === 'dog' ? 0.26 : 0.30) * Math.max(1, this.rig.h)); }
+  setKind(k) { this.rig?.root.removeFromParent(); this.kind = k; this.def = ENEMIES[k]; this.look = meshOf(k); this.shield = null; this.rig = new Rig(dress(k, character(this.look, tintOf(k) ?? TINT[k]?.[hash(this.id ?? '') % TINT[k].length]))); if (sizeOf(k) !== 1) this.rig.root.scale.setScalar(sizeOf(k)); this.under = false; if (this.def.pool) this.rig.root.scale.setScalar(1.5); if (this.def.size) this.rig.root.scale.multiplyScalar(this.def.size); if (this.def.gun) { const m = itemModel(this.def.gun.model); grip(this.rig.b.handR, m, this.def.gun.model); this.piece = m; } if (this.def.shield && !this.broken) this.raise(); this.ground = this.def.pool ? null : new Grounding(this.rig, this.look === 'dog' ? ['hips', 'chest', 'handL', 'handR', 'footL', 'footR'] : this.look === 'crawler' ? ['chest', 'hips', 'handL', 'handR'] : ['footL', 'footR', 'hips', 'chest'], (this.look === 'dog' ? 0.26 : 0.30) * Math.max(1, this.rig.h)); }
   /** The riot shield: a scratched clear sheet on the left arm. */
   raise() { const m = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.92, 0.025), new THREE.MeshStandardMaterial({ color: '#5f7078', transparent: true, opacity: 0.62, roughness: 0.35, metalness: 0.2 })), s = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.09, 0.03), new THREE.MeshStandardMaterial({ color: '#cfd4d0', roughness: 0.7 })); s.position.set(0, 0.2, 0.004); m.add(s); m.castShadow = true; m.position.set(0.06, -0.08, 0.42); this.rig.b.chest.add(m); this.shield = m; }
   /** What a shield or a horse makes of a blow; null when nothing gets through. */
@@ -112,7 +113,7 @@ export class Enemy {
           if (D.grab && dist < D.reach + 0.35) { if (p.inv <= 0 && !p.grab && !p.pick && this.turnToAttack()) { this.set('lunge'); g.audio.play(D.voice); } }
           else if (D.swipe && !D.moves && dist < D.reach && (!D.blind || Math.hypot(this.heard.x - p.pos.x, this.heard.z - p.pos.z) < 1.6) && p.inv <= 0.25 && !p.grab && this.turnToAttack()) { this.set('swipe'); if (D.boss) g.audio.play('growl'); }
           else if (D.vomit && dist < D.vomit && dist > 1.6) { this.set('vomit'); g.audio.play('gurgle'); }
-          else if (D.leap && this.leapT <= 0 && dist > D.leap[0] && dist < D.leap[1] && Math.abs(off) < 0.25 && p.inv <= 0.25 && !p.grab && this.turnToAttack()) { this.set('ready'); }
+          else if (D.leap && this.leapT <= 0 && dist > D.leap[0] && dist < D.leap[1] && Math.abs(off) < 0.25 && p.inv <= 0.25 && !p.grab && this.turnToAttack()) { this.set('ready'); if (D.pack) g.audio.play('growl', V3.copy(this.pos).project(g.world.camera).x); }
           else if (D.charge && this.chargeT <= 0 && dist > 2.6) { this.set('charge'); g.audio.play('roar'); if (D.undying) g.world.def.onFist?.(g); }
         }
         break;
@@ -189,7 +190,7 @@ export class Enemy {
   flee(p) { const w = this.g.world, a0 = Math.atan2(this.pos.x - p.x, this.pos.z - p.z); let best = { x: this.pos.x, z: this.pos.z }, bs = -1; for (let i = 0; i < 14; i++) { const a = a0 + (Math.random() - 0.5) * 3.6, r = 1.6 + Math.random() * 2, q = { x: this.pos.x + Math.sin(a) * r, z: this.pos.z + Math.cos(a) * r }; if (!w.open(q) || !w.clear(this.pos, q)) continue; const s = Math.min(3.2, Math.hypot(q.x - p.x, q.z - p.z)); if (s > bs) { bs = s; best = q; } } return best; }
   /** Blind: footsteps, gunfire, reloading and being touched are all she has. */
   listen(dt, p, dist) {
-    this.heard ??= { x: this.pos.x, z: this.pos.z }; if (p.deadT) return; const loud = p.move === 'run' ? 14 : p.move ? 1.9 : p.slash > 0 ? 3 : p.reload > 0 ? 4.5 : 0;
+    this.heard ??= { x: this.pos.x, z: this.pos.z }; if (p.deadT) return; const loud = p.move === 'run' ? 14 : p.move ? (this.mode === 'listen' ? 1.2 : 1.9) : p.slash > 0 ? 3 : p.reload > 0 ? 4.5 : 0;
     if (dist < Math.max(0.85, loud)) { this.heard.x = p.pos.x; this.heard.z = p.pos.z; if (this.mode === 'listen') { this.set('chase'); this.g.audio.play('growl'); } }
   }
   /** The basin's tenant circles under the surface, comes up at the edge nearest its prey, strikes, and goes down again. */

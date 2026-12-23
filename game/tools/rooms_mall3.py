@@ -206,7 +206,7 @@ def room_staff2():
     K.slab(N, 8.3, H - U, "paintgreen", "paintcream", 1.3, [(1.5, 1.2, 2.1, d_steel, "ml_staff")], band="yellowline", base="black"), K.slab(at(50.5, 5, U, -90), 7.9, H - U, "paintgreen", "paintcream", 1.3, [(6.9, 1.1, 2.1, d_steel, None, "enamelred")], band="yellowline", base="black"), K.slab(at(50.5, 5, 0, -90), 7.9, U, "paintgreen")
     letters(at(50.45, 11.9, U + 2.3, -90), "PROJECTION", .16, "mwhite", "bold", .004), letters(at(39.5, 5.0, 2.4), "2", .5, "mwhite", "black", .004), letters(at(45.2, 5.0, U + 1.75), "3", .7, "mwhite", "black", .004)
     box(Matrix(), (42.2, -7.2, U - .22), (50.5, -5, U), MATS["mdock"]), box(Matrix(), (48.3, -12.9, U - .22), (50.5, -7.2, U), MATS["mdock"])
-    box(Matrix(), (41.45, -10.9, 0), (41.55, -5, 2.6), MATS["paintcream"]), box(Matrix(), (41.45, -10.9, 0), (41.56, -5, 1.3), MATS["paintgreen"]), box(Matrix(), (42.1, -7.2, 0), (42.2, -5, U), MATS["paintcream"])
+    box(Matrix(), (41.45, -10.9, 0), (41.55, -5, 2.6), MATS["paintcream"]), box(Matrix(), (41.44, -10.9, 0), (41.56, -5, 1.3), MATS["mteal"]), box(Matrix(), (42.1, -7.2, 0), (42.2, -5, U), MATS["paintcream"])
     n = 26
     for i in range(n):
         x = 41.5 + i * 6.8 / n
@@ -232,7 +232,12 @@ def room_staff2():
         a = math.atan2(-(v - z), u - x)
         sole(x - .09 * math.sin(a) * (1 if k % 2 else -1), z - .09 * math.cos(a) * (1 if k % 2 else -1), .007, math.degrees(a) - 90, k % 2 == 0)
     # stairwell furniture: ducts, hose, a dropped stretcher, notices, arrows painted on the wall by the escorts
-    box(Matrix(), (37.3, -12.88, 5.6), (50.4, -12.4, 6.1), MATS["ironplate"], .02), [box(Matrix(), (37.3 + k * 1.3, -12.9, 5.56), (37.36 + k * 1.3, -12.36, 6.14), MATS["ironplate"]) for k in range(11)]
+    box(Matrix(), (37.3, -9.6, 6.85), (50.4, -9.0, 7.28), MATS["ironplate"], .02), [box(Matrix(), (37.3 + k * 1.3, -9.63, 6.82), (37.36 + k * 1.3, -8.97, 7.3), MATS["ironplate"]) for k in range(11)]
+    G = at(41.45, 7.9, 0, -90)
+    sheet(G @ T((.9, 0, 1.75)), "ml_blood", .8, -1), sheet(G @ T((-1.7, 0, 1.7)), "ml_notice", .5, 2), box(G @ T((-.5, 0, 1.55)), (-.6, -.04, 0), (.6, 0, .09), MATS["bench"], .005)
+    for k, m in enumerate(("linen", "clothB", "linen", "mblanket")):
+        cylinder(G @ T((-.95 + k * .3, -.04, 1.59)) @ RX(90), .012, .07, MATS["steel"], n=8), I.curtain(G @ T((-.95 + k * .3, -.10, 0)), .24, .72 + .1 * (k % 2), 1.60, m, 3, .035)
+    spot((39.2, 3.6, 7.4), (41.4, 1.2, 7.9), 45, COLD, .1, 80)
     G = at(37.0, 12.0, 1.0, 90)
     box(G, (-.35, -.16, 0), (.35, 0, .75), MATS["enamelred"], .02), box(G, (-.29, -.165, .06), (.29, -.155, .69), MATS["glassm"]), letters(G @ T((0, -.17, .84)), "FIRE HOSE", .09, "enamelred", "bold", .003)
     for k in range(3):
@@ -320,13 +325,71 @@ reg("m_arcade", "街机厅", room_arcade,
     [(-2.4, -1.0)], ["正门卷帘 (0,0) 宽1.6 高2.3（可选）"], level=3, look=dict(target=.17, sat=1.15), py=PY)
 
 
+def burning(x):
+    """Street seen through the office windows: smoke lit from below, dark blocks, two houses on fire. One strip, three crops."""
+    from PIL import Image, ImageDraw, ImageFilter
+    key = f"burn{int(x * 10)}"
+    for q in (-2.6, .2, 3.0):
+        f = I.PRINTS / f"ml_burn{int(q * 10)}.jpg"
+        if f.exists():
+            continue
+        r = random.Random(77)
+        W_, H_ = 2400, 520
+        im = Image.new("RGB", (W_, H_))
+        d = ImageDraw.Draw(im)
+        for y in range(H_):
+            t = (y / H_) ** 1.6
+            d.line([0, y, W_, y], fill=(int(22 + 120 * t), int(24 + 46 * t), int(38 + 2 * t)))
+        g = Image.new("RGB", (W_, H_))
+        e = ImageDraw.Draw(g)
+        for cx, k in ((1080, 1.0), (1330, .6), (300, .4), (2150, .5)):
+            e.ellipse([cx - 260 * k, 330 - 260 * k, cx + 260 * k, 330 + 260 * k], fill=(int(230 * k), int(96 * k), 20))
+        for _ in range(26):
+            u, v, k = r.uniform(0, W_), r.uniform(20, 300), r.uniform(60, 200)
+            e.ellipse([u - k, v - k * .4, u + k, v + k * .4], fill=(14, 14, 20))
+        im = Image.blend(im, g.filter(ImageFilter.GaussianBlur(60)), .5)
+        d = ImageDraw.Draw(im)
+        for lo, hi, c in ((180, 300, (22, 19, 24)), (270, 380, (9, 9, 13))):
+            u = -40
+            while u < W_:
+                w, y = r.randrange(70, 190), r.randrange(lo, hi)
+                d.rectangle([u, y, u + w, H_], fill=c)
+                for a in range(u + 10, u + w - 14, 22):
+                    for b in range(y + 14, H_, 30):
+                        if r.random() < .07:
+                            d.rectangle([a, b, a + 9, b + 14], fill=r.choice(((240, 176, 90), (150, 170, 190))))
+                u += w + r.choice((0, 0, 14))
+        fl = Image.new("RGB", (W_, H_))
+        e = ImageDraw.Draw(fl)
+        for cx in (1040, 1090, 1150, 1320, 300, 2140):
+            for _ in range(16):
+                u, h, w = cx + r.gauss(0, 34), r.uniform(40, 170), r.uniform(8, 20)
+                e.polygon([(u - w, 440), (u + r.gauss(0, 12), 440 - h), (u + w, 440)], fill=(255, r.randrange(90, 180), 40))
+        fl = fl.filter(ImageFilter.GaussianBlur(5))
+        from PIL import ImageChops
+        im = ImageChops.screen(im, fl).filter(ImageFilter.GaussianBlur(1.6))
+        o = int((q + 2.6) / 5.6 * (W_ - 640))
+        im.crop((o, 0, o + 640, H_)).save(f, quality=88)
+    if key not in MATS:
+        I.printed(key, f"ml_{key}.jpg", .3, .5, emit=1.1)
+
+
+def drag(x, z, name, w, rot=0.0, y=0.0):
+    """Drag mark that starts and ends in a pool instead of a straight edge."""
+    A.trace(x, z, name, w, rot, y)
+    M = at(x, z, y, rot)
+    for s, q in ((1, 1.5), (-1, .8)):
+        p = M @ Vector((-.1 * w * s, s * 1.85 * w, 0))
+        flat(p.x, -p.y, y + .009, w * q * .6, w * q * .75, "blood", rot + 40 * s)
+
+
 def room_boss():
     H = 3.0
     W = shell(-5, -4, 5, 4, H, "panelwood", "papergreen", 1.1, "mparq", {"N": [(2.55, 1.2, 2.1, "wood")]}, band="mahogany", ceil="mcream", base="mahogany")
     # window wall over the street, burning below
     for x in (-2.6, .2, 3.0):
         G = W("S", x, .95)
-        box(G, (-1.1, -.04, -.06), (1.1, .02, 1.75), MATS["mahogany"], .01), box(G, (-1.0, -.05, 0), (1.0, -.04, 1.65), MATS["mdusk"]), quad(G @ T((0, -.052, .30)), 2.0, .60, "mfire") if x == .2 else None
+        box(G, (-1.1, -.04, -.06), (1.1, .02, 1.75), MATS["mahogany"], .01), box(G, (-1.0, -.05, 0), (1.0, -.04, 1.65), MATS["mblack"]), burning(x), quad(G @ T((0, -.052, .825)), 2.0, 1.65, f"burn{int(x * 10)}")
         for q in (-.34, .34):
             box(G, (q - .02, -.07, 0), (q + .02, -.04, 1.65), MATS["mahogany"])
         for i in range(9):
@@ -349,7 +412,7 @@ def room_boss():
         put("drawer_cabinet", W("E", z) @ T((0, -.30, 0))) if z != -.7 else A.drop("drawer_cabinet", 3.7, -.6, -60, (82, 0))
     papers(3.0, -.4, .003, 16, .7), put("metal_trash_can", (-3.3, 1.9), only="metal_trash_can_rust"), sheet(W("N", -.8, 1.75), "ml_mission", .9), sheet(W("N", -3.2, 1.75), "ml_graph", .8, 2), sheet(W("W", 1.6, 1.8), "ml_portrait", .7), put("Shelf_01", W("W", -2.2, 0) @ T((0, -.2, 0)))
     put("Sofa_01", (-3.3, -2.9, 0, 0), s=.95), A.garment(-3.4, -2.8, "mblanket", y=.44, s=1.4), put("CoffeeTable_01", (-3.2, -1.7), s=.9), put("wine_bottles_01", at(-3.3, -1.7, .42)), flat(-1.6, -.3, .004, 4.4, 3.2, "rug_red", 90), put("fern_02", (4.5, -3.4)), put("vintage_grandfather_clock_01", (4.6, 3.4, 0, -120))
-    letters(W("E", -2.7, 2.2), "FOUNDERS ARCADE CO.", .15, "mgold", "serif", .01), sheet(W("E", -2.7, 1.6), "ml_safe", .5), A.casings(-1.6, 1.4, 3), A.mark(W("W", 1.0, 1.4), "spatter1", .9), A.trace(1.9, -2.2, "drag0", .9, 160), A.corpse("prone_cop", 1.8, 1.3, 150, pool=1.0), crate(3.9, -3.3, 6), crate(3.9, -3.3, -4, .39)
+    letters(W("E", -2.7, 2.2), "FOUNDERS ARCADE CO.", .15, "mgold", "serif", .01), sheet(W("E", -2.7, 1.6), "ml_safe", .5), A.casings(-1.6, 1.4, 3), A.mark(W("W", 1.0, 1.4), "spatter1", .9), drag(1.9, -2.2, "drag0", .6, 160), A.corpse("prone_cop", 1.8, 1.3, 150, pool=1.0), crate(3.9, -3.3, 6), crate(3.9, -3.3, -4, .39)
     I.ceiling_lamp(at(-.4, -1.6, H), .5, True, 34)
 
 
@@ -430,10 +493,10 @@ def room_blood():
     for i, x in enumerate((-4.6, -2.4, -.2, 2.0)):
         phleb(x, 2.3, 0, i == 2), put("tool_cart", (x + .85, 3.0, 0, 180), s=.85), A.iv_stand(x - .7, 3.1)
         if i < 3:
-            A.curtain_rail(x + 1.32, 3.9, x + 1.32, 1.5, 2.2, "linen", (0, (.95, .5, .7)[i]))
+            A.curtain_rail(x + 1.32, 3.9, x + 1.32, 1.5, 2.2, "mwhite", (0, (.95, .5, .7)[i]))
         for q in range(4):
             cylinder(at(x + .72 + q * .06, 2.95, .84), .008, .08, MATS["blooddrip" if q < 3 else "glassm"], n=8)
-    A.trace(.2, 1.0, "drag1", .9, 60), A.trace(4.0, .4, "drag0", 1.0, 90), A.corpse("prone_medic", 3.7, 1.8, 100, pool=1.0)
+    drag(.2, 1.0, "drag1", .55, 60), drag(4.0, .4, "drag0", .6, 90), A.corpse("prone_medic", 3.7, 1.8, 100, pool=1.0)
     # intake desk: chairs, numbers, three boxes of bands
     table(at(-3.9, -2.6, 0, 0), 2.0, .75, cloth="wbB"), monitor(at(-4.4, -2.6, .735, 0), "ml_screen3" if "ml_screen3" in R1.PRINTS else "screen0", 5), papers(-3.7, -2.7, .74, 6, .15)
     for i, c in enumerate("WYB"):
@@ -488,8 +551,8 @@ def room_iso():
         A.hospital_bed(at(x, 2.15, 0, 180), "linen", bare=i == 1), A.iv_stand(x + .85, 2.9, 0, i == 1)
         for y in (1.7, 2.4):
             box(at(x, y, .62), (-.47, -.03, 0), (.47, .03, .012), MATS["panelwood"]) if i != 1 else tube([V3(x - .45, .5, y), V3(x - .6, .1, y), V3(x - .75, .02, y - .2)], .012, MATS["panelwood"])
-        flat(x + .1, 2.0, .64 if i != 1 else .006, .6, .8, "blood", 20 * i), letters(at(x, .49, 2.38), f"0{i + 1}", .20, "mblack", "black", .003)
-    A.trace(.2, 1.2, "drag1", .9, 0), A.trace(-1.5, -.8, "drag0", 1.0, 70), A.mark(W("E", 1.6, 1.4), "claws", 1.0, 8), A.mark(W("S", 0, 1.5), "spatter2", 1.4), sheet(W("E", -1.6, 1.7), "ml_graph", .7)
+        flat(x + .1, 2.0, .64 if i != 1 else .006, .6, .8, "blood", 20 * i), letters(at(x, .49, 2.42), f"0{i + 1}", .20, "mblack", "black", .003), letters(at(x, .52, 2.42, 180), f"0{i + 1}", .20, "mblack", "black", .003), box(at(x, .505, 2.30), (-.2, -.005, 0), (.2, .005, .24), MATS["mwhite"])
+    drag(.2, 1.2, "drag1", .55, 0), drag(-1.5, -.8, "drag0", .6, 70), A.mark(W("E", 1.6, 1.4), "claws", 1.0, 8), A.mark(W("S", 0, 1.5), "spatter2", 1.4), sheet(W("E", -1.6, 1.7), "ml_graph", .7)
     C = W("N", 2.9)
     box(C, (-1.2, -.6, 0), (1.2, 0, .88), MATS["mwhite"], .01), box(C, (-1.22, -.63, .88), (1.22, 0, .92), MATS["stainless"], .008), put("binder_notebook", C @ T((-.5, -.3, .92)) @ RZ(8)), bottles(C @ T((.5, -.2, .92)), .7, 6, .16), monitor(C @ T((.05, -.35, .92)), "ml_screen3" if "ml_screen3" in R1.PRINTS else "screen0", 5), sheet(W("N", 2.9, 1.75), "ml_tags", .7)
     A.corpse("sit_medic", 3.9, -.6, -90, pool=.6), put("wheelchair_01", (-3.6, -2.0, 0, 130)), A.shoe(-.9, -1.4), A.shoe(1.4, .1), band(.9, -.4, "Y"), band(-2.2, .1, "Y"), papers(1.5, -1.5, .003, 6, .4)
@@ -593,7 +656,7 @@ def room_cinema():
 
 
 reg("m_cinema", "影院", room_cinema,
-    [((51.2, 3.6, 5.4), (57.6, 1.5, -2.8), 22), ((63.0, 3.6, -2.6), (55.2, .5, 3.0), 23), ((58.4, 3.9, 9.8), (56.8, 1.6, -1.0), 22), ((53.8, 2.7, -7.6), (55.4, .6, 1.2), 23), ((57.2, 1.6, 2.2), (59.2, 2.4, -5.8), 24)],
+    [((51.2, 3.6, 5.4), (57.6, 1.5, -2.8), 22), ((63.0, 3.6, -2.6), (55.2, .5, 3.0), 23), ((58.4, 3.9, 9.8), (56.8, 1.6, -1.0), 22), ((55.0, 2.9, -7.0), (54.6, .5, 1.6), 22), ((57.2, 1.6, 2.2), (59.2, 2.4, -5.8), 24)],
     inside(CP, 8), [("m_ring3", 50.5, 0, 90, 1.6), ("m_proj", 58.02, 10.62, -29)],
     [(56.0, -6.7, .6, "舞台边，油漆罐旁"), (51.6, 5.8, .45, "后排角落的行军床上"), (53.0, 3.2, .15, "撑开的行李箱旁")],
     [(59.2, -5.0, "银幕：红笔和蓝笔的字叠在一起，看不清"), (57.4, -2.6, "第一排坐着一个很胖的人，肚子在动"), (56.3, 9.4, "放映窗，机器还开着"), (51.6, 5.8, "睡在影院里的人留下的铺盖")],

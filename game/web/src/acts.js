@@ -22,7 +22,7 @@ export function travel(g, o) {
   w.cols.splice(Math.max(0, w.cols.length - 4), 0, col); const M = { m, col, id: o.id, step(dt) {
     t += dt; const T = o.T, k = t < T ? t / T : t < T + o.stay ? 1 : o.back ? Math.max(0, 1 - (t - T - o.stay) / T) : 1, q = o.fall ? k * k : k; m.position.set(...o.from.map((a, i) => a + (o.to[i] - a) * q)); const low = m.position.y - sy / 2 < 1.7; col.x = low ? m.position.x : 1e4; col.z = low ? m.position.z : 1e4;
     if (low) for (const e of g.enemies) { if (e.dead) continue; const x = e.pos.x - col.x, z = e.pos.z - col.z, lx = Math.abs(x * col.c - z * col.s), lz = Math.abs(x * col.s + z * col.c); if (lx < col.hw + e.def.radius + 0.35 && lz < col.hd + e.def.radius + 0.35 && !met.has(e)) { met.add(e); o.on?.(e, t < T); } }
-    if (t >= T + o.stay + (o.back ? T : 0)) { M.gone = true; m.removeFromParent(); w.cols.splice(w.cols.indexOf(col), 1); o.done?.(); } } };
+    if (t >= T + o.stay + (o.back ? T : 0)) { M.gone = true; m.removeFromParent(); { const i = w.cols.indexOf(col); if (i >= 0) w.cols.splice(i, 1); } o.done?.(); } } };
   g.movers.push(M); M.step(0); return M;
 }
 /** Where a passage can be shut near a point: across the shorter way between the walls. */

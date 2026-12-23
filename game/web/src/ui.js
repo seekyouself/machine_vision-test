@@ -16,7 +16,7 @@ export class UI {
   constructor(g, root) {
     this.g = g; this.root = root; this.stack = [];
     const css = document.createElement('style'); css.textContent = Object.entries(ART).map(([k, u]) => `.art-${k}{background-image:url(${u})}`).join('') + Object.entries(DOORS).map(([k, u]) => `.door-${k}{background-image:url(${u})}`).join('') + `.kit{background-image:url(${FRAME})}.panel{background-image:url(${PANEL})}.keys .opt{background-image:url(${KEY})}.keys .opt.sel{background-image:url(${KEYON})}.msg{border-image-source:url(${DIALOG})}.sheet{background-image:url(${PAPER})}`; document.head.append(css);
-    this.door = el('doorcut', '', root); this.fade = el('fade', '', root); this.hud = el('hud', '', root); this.hintBox = el('hint', '', root); this.promptBox = el('prompt', '', root); this.goalBox = el('goal', '', root); this.strug = el('struggle', '<b>连按任意键挣脱！</b><i></i>', root); this.bannerBox = el('banner', '', root); this.count = el('count', '', root);
+    for (const c of ['bar t', 'bar f']) el(c, '', root); this.door = el('doorcut', '', root); this.fade = el('fade', '', root); this.hud = el('hud', '', root); this.hintBox = el('hint', '', root); this.promptBox = el('prompt', '', root); this.goalBox = el('goal', '', root); this.strug = el('struggle', '<b>连按任意键挣脱！</b><i></i>', root); this.bannerBox = el('banner', '', root); this.count = el('count', '', root);
     this.warm = el('warm', Object.keys(ART).map((k) => `<i class="art art-${k}"></i>`).join('') + Object.keys(DOORS).map((k) => `<i class="door-${k}"></i>`).join('') + '<i class="kit"></i><i class="sheet"></i><i class="panel"></i><b class="keys"><i class="opt"></i><i class="opt sel"></i></b>', root);   // decode the art before it is needed
   }
   // ---- plumbing
@@ -75,11 +75,13 @@ export class UI {
 
   // ---- messages and choices
   async say(lines) {
-    const n = el('msg', '<p></p><s>▼</s>'), p = n.firstChild; let i = 0, k = 0, done = false, fin;
+    const n = el('msg', '<p></p><s>▼</s><h6></h6>'), p = n.firstChild, who = n.lastChild, raw = lines, film = !!lines.cut, g = this.g; let i = 0, k = 0, done = false, fin;
+    const talk = raw.map((t) => t.match(/^(艾琳|杰森|凯恩|梅)：(.+)$/s)); lines = raw.map((t, j) => talk[j]?.[2] ?? t);
+    const turnTo = () => { const w = talk[i]?.[1] ?? ''; who.textContent = w; who.className = w === '艾琳' ? 'her' : ''; if (film) g.focus = { who: w, n: i }; };
     const end = new Promise((r) => (fin = r));
-    const type = () => { clearInterval(this.tt); k = 0; done = false; n.classList.remove('done'); this.tt = setInterval(() => { p.textContent = lines[i].slice(0, ++k); if (k >= lines[i].length) { clearInterval(this.tt); done = true; n.classList.add('done'); } }, 24); };
-    const next = (a) => { if (!['act', 'back', 'inv', 'aim'].includes(a)) return; if (!done) { clearInterval(this.tt); p.textContent = lines[i]; done = true; n.classList.add('done'); return; } if (++i < lines.length) type(); else { this.close(); fin(); } };
-    this.open(n, next); n.addEventListener('mousedown', () => next('act')); type(); return end;
+    const type = () => { turnTo(); clearInterval(this.tt); k = 0; done = false; n.classList.remove('done'); this.tt = setInterval(() => { p.textContent = lines[i].slice(0, ++k); if (k >= lines[i].length) { clearInterval(this.tt); done = true; n.classList.add('done'); } }, 24); };
+    const next = (a) => { if (!['act', 'back', 'inv', 'aim'].includes(a)) return; if (!done) { clearInterval(this.tt); p.textContent = lines[i]; done = true; n.classList.add('done'); return; } if (++i < lines.length) type(); else { this.close(); if (film) { g.focus = null; this.root.classList.remove('film'); } fin(); } };
+    if (film) this.root.classList.add('film'); this.open(n, next); n.addEventListener('mousedown', () => next('act')); type(); return film ? end.then(() => g.dismiss()) : end;
   }
   choice(q, opts) {
     return new Promise((r) => { const n = el('msg pick', `<p>${q}</p><div class="opts"></div>`), box = n.querySelector('.opts'); let s = 0; const os = opts.map((o, i) => { const d = el('opt', o, box); d.onmouseenter = () => { s = i; draw(); }; d.onmousedown = (e) => { pt(e); end(i); }; return d; }), draw = () => os.forEach((d, i) => d.classList.toggle('sel', i === s)), end = (i) => { this.snd(i === opts.length - 1 ? 'cancel' : 'ok'); this.close(); r(i); };

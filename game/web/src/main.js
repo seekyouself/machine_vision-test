@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { people, dismiss } from './actors.js';
 import { World, Post } from './world.js';
 import { ROOMS, START } from './rooms.js';
 import { Player, wrap } from './player.js';
@@ -49,7 +50,7 @@ class Game {
     if (this.fight?.id !== 'reaper1') this.fight = null; this.s.room = id; if (!title) this.s.visited[id] = 1; const R = (this.s.rooms[id] ??= { taken: {}, en: {} }), def = ROOMS[id]; this.world.scene?.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose?.(); });
     this.world.load(id, this.s); if (!Array.isArray(pos)) { const d = def.doors.find((q) => q.id === pos), b = def.bounds; [pos, yaw] = d ? [d.arr, d.yaw] : [this.world.nearest((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), yaw ?? 0]; } const sc = this.world.scene; this.fx.reset(sc); this.hazards = []; this.shots = []; this.movers = []; sc.add(this.player.rig.root); this.enemies = [];
     if (!title) { for (const e of def.enemies ?? []) if (!R.en[e.id]?.gone && (R.en[e.id] || (!e.hidden && (!e.when || this.flag(e.when))))) this.enemies.push(new Enemy(this, e, R.en[e.id])); for (const it of def.items ?? []) if (lies(this, id, it)) this.world.addItem(it); shed(this, id); def.arrange?.(this); }
-    this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); this.goalT = 0; if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.calm?.(this) ?? def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
+    this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); if (title) this.actors = []; else people(this, id, pos, yaw ?? 0); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); this.goalT = 0; if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.calm?.(this) ?? def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
   }
   leave() { const R = this.s.rooms[this.s.room]; for (const e of this.enemies) R.en[e.id] = e.save(); }
   /** The later lot of this room, now. */
@@ -154,7 +155,7 @@ class Game {
   shake(a) { this.shakeV = Math.min(1, this.shakeV + a); }
   spit(e, to) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M('#8a9a30', 0.2, 0, '#2c3408')), a = e.pos.clone().setY(e.pos.y + 1.45), T = 0.62; m.position.copy(a); this.world.scene.add(m); this.shots.push({ m, t: 0, T, v: new THREE.Vector3((to.x - a.x) / T, (to.y + 0.9 - a.y) / T + 4.9 * T, (to.z - a.z) / T) }); }
   async gameOver() { this.lock++; await this.wait(2.6); await this.ui.fadeTo(1, 1400); for (;;) { const again = this.retry, c = (await this.ui.dead(!!again)) - (again ? 1 : 0); if (c < 0) { this.lock--; return this.begin(again); } if (c === 0) { const s = await this.pickSave(); if (!s) continue; this.lock--; return this.begin(s); } this.lock--; return this.title(); } }
-  async ending(how) { this.lock++; try { this.audio.ambience('title'); await this.ui.say(lastWords(this, how)); await this.ui.fadeTo(1, 1200); const s = this.s; await this.ui.ended(how === 'b' ? '举拳' : this.flag('aired') ? '七个' : '两个', `用时 ${this.clock(s.time)}　　击倒 ${s.kills}　　命中率 ${s.shots ? Math.round(Math.min(1, s.hits / s.shots) * 100) : 0}%　　口供 ${s.saves} 盘`); } finally { this.lock--; } this.title(); }
+  async ending(how) { this.lock++; try { this.audio.ambience('title'); const [here, dawn] = lastWords(this, how); await this.ui.say(here); await this.ui.fadeTo(1, 1200); this.audio.play('chain'); await this.wait(0.8); await this.ui.say(dawn); const s = this.s; await this.ui.ended(how === 'b' ? '举拳' : this.flag('aired') ? '七个' : '两个', `用时 ${this.clock(s.time)}　　击倒 ${s.kills}　　命中率 ${s.shots ? Math.round(Math.min(1, s.hits / s.shots) * 100) : 0}%　　口供 ${s.saves} 盘`); } finally { this.lock--; } this.title(); }
   async pauseMenu() { for (let c = 0; ;) { c = await this.ui.pause(c); if (c <= 0) return; if (c === 1) await this.ui.controls(); if (c === 2) await this.ui.settings(); if (c === 3) { if (await testMenu(this)) return; continue; } if (c === 4) { this.lock++; await this.ui.fadeTo(1, 400); this.lock--; return this.title(); } } }
 
   // ---- frame
@@ -174,7 +175,7 @@ class Game {
       this.volt = Math.max(0, (this.volt ?? 0) - dt); if (this.s.evac > 0 && !idle && !P.deadT && !this.s.hold) this.evacuate(dt); if (!idle && !P.deadT) this.world.def.onStep?.(this);
       this.ui.updateHud(); this.fx.tick(dt); this.world.updateCamera(this.player.pos, false, dt); this.direct(dt);
     }
-    if (!run || this.lock) this.ui.prompt(''); this.world.tick(dt, this.t); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.4); this.white = Math.max(0, (this.white ?? 0) - dt * 0.8); this.post.mat.uniforms.bright.value = this.opt.bright * (1 + 14 * this.white * this.white); this.shakeV *= Math.exp(-dt * 7); if (!this.ui.busy) this.input.flush();
+    if (this.state === 'play') for (const a of this.actors ?? []) a.step(dt); if (!run || this.lock) this.ui.prompt(''); this.world.tick(dt, this.t); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.4); this.white = Math.max(0, (this.white ?? 0) - dt * 0.8); this.post.mat.uniforms.bright.value = this.opt.bright * (1 + 14 * this.white * this.white); this.shakeV *= Math.exp(-dt * 7); if (!this.ui.busy) this.input.flush();
   }
   /** The needle in her shoulder: a cough now and then, which the blind one hears. */
   fever(dt) { if (this.maxHp() === PLAYER.hp) return; this.s.hp = Math.min(this.s.hp, this.maxHp()); if ((this.coughT = (this.coughT ?? 30) - dt) > 0) return; this.coughT = 25 + Math.random() * 15; this.audio.play('hurt'); this.ui.hint('她咳了一声'); for (const e of this.enemies) if (e.def.blind && Math.hypot(e.pos.x - this.player.pos.x, e.pos.z - this.player.pos.z) < 5) e.wake(); }
@@ -185,7 +186,15 @@ class Game {
   draw() {
     const u = this.post.mat.uniforms; u.t.value = (this.t * 60 % 97) | 0; u.hurt.value = Math.min(1, this.hurtFx + (this.state === 'play' && condition(this.s.hp).k === 1 ? 0.22 + Math.sin(this.t * 6) * 0.08 : this.maxHp() < PLAYER.hp ? 0.12 : 0));
     if (this.cut) return; const c = this.world.camera, plate = !!this.world.plate, q = c.quaternion.clone();
-    if (this.shakeV > 0.01 && !plate) { c.rotateX((Math.random() - 0.5) * this.shakeV * 0.05); c.rotateZ((Math.random() - 0.5) * this.shakeV * 0.05); } this.r.domElement.style.transform = plate && this.shakeV > 0.01 ? `translate(${(Math.random() - 0.5) * this.shakeV * 14}px,${(Math.random() - 0.5) * this.shakeV * 14}px) scale(1.01)` : ''; this.post.render(this.world.scene, c, plate ? this.world.look : null); c.quaternion.copy(q);
+    if (this.shakeV > 0.01 && !plate) { c.rotateX((Math.random() - 0.5) * this.shakeV * 0.05); c.rotateZ((Math.random() - 0.5) * this.shakeV * 0.05); } this.r.domElement.style.transform = plate && this.shakeV > 0.01 ? `translate(${(Math.random() - 0.5) * this.shakeV * 14}px,${(Math.random() - 0.5) * this.shakeV * 14}px) scale(1.01)` : this.lens(); this.post.render(this.world.scene, c, plate ? this.world.look : null); c.quaternion.copy(q);
+  }
+  dismiss() { return dismiss(this); }
+  /** In a scene the picture is enlarged slowly towards whoever is speaking; otherwise it stands still. */
+  lens() {
+    const F = this.focus, Z = (this.zoom ??= { x: 0.5, y: 0.5, k: 1 }); if (!F && Z.k < 1.002) { Z.x = Z.y = 0.5; Z.k = 1; return ''; } let x = 0.5, y = 0.5, k = 1;
+    if (F) { const rig = F.who === '艾琳' ? this.player.rig : F.who === '杰森' || F.who === '梅' ? this.actors?.find((a) => a.who === (F.who === '梅' ? 'mei' : 'jason'))?.rig : F.who ? this.enemies.find((e) => !e.dead && e.kind.startsWith('kane'))?.rig : null; k = 1.05;
+      if (rig?.b.head) { const c = this.world.camera, p = rig.b.head.getWorldPosition(this.eye ??= new THREE.Vector3()), d = p.distanceTo(c.position); p.y -= 0.16; p.project(c); if (p.z < 1 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95) { x = p.x / 2 + 0.5; y = 0.5 - p.y / 2; k = Math.max(1.06, Math.min(1.75, d / 3.4)); } } }
+    const s = 1 - Math.exp(-(this.dt ?? 0.016) * (F ? 2.4 : 6)); Z.x += (x - Z.x) * s; Z.y += (y - Z.y) * s; Z.k += (k - Z.k) * s; const m = (Z.k - 1) / 2, f = (v) => Math.max(-m, Math.min(m, (0.5 - v) * Z.k)) * 100; return `translate(${f(Z.x).toFixed(2)}%,${f(Z.y).toFixed(2)}%) scale(${Z.k.toFixed(4)})`;
   }
   debug() { const W = this.world; if (this.dbg) { this.dbg.removeFromParent(); this.dbg = null; return; } const g = (this.dbg = new THREE.Group()), L = new THREE.LineBasicMaterial({ color: '#0f0', depthTest: false }), Y = new THREE.LineBasicMaterial({ color: '#ff0', depthTest: false }); for (const c of W.cols) { const m = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(c.hw * 2, Math.min(c.h, 2), c.hd * 2)), L); m.position.set(c.x, Math.min(c.h, 2) / 2, c.z); m.rotation.y = Math.atan2(c.s, c.c); g.add(m); } const ring = (a, r) => { const m = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 24 }, (_, i) => new THREE.Vector3(Math.cos(i / 3.82) * r, 0.05, Math.sin(i / 3.82) * r))), Y); m.position.set(a[0], W.floorY(...a), a[1]); g.add(m); }; for (const d of W.def.doors) ring(d.at, d.r ?? 0.75); for (const s of W.def.spots ?? []) ring(s.at, s.r); for (const i of W.def.items ?? []) ring(i.at ?? [i.pos[0], i.pos[2]], 0.62); W.scene.add(g); }
 }

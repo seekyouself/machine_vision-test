@@ -197,11 +197,11 @@ def room_tunnel():
     floor(x0, z0, x1, z1, "sewerfloor"), box(at(0, 0), (x0, -z1, H), (x1, -z0, H + .1), MATS["concmoss"])
     N, S = at(x0, z0), at(x1, z1, 0, 180)
     W, E = at(x0, z1, 0, 90), at(x1, z0, 0, -90)
-    K.slab(N, 15.9, H, "mossbrick", None, [(12.7, 1.2, 2.1, "metal", "CH. 3")]), K.slab(S, 15.9, H, "mossbrick", None, [(8.4, 1.0, 2.05, "metal", "PUMPS")]), K.slab(W, 3.2, H, "concmoss", None, [(1.5, 1.2, 2.1, "metal", "LINE H")]), K.slab(E, 3.2, H, "concmoss", None)
+    K.slab(N, 15.9, H, "mossbrick", None, [(12.7, 1.2, 2.1, "metal", "PLATFORM 2")]), K.slab(S, 15.9, H, "mossbrick", None, [(2.5, 1.0, 2.05, "metal", "DISPATCH"), (8.4, 1.0, 2.05, "metal", "POWER")]), K.slab(W, 3.2, H, "concmoss", None, [(1.5, 1.2, 2.1, "metal", "CELLARS")]), K.slab(E, 3.2, H, "concmoss", None)
     for x in range(-8, 8, 2):
         box(at(x, 0), (-.10, -z1 + -.0, 2.45), (.10, -z0, H), MATS["concmoss"], .01), box(at(x, z0 + .08), (-.12, -.08, 0), (.12, .08, H), MATS["concmoss"], .015), box(at(x, z1 - .08), (-.12, -.08, 0), (.12, .08, H), MATS["concmoss"], .015)
     pipe_run([(-8.4, 2.36, -1.45), (7.3, 2.36, -1.45)], .10, "rust"), pipe_run([(-8.4, 1.85, -1.50), (3.1, 1.85, -1.50), (3.1, 2.62, -1.50)], .08, "rustpaint"), pipe_run([(-8.4, 1.62, -1.52), (2.8, 1.62, -1.52), (2.8, 2.62, -1.52)], .05, "copper")
-    pipe_run([(-8.4, 2.25, 1.32), (7.3, 2.25, 1.32)], .10, "rustpaint"), pipe_run([(-8.4, .22, 1.36), (-1.75, .22, 1.36), (-1.75, -.1, 1.36)], .12, "rust"), pipe_run([(-.25, -.1, 1.36), (-.25, .22, 1.36), (7.3, .22, 1.36)], .12, "rust")
+    pipe_run([(-8.4, 2.25, 1.32), (7.3, 2.25, 1.32)], .10, "rustpaint"), pipe_run([(-8.4, .22, 1.36), (-1.75, .22, 1.36), (-1.75, -.1, 1.36)], .12, "rust"), pipe_run([(-.25, -.1, 1.36), (-.25, .22, 1.36), (4.05, .22, 1.36), (4.05, -.1, 1.36)], .12, "rust"), pipe_run([(5.75, -.1, 1.36), (5.75, .22, 1.36), (7.3, .22, 1.36)], .12, "rust")
     for i in range(6):
         wire([(-8.4, 2.36 - i * .028, 1.44), (-3 + i, 2.30 - i * .03, 1.43), (2, 2.36 - i * .03, 1.44), (7.3, 2.34 - i * .03, 1.44)], .010, "black")
     # narrow rail and a hand trolley that carried the wounded
@@ -214,7 +214,7 @@ def room_tunnel():
             cylinder(C @ T((x, y - .03, .19)) @ RX(-90), .15, .06, MATS["rust"], n=20)
     body(at(-3.0, 0, .38, 90)), A.garment(-2.3, .1, "linen", 0, .39, 1.0), put("vintage_oil_lamp", (-3.8, .25, .38, 0)), lamp("POINT", at(-3.8, .25, .62).translation, 26, (1, .55, .2), .04)
     A.corpse("sit_worker", 1.0, -1.38, 0, pool=.9), A.corpse("sit_hazmat", -5.8, 1.15, 180, pool=.8), A.corpse("prone_man", 3.2, .5, 80, pool=1.1), A.mark(N @ T((10.7, -.03, 1.15)), "w_water", 1.5, -3), A.mark(S @ T((12.0, -.03, 1.4)), "w_down", 1.3, 2), A.mark(N @ T((9.4, -.03, 1.1)), "spatter2", .9), A.trace(4.5, .2, "drag0", .8, 88, length=3.0), A.trace(-.3, .1, "handdrag", .5, 90)
-    put("metal_toolbox", (1.8, -1.2, 0, 20)), put("wooden_crate_01", (-6.8, -1.2, 0, 8), s=.8), put("wooden_crate_02", (4.6, 1.1, 0, 4), s=.8), put("Barrel_01", (5.6, -1.2)), put("rubber_boots", (2.3, 1.1, 0, 60)), put("power_box_01", N @ T((6.6, 0, 1.4)), wall=True), quad(N @ T((7.5, -.03, 1.6)), .36, .43, "sg_volt"), put("wooden_ladder", at(-7.4, 1.2, 0, 180) @ RX(-10)), quad(N @ T((10.6, -.03, 1.95)), .9, .35, "sg_sewer")
+    put("metal_toolbox", (1.8, -1.2, 0, 20)), put("wooden_crate_01", (-6.8, -1.2, 0, 8), s=.8), put("wooden_crate_02", (3.3, 1.15, 0, 4), s=.8), put("Barrel_01", (5.6, -1.2)), put("rubber_boots", (2.3, 1.1, 0, 60)), put("power_box_01", N @ T((6.6, 0, 1.4)), wall=True), quad(N @ T((7.5, -.03, 1.6)), .36, .43, "sg_volt"), put("wooden_ladder", at(-7.4, 1.2, 0, 180) @ RX(-10)), quad(N @ T((10.6, -.03, 1.95)), .9, .35, "sg_sewer")
     for x, w in ((-5, 2.4), (-.5, 3.0), (3.8, 2.6)):
         flat(x, rnd.uniform(-.4, .4), .004, w, 1.5, "puddle")
     papers(0, 0, .003, 10, 2.4), debris(0, 0, 0, 200, 2.6, "mossbrick", .016), A.rubble(-5.0, .9, .35, .6, mat="mossbrick", wood=False), put("street_rat", (.2, .9, 0, 130)), A.shoe(1.4, .3), A.shoe(-1.6, -.6, side=True), A.shoe(4.0, -.5)

@@ -20,6 +20,9 @@ const SURF = ['wood', 'stone', 'stone', 'wood', 'stone', 'stone', 'stone', 'tile
 
 /** Floor rectangles turned inside out: the colliders that leave only them free. What touches the edge is wall, what stands inside is furniture. */
 function carve(walk) {
+  // two rectangles that miss each other by a few centimetres are meant to touch
+  const snap = (i, j) => { const v = [...new Set(walk.flatMap((r) => [r[i], r[j]]))].sort((a, b) => a - b), to = new Map(); let last = -1e9; for (const x of v) { if (x - last > 0.12) last = x; to.set(x, last); } return to; }, sx = snap(0, 2), sz = snap(1, 3);
+  walk = walk.map((r) => [sx.get(r[0]), sz.get(r[1]), sx.get(r[2]), sz.get(r[3])]);
   const uniq = (i, j) => [...new Set(walk.flatMap((r) => [r[i], r[j]]))].sort((a, b) => a - b), X = uniq(0, 2), Z = uniq(1, 3), w = X.length - 1, h = Z.length - 1, g = new Int8Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (X[i] + X[i + 1]) / 2, z = (Z[j] + Z[j + 1]) / 2; g[j * w + i] = walk.some((r) => x > r[0] && x < r[2] && z > r[1] && z < r[3]) ? 0 : 1; }
   const todo = []; const flood = (i, j) => { if (i < 0 || j < 0 || i >= w || j >= h || g[j * w + i] !== 1) return; g[j * w + i] = 2; todo.push([i, j]); }; for (let i = 0; i < w; i++) { flood(i, 0); flood(i, h - 1); } for (let j = 0; j < h; j++) { flood(0, j); flood(w - 1, j); } while (todo.length) { const [i, j] = todo.pop(); flood(i + 1, j); flood(i - 1, j); flood(i, j + 1); flood(i, j - 1); }

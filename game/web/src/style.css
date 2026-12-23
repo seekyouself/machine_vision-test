@@ -91,3 +91,6 @@ kbd{display:inline-block;min-width:1.7em;padding:.05em .4em;margin-right:.45em;t
 
 .banner{position:absolute;left:0;right:0;top:30%;text-align:center;opacity:0;pointer-events:none;text-shadow:0 .1em .5em #000,0 0 1.6em #000;color:#e9dfc6}.banner span{display:block;font-size:1.3em;letter-spacing:.3em;color:#c9b48c}.banner b{display:block;margin-top:.25em;font-weight:400;font-size:3.6em;letter-spacing:.4em;text-indent:.4em}.banner.on{animation:banner 5s both}@keyframes banner{0%{opacity:0}18%,72%{opacity:1}100%{opacity:0}}
 .slot.shut{cursor:default;background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 .5em,rgba(90,80,60,.16) .5em 1em)}
+/* scenes: the name of the speaker, and the bars of a wider picture */
+.msg h6{position:absolute;left:1.3em;top:-1.55em;margin:0;font-size:1.05em;font-weight:400;letter-spacing:.2em;padding:.18em .9em .2em 1em;color:#d9b277;background:linear-gradient(#2a251a,#14120d);border:.07em solid #5c4b2a;box-shadow:0 .15em .5em #000}.msg h6.her{color:#a9c4c9;border-color:#3f5357}.msg h6:empty{display:none}
+#stage .bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height .6s;pointer-events:none;z-index:0}#stage .bar.t{top:0}#stage .bar.f{bottom:0}#stage .film .bar,#stage.film .bar{height:4.4em}.film .goal,.film .hud{opacity:0!important}
