@@ -62,7 +62,9 @@ class Game {
   }
   /** The classic loading door: a pre-rendered door swinging open in the dark. */
   async doorCut(style) {
-    if (this.fast) return; this.cut = { t: 0, style }; this.ui.doorFrame(style, 0); this.audio.play('door'); await this.ui.fadeTo(0, 180); await this.wait(1.75); await this.ui.fadeTo(1, 220); this.cut = null; this.ui.doorOff(); this.audio.play('slam');
+    if (this.fast) return;
+    if (style === 'walk') { for (let i = 0; i < 3; i++) { this.audio.step(this.world.def.surface, false); await this.wait(0.36); } return; }                 // open street to open street: only the footsteps carry over
+    const lab = style === 'lab'; this.cut = { t: 0, style }; this.ui.doorFrame(style, 0); this.audio.play(lab ? 'labdoor' : 'door'); await this.ui.fadeTo(0, 180); await this.wait(1.75); await this.ui.fadeTo(1, 220); this.cut = null; this.ui.doorOff(); this.audio.play(lab ? 'labshut' : 'slam');
   }
   wait(s) { return this.fast ? Promise.resolve() : new Promise((r) => this.waits.push([this.t + s, r])); }
 

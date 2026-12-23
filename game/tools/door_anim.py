@@ -1,6 +1,6 @@
 """The loading doors: each style swings open in the dark as a pre-rendered strip.
 
-    python door_anim.py <asset_dir> <out_dir> [wood metal glass stairs] [--samples 12]
+    python door_anim.py <asset_dir> <out_dir> [wood metal glass double lab stairs] [--samples 12]
 
 Writes door_{style}.webp, a 5 x 4 grid of 640x360 frames.
 """
@@ -19,7 +19,7 @@ from interiors import MATS, RX, RZ, T, box, lamp
 from kit import add
 
 W, H, COLS, ROWS = 640, 360, 5, 4
-SIZE = {"wood": (1.0, 2.1), "metal": (1.0, 2.1), "glass": (1.6, 2.3), "stairs": None}
+SIZE = {"wood": (1.0, 2.1), "metal": (1.0, 2.1), "glass": (1.6, 2.3), "double": (2.0, 2.6), "lab": (1.7, 2.4), "stairs": None}
 ease = lambda t: t * t * (3 - 2 * t)
 
 
@@ -36,17 +36,47 @@ def stairs():
     interiors.wall(T((0, n * run + 2.4, 0)), 3, 6.5, "concwall", [], dado=False, crown=False, base="panelwood")
 
 
+def lab():
+    """The Greenway doors: a sealed lock whose two leaves part without a sound."""
+    import labkit as L
+    sets.materials(), L.materials()
+    w, h = SIZE["lab"]
+    F, old = T((-3, 0, 0)), set(bpy.context.scene.objects)
+    L.portal(F, 3 - w / 2, w, h, "doorshut", "GREENWAY")
+    bpy.context.view_layer.update()
+    leaves = []
+    for s in (-1, 1):
+        e = bpy.data.objects.new("slide", None)
+        bpy.context.scene.collection.objects.link(e)
+        leaves.append((s, e))
+    for o in [o for o in bpy.context.scene.objects if o not in old and o.type == "MESH"]:
+        p = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        lo, hi = [min(q[i] for q in p) for i in range(3)], [max(q[i] for q in p) for i in range(3)]
+        if [m.material.name for m in o.material_slots][:1] == ["black"]:
+            bpy.data.objects.remove(o)
+        elif lo[1] > .03 and hi[1] < .14 and hi[2] <= h + .01 and lo[0] > -w / 2 - .01 and hi[0] < w / 2 + .01:
+            o.parent = leaves[0 if lo[0] + hi[0] < 0 else 1][1]
+    L.wall(F, 6, 3.4, [(3 - w / 2, w, h, "open", "GREENWAY")], lit=0)
+    L.floor(-3, -6, 3, 6), L.path([(0, 6), (0, -6)], 1.1)
+    for s in (-1, 1):
+        L.wall(T((s * 2.5, 0 if s > 0 else -4.4, 0)) @ RZ(-90 * s), 4.4, 3.4, lit=0), L.wall(T((s * 1.5, 5 if s > 0 else .3, 0)) @ RZ(-90 * s), 4.7, 3.0, lit=0)
+    lamp("AREA", (0, 3.0, 2.7), 60, L.TEAL, 1.6, aim=(0, 1.6, 0))
+    return leaves
+
+
 def build(style):
     if style == "stairs":
         return stairs() or []
+    if style == "lab":
+        return lab()
     w, h = SIZE[style]
-    paper, base = {"wood": ("papergreen", "panelwood"), "metal": ("concwall", "panelwood"), "glass": ("paperred", "mahogany")}[style]
+    paper, base = {"wood": ("papergreen", "panelwood"), "metal": ("concwall", "panelwood"), "glass": ("paperred", "mahogany"), "double": ("paperred", "mahogany")}[style]
     old = set(bpy.context.scene.objects)
     interiors.wall(T((-3, 0, 0)), 6, 3.4, paper, [(3, w, h, style)], dado=style != "metal", crown=False, base=base)
     box(Matrix(), (-3, -6, -0.1), (3, 0.14, 0), MATS["concfloor" if style == "metal" else "hallfloor"])
     bpy.context.view_layer.update()
     leaves = []
-    for s in (-1, 1) if style == "glass" else (-1,):
+    for s in (-1, 1) if style in ("glass", "double") else (-1,):
         e = bpy.data.objects.new("hinge", None)
         bpy.context.scene.collection.objects.link(e)
         e.location = (s * w / 2, 0.04, 0)
@@ -88,7 +118,7 @@ if __name__ == "__main__":
         d = bpy.data.cameras.new("c")
         d.lens = 32
         s.camera = add("c", d, Matrix())
-        lamp("SPOT", (0.9, -2.6, 3.0), 640, (1, 0.74, 0.46), 0.12, aim=(-0.05, 0, 1.0), angle=46, blend=0.7), lamp("AREA", (-2.6, -2.0, 1.8), 16, (0.45, 0.62, 1), 1.0, aim=(0, 0, 1.1))
+        lamp("SPOT", (0.9, -2.6, 3.0), 260 if style == "double" else 640, (1, 0.74, 0.46), 0.12, aim=(-0.05, 0, 1.0), angle=46, blend=0.7), lamp("AREA", (-2.6, -2.0, 1.8), 16, (0.45, 0.62, 1), 1.0, aim=(0, 0, 1.1))
         if style == "stairs":
             lamp("POINT", (0, 5.6, 4.3), 90, (1, .72, .42), .10), lamp("SPOT", (0, -2.6, 3.4), 90, (.5, .66, 1), .3, aim=(0, 1, .6), angle=60, blend=.8)
         n = COLS * ROWS
@@ -99,6 +129,9 @@ if __name__ == "__main__":
             t = i / (n - 1)
             swing = ease(max(0.0, (t - 0.16) / 0.84))
             for side, e in leaves:
+                if style == "lab":
+                    e.location = (side * .80 * ease(min(1, max(0, (t - .22) / .42))), 0, 0)
+                    continue
                 e.rotation_euler = (0, 0, math.radians(-side * 98 * swing))
             eye, aim = Vector((0.30 - 0.22 * swing, -3.05 + 2.55 * ease(max(0, (t - 0.3) / 0.7)), 1.30)), Vector((0.02, 1.0, 1.16))
             if style == "stairs":

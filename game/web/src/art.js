@@ -32,10 +32,10 @@ import recordsKey from '../assets/items/recordsKey.webp';
 import crank from '../assets/items/crank.webp';
 import pumpKey from '../assets/items/pumpKey.webp';
 import valveWheel from '../assets/items/valveWheel.webp';
-import wood from '../assets/door_wood.webp'; import metal from '../assets/door_metal.webp'; import glass from '../assets/door_glass.webp'; import stairs from '../assets/door_stairs.webp';
+import wood from '../assets/door_wood.webp'; import metal from '../assets/door_metal.webp'; import glass from '../assets/door_glass.webp'; import stairs from '../assets/door_stairs.webp'; import double from '../assets/door_double.webp'; import lab from '../assets/door_lab.webp';
 import FRAME from '../assets/ui_frame.webp'; import LOGO from '../assets/ui_logo.webp'; import PAPER from '../assets/paper.webp';
 import PANEL from '../assets/ui_panel.webp'; import KEY from '../assets/ui_button.webp'; import KEYON from '../assets/ui_buttonon.webp'; import DIALOG from '../assets/ui_dialog.webp';
 
 export const ART = { knife, handgun, shotgun, magnum, ammo9, shells, ammo44, herbG, herbR, herbB, herbGG, herbGR, herbGB, herbGRB, spray, ribbon, storageKey, fuse, radio, boltCutter, staffCard, parkKey, theatreKey, serum, carKey, key203, serviceKey, key301, chiefKey, recordsKey, crank, pumpKey, valveWheel };
-export const DOORS = { wood, metal, glass, stairs };
+export const DOORS = { wood, metal, glass, stairs, double, lab };
 export { FRAME, LOGO, PAPER, PANEL, KEY, KEYON, DIALOG };
