@@ -19,7 +19,7 @@ def bvh(parts):
 
 class Figure:
     def __init__(s, name, B, body, sex='m'):
-        s.name, s.B, s.parts, s.sex, s.t0 = name, B, [], sex, time.time(); s.body = body; s.h = B['hips'][1][1] / .95; s.w = B['armL'][1][0] / .178; s.weight_fields()
+        s.name, s.B, s.parts, s.sex, s.t0 = name, B, [], sex, time.time(); s.body = body; s.h = B['hips'][1][1] / .95; s.w = B['armL'][1][0] / .178 if 'armL' in B else 1; s.weight_fields()
     def log(s, *a): print(s.name, *a, round(time.time() - s.t0, 1), flush=True)
     def add(s, name, v, f, tris, paint, dens=1.0, rest=None, bone=None, attrs=None, lo=None, hair=False, spread=None):
         """One part. dens = texture share relative to the body; bone pins it rigidly; spread softens left/right for skirts."""

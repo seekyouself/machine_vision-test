@@ -91,7 +91,7 @@ def walls(x0, z0, x1, z1, H, gaps, lower="tilewhite", upper="paintgreen", split=
             if b - x > .4:
                 box(F, (x + .1, -.05, .84), (b, 0, .96), MATS["bench"], .012)
             x = g[0] + g[1] / 2 + .1
-    return Fs
+    return [Fs[s] for s in "NSWE"]
 
 
 def sign(F, x, name, w=1.1, z=2.42, y=-.03):
@@ -141,7 +141,7 @@ def room_atrium():
     def bridge(F, w, h):
         K.door_open(F, w, h, 4.0, "bronzedark"), lamp("AREA", F @ Vector((0, 1.6, h - .1)), 60, (.4, .8, 1), .9, aim=F @ Vector((0, -1.4, 0)))
         for s in (-1, 1):
-            G = F @ T((s * w / 2, .02, 0)) @ RZ(s * 74)
+            G = F @ T((s * w / 2, .02, 0)) @ RZ(-s * 74)
             a, b = (-w / 2, 0) if s > 0 else (0, w / 2)
             for q in (a, b - .07):
                 box(G, (q, -.02, .02), (q + .07, .02, h - .03), MATS["bronzedark"], .005)
@@ -201,7 +201,7 @@ def room_atrium():
         K.seats(at(x, z, 0, a), 4)
     K.seats(at(-3.9, 5.0, .42, 70) @ RX(-88), 4)
     A.hospital_bed(at(-.6, 5.75, .0, 90), bare=True), A.hospital_bed(at(1.5, 5.5, .47, 82) @ RY(84) @ T((0, 0, -.5)), bare=True), put("metal_office_desk", (.4, 5.95, .62, 4)) if False else None, A.drop("drawer_cabinet", 2.7, 5.7, 20, (0, 86)), RC.sandbags(at(-1.8, 5.9, 0, 6), 4, 3), A.drop("wheelchair_01", 3.4, 4.9, 60, (0, 82)), put("wheelchair_01", (-4.4, 1.6, 0, 130)), A.luggage(-.6, 3.0, 30, 5), A.luggage(5.7, 1.0, 70, 3)
-    A.corpse("sit_man", -3.2, 2.05, 180, .44) if False else A.corpse("sit_man", 6.6, -1.6, -90, pool=.8), A.corpse("prone_medic", -.7, .9, 60, pool=1.2), A.trace(.4, 2.6, "drag0", .85, 120, .006, 3.0), A.trace(4.4, .8, "drag1", .8, 80, .006, 2.6), A.trace(3.4, 1.6, "steps", .5, 95), A.trace(-2.5, .4, "steps", .5, 200), A.mark(W @ T((5.1, -.03, 1.4)), "hands", 1.0, 5), A.mark(E @ T((11.2, -.03, 1.7)), "w_nobeds", 1.8, -2)
+    A.corpse("sit_man", 6.6, -1.6, -90, pool=.8), A.corpse("prone_medic", -.7, .9, 60, pool=1.2), A.trace(.4, 2.6, "drag0", .85, 120, .006, 3.0), A.trace(4.4, .8, "drag1", .8, 80, .006, 2.6), A.trace(3.4, 1.6, "steps", .5, 95), A.trace(-2.5, .4, "steps", .5, 200), A.mark(W @ T((5.1, -.03, 1.4)), "hands", 1.0, 5), A.mark(E @ T((11.2, -.03, 1.7)), "w_nobeds", 1.8, -2)
     for i in range(12):
         A.shoe(rnd.uniform(-4, 5.5), rnd.uniform(1.2, 5), side=rnd.random() < .5, mat=rnd.choice(("rubber", "panelwood", "clothC")), s=rnd.choice((1, .9, .65)))
     for i in range(6):
@@ -226,11 +226,10 @@ def room_h_nurse():
         box(F, (-w / 2, 0, 0), (w / 2, .16, 1.0), MATS["tilewhite"]), box(F, (-w / 2 - .05, -.08, .97), (w / 2 + .05, .1, 1.02), MATS["bench"]), quad(F @ T((0, .1, (1 + h) / 2)), w, h - 1, "dirtyglass"), box(F, (-w * 1.4, 2.4, 0), (w * 1.4, 2.5, h + .4), MATS["paintgreen"]), lamp("AREA", F @ Vector((0, 1.4, h - .1)), 60, CLINIC, .8, aim=F @ Vector((0, -1.4, .4)))
         for i in range(int((h - 1.0) / .06)):
             box(F @ T((0, .03, 1.03 + i * .06)) @ RX(24) @ RY(2 if i > 14 else 0), (-w / 2, -.022, 0), (w / 2, .022, .002), MATS["enamel"])
-    N, S, W, E = (walls(x0, z0, x1, z1, H, dict(E=[(1.2, .95, 2.1, "wood"), (3.2, 1.8, 2.3, blind)]), "panelgreen" if "panelgreen" in MATS else "tilewhite", "paintcream", 1.2, floor="linobrown", ceil=.05)[s] for s in "NSWE")
+    N, S, W, E = walls(x0, z0, x1, z1, H, dict(E=[(1.2, .95, 2.1, "wood"), (3.2, 1.8, 2.3, blind)]), "panelgreen" if "panelgreen" in MATS else "tilewhite", "paintcream", 1.2, floor="linobrown", ceil=.05)
     # desk with the recorder, May's letter, scissors and the three colours of cut bands
     D = at(-.4, -1.75)
-    put("metal_office_desk", D @ RZ(180) if False else D)
-    h = .76
+    h = put("metal_office_desk", D)
     put("cassette_player", D @ T((.52, .02, h)) @ RZ(-15)), I.bankers_lamp(D @ T((-.62, .10, h))), quad(D @ T((-.12, -.08, h + .004)) @ RX(-90) @ RZ(6), .21, .23, "bwx_h_may"), put("plastic_thermos", D @ T((.22, .22, h))), cylinder(D @ T((.06, .2, h)), .04, .09, MATS["enamel"], n=20)
     for i in range(14):
         wband(-.4 + rnd.uniform(.12, .44), -1.75 + rnd.uniform(.05, .27), ("bandblue", "bandblue", "bandwhite", "bandyel")[i % 4], h + .004)
@@ -265,7 +264,7 @@ def room_h_nurse():
 def room_h_xray():
     mats()
     x0, z0, x1, z1, H = -4.0, -2.9, 4.0, 2.9, 3.0
-    N, S, W, E = (walls(x0, z0, x1, z1, H, dict(E=[(2.4, 1.15, 2.15, "metal", "HALL")]), "tilegreen", "paintcream", 1.5, floor="bluetile", ceil=.08)[s] for s in "NSWE")
+    N, S, W, E = walls(x0, z0, x1, z1, H, dict(E=[(2.4, 1.15, 2.15, "metal", "HALL")]), "tilegreen", "paintcream", 1.5, floor="bluetile", ceil=.08)
     # three plates on the light box, north wall
     B = N @ T((4.7, -.03, 1.72))
     box(B, (-1.12, -.10, -.66), (1.12, .02, .66), MATS["steelgrey"], .015)
@@ -394,7 +393,7 @@ def lab_bench(M, w=3.8, d=1.15, sink=None, busy=1):
 def room_h_chem():
     mats()
     x0, z0, x1, z1, H = -5.5, -4.1, 5.5, 4.1, 3.3
-    N, S, W, E = (walls(x0, z0, x1, z1, H, dict(W=[(4.1, 1.5, 2.2, "swing", "rustpaint", False, 14)], S=[(2.0, 1.05, 2.1, "metal", "COMPOUNDING")], N=[(3.0, 1.5, 2.6, win), (8.0, 1.5, 2.6, win)]), floor="tiledirty", ceil=None)[s] for s in "NSWE")
+    N, S, W, E = walls(x0, z0, x1, z1, H, dict(W=[(4.1, 1.5, 2.2, "swing", "rustpaint", False, 14)], S=[(2.0, 1.05, 2.1, "metal", "COMPOUNDING")], N=[(3.0, 1.5, 2.6, win), (8.0, 1.5, 2.6, win)]), floor="tiledirty", ceil=None)
     K.tile_ceiling(x0, z0, x1, z1, H, .10, .05, "ceil")
     # hatch in the ceiling over the east aisle: open, its lid hanging, something heavy has gone through
     Ht = at(3.55, .2, H)
@@ -408,9 +407,9 @@ def room_h_chem():
     L("SPOT", 3.55, 3.1, -2.4, 260, CLINIC, .1, (3.55, .7, -2.9), angle=75, blend=.7)
     # telephone on the west desk, timer on the southern island, tap at its sink
     D = at(-4.75, -2.9, 0, 90)
-    put("metal_office_desk", D)
-    q = D @ T((.42, -.02, .76)) @ RZ(-12)
-    box(q, (-.12, -.10, 0), (.12, .11, .07), MATS["black"], .025), tube([q @ Vector((-.14, .04, .11)), q @ Vector((-.09, .04, .13)), q @ Vector((.09, .04, .13)), q @ Vector((.14, .04, .11))], .022, MATS["black"]), cylinder(q @ T((0, -.03, .068)) @ RX(14), .055, .012, MATS["enamel"], n=24), K.screen(D @ T((-.45, .1, .76)) @ RZ(170), "screen0", .30, .23, 4), papers(-4.75, -2.7, .765, 6, .16), put("modern_arm_chair_01", (-4.0, -2.8, 0, 100), s=.9), L("SPOT", -4.4, 2.6, -3.1, 90, WARM, .05, (-4.75, .76, -3.2), angle=70, blend=.8)
+    h = put("metal_office_desk", D)
+    q = D @ T((.42, -.02, h)) @ RZ(-12)
+    box(q, (-.12, -.10, 0), (.12, .11, .07), MATS["black"], .025), tube([q @ Vector((-.14, .04, .11)), q @ Vector((-.09, .04, .13)), q @ Vector((.09, .04, .13)), q @ Vector((.14, .04, .11))], .022, MATS["black"]), cylinder(q @ T((0, -.03, .068)) @ RX(14), .055, .012, MATS["enamel"], n=24), K.screen(D @ T((-.45, .1, h)) @ RZ(170), "screen0", .30, .23, 4), papers(-4.75, -2.7, h + .004, 6, .16), put("modern_arm_chair_01", (-4.0, -2.8, 0, 100), s=.9), L("SPOT", -4.4, 2.6, -3.1, 90, WARM, .05, (-4.75, .76, -3.2), angle=70, blend=.8)
     q = at(-1.9, 1.05, .92, 10)
     cylinder(q @ T((0, .02, .09)) @ RX(90), .085, .05, MATS["enamelred"], n=30), cylinder(q @ T((0, -.032, .09)) @ RX(90), .070, .006, MATS["dialwhite"], n=30), box(q @ T((0, -.04, .09)) @ RY(35), (-.005, -.003, 0), (.005, .003, .06), MATS["black"]), [cylinder(q @ T((s * .05, 0, 0)), .008, .03, MATS["chrome"], n=8) for s in (-1, 1)], [lathe(q @ T((s * .05, 0, .17)), [(0, 0), (.035, 0), (.03, .03), (0, .04)], MATS["chrome"], 16) for s in (-1, 1)]
     q = at(1.48, 1.45, .92)
@@ -438,7 +437,7 @@ def room_h_chem():
 def room_h_mix():
     mats()
     x0, z0, x1, z1, H = -2.8, -2.4, 2.8, 2.4, 2.8
-    N, S, W, E = (walls(x0, z0, x1, z1, H, dict(N=[(1.1, 1.05, 2.1, "metal", "LABORATORY")], W=[(1.3, 1.0, 2.1, "metal", "DISPENSARY")]), "tilewhite", "paintcream", 1.6, floor="tiledirty", ceil=.05)[s] for s in "NSWE")
+    N, S, W, E = walls(x0, z0, x1, z1, H, dict(N=[(1.1, 1.05, 2.1, "metal", "LABORATORY")], W=[(1.3, 1.0, 2.1, "metal", "DISPENSARY")]), "tilewhite", "paintcream", 1.6, floor="tiledirty", ceil=.05)
     # the bench under a hood: three burettes over one measuring glass (glass, drops live)
     D = at(.75, -1.75)
     box(D, (-1.3, -.45, 0), (1.3, .60, .88), MATS["stainless"], .012), box(D, (-1.34, -.50, .88), (1.34, .62, .93), MATS["stainless"], .01), box(D, (-1.3, .55, .93), (1.3, .62, 2.1), MATS["tilewhite"]), box(D, (-1.34, -.10, 2.1), (1.34, .62, 2.35), MATS["stainless"], .02), box(D, (-1.1, .1, 2.085), (1.1, .4, 2.10), MATS["tubelight"]), lamp("AREA", D @ Vector((0, .2, 2.05)), 60, CLINIC, 1.2, aim=D @ Vector((0, -.1, .9)))
@@ -470,7 +469,7 @@ def room_h_iso():
     x0, z0, x1, z1, H = -5.0, -3.6, 5.0, 3.6, 2.9
     def gate(F, w, h):
         K.door_open(F, w, h, 1.6), [tube([F @ T((-w / 2, 0, 0)) @ RZ(-62) @ Vector((.03 + i * .12, 0, .02)), F @ T((-w / 2, 0, 0)) @ RZ(-62) @ Vector((.03 + i * .12, 0, h - .05))], .013, MATS["iron"]) for i in range(int(w / .12) + 1)], [box(F @ T((-w / 2, 0, 0)) @ RZ(-62), (0, -.02, z), (w, .02, z + .05), MATS["iron"], .004) for z in (.05, 1.05, h - .1)]
-    N, S, W, E = (walls(x0, z0, x1, z1, H, dict(W=[(3.6, 1.2, 2.2, gate)], E=[(3.6, 1.6, 2.2, "swing", "rustpaint", False, 16)], N=[(1.7, 1.3, 2.4, win), (5.0, 1.3, 2.4, win), (8.3, 1.3, 2.4, win)]), "tilewhite", "paintgreen", 1.35, ceil=.08)[s] for s in "NSWE")
+    N, S, W, E = walls(x0, z0, x1, z1, H, dict(W=[(3.6, 1.2, 2.2, gate)], E=[(3.6, 1.6, 2.2, "swing", "rustpaint", False, 16)], N=[(1.7, 1.3, 2.4, win), (5.0, 1.3, 2.4, win), (8.3, 1.3, 2.4, win)]), "tilewhite", "paintgreen", 1.35, ceil=.08)
     # partitions: three glazed rooms to the north, two padded cells to the south; corridor 2 m wide
     def part(x_a, x_b, z, door, glass="dirtyglass", face=0):
         M = at(x_a, z, 0, 0)
@@ -520,7 +519,7 @@ def room_h_iso():
 def room_h_dir():
     mats()
     x0, z0, x1, z1, H = -4.2, -3.2, 4.2, 3.2, 3.2
-    N, S, W, E = (walls(x0, z0, x1, z1, H, dict(W=[(2.0, 1.0, 2.1, "wood")], S=[(1.7, 1.0, 2.1, "wood")], N=[(2.5, 1.4, 2.7, win), (6.0, 1.4, 2.7, win)]), "panelwood", "paperolive", 1.5, "mahogany", "floorwood", None)[s] for s in "NSWE")
+    N, S, W, E = walls(x0, z0, x1, z1, H, dict(W=[(2.0, 1.0, 2.1, "wood")], S=[(1.7, 1.0, 2.1, "wood")], N=[(2.5, 1.4, 2.7, win), (6.0, 1.4, 2.7, win)]), "panelwood", "paperolive", 1.5, "mahogany", "floorwood", None)
     box(at(0, 0, H), (x0, -z1, 0), (x1, -z0, .1), MATS["coffer"]), [box(at(x0 + i * 2.1, 0), (-.08, -z1, H - .16), (.08, -z0, H), MATS["mahogany"], .01) for i in range(1, 4)], flat(.4, .2, .004, 4.6, 3.2, "rug_red")
     for F, x in ((N, .85), (N, 4.25), (N, 7.65)):
         I.curtain(F @ T((x, -.10, 0)), .7, .1, 2.8, "clothA", 6, .07)
@@ -672,7 +671,7 @@ WX = dict(dust=.4, grime=.65, fade=.22)
 HL = dict(target=.17, fog=.010, sat=.95, black=.012, warm=1.05)
 P_ = "rooms_bw_hosp.py"
 reg("atrium", "门诊大厅", room_atrium, [((6.4, 3.0, 5.9), (-1.8, .7, -.6), 23), ((-2.6, 5.5, -5.9), (1.6, .8, 1.8), 23), ((6.5, 5.3, -6.0), (-4.6, 3.7, -5.2), 23), ((-6.5, 2.5, 5.9), (-3.4, 1.7, -2.4), 22), ((-3.9, 2.4, -5.9), (4.6, .8, -3.4), 23)],
-    [[-5.4, -6.4, 7, 6.4] if False else [-6.9, .9, 6.9, 5.2], [-5.3, -4.3, 6.9, .9], [-6.9, -4.4, -5.5, .9], [-6.9, -6.4, 6.9, -4.5]], [("q_sky", 6.9, -5.45, -90, 1.5), ("hospital", 6.9, 1.7, -90, 1.9), ("h_xray", -6.9, 3.4, 90, 1.1)], [(1.0, .95, 1.07, "问询台上"), (-.6, 3.0, .4, "散开的行李里"), (5.7, 1.0, .4, "座椅旁的包里")],
+    [[-6.9, .9, 6.9, 5.2], [-5.3, -4.3, 6.9, .9], [-6.9, -4.4, -5.5, .9], [-6.9, -6.4, 6.9, -4.5]], [("q_sky", 6.9, -5.45, -90, 1.5), ("hospital", 6.9, 1.7, -90, 1.9), ("h_xray", -6.9, 3.4, 90, 1.1)], [(1.0, .95, 1.07, "问询台上"), (-.6, 3.0, .4, "散开的行李里"), (5.7, 1.0, .4, "座椅旁的包里")],
     [(1.6, -4.7, "捐赠墙：克洛诺斯制药，1991"), (0, 5.4, "从里面堵死的正门，外面停着救护车"), (1.6, 1.4, "圆形问询台后面的人"), (-3.6, 4.9, "免费体检海报：来之前先喝两杯水"), (0, -5.6, "天桥来的脚印，十来个人")], [(-2.6, .6), (4.6, .4), (-3.6, 4.4)], [], atrium_y,
     f"z<{SZ0}?{GY}:(x<{SX1}&&z<{SZ1})?({SZ1}-z)/{SZ1 - SZ0:.2f}*{GY}:0", WX, HL, P_)
 reg("h_nurse", "值班护士站（存档）", room_h_nurse, [((2.6, 2.3, 2.0), (-1.0, .75, -1.0), 21), ((-2.6, 2.25, -1.9), (1.3, .7, .8), 21)], [[-2.9, -2.3, 2.9, 2.3]], [("hospital", 2.8, -1.1, -90, 1.0)], [(1.35, .55, .75, "小圆桌的牌旁"), (-2.5, -.3, .3, "急救箱里"), (-2.5, .8, 1.4, "冰箱上")],
@@ -683,7 +682,7 @@ reg("hstair", "楼梯间", room_hstair, [((2.7, 3.6, 3.5), (-1.9, .9, -1.4), 20)
     [[-4.7, 1.1, 3.1, 3.9], [-3.1, -2.6, -1.1, 1.1], [1.1, -2.6, 3.1, 1.1], [-.9, -2.6, .9, 1.7], [-4.7, -2.7, -3.3, 1.1], [-4.7, -3.9, 4.7, -2.8], [3.3, -2.8, 4.7, 3.9]], [("hospital", -3.1, 3.8, 180, 1.7), ("ward", -2.5, -3.8, 0, 1.05), ("pharm", 1.4, -3.8, 0, 1.05), ("h_dir", 4.6, 2.45, -90, 1.05), ("h_iso", 3.95, 3.8, 180, 1.2), ("morgue", 0, -2.5, 0, 1.5)],
     [(2.2, 3.1, .1, "床单下"), (-4.1, 3.2, .3, "垃圾袋旁")], [(3.95, 3.5, "三楼的铁栅"), (3.95, -.5, "台阶上铺的床单，是为了走路没声音"), (-4.4, -1.0, "墙上：安静，她在听"), (.3, 3.6, "楼层牌"), (0, -1.8, "往停尸房的门")], [(2.0, 1.6), (0, -3.3)], [], hstair_y,
     "x>3.2?(z>1.1?4.5:z<-2.7?2.25:2.25+(z+2.7)/3.8*2.25):z<-2.7?2.25:(x<-3.2&&z<1.1)?(1.1-z)/3.8*2.25:(Math.abs(x)<0.95&&z<1.7)?(z<-1.2?-2.2:(z-1.7)/2.9*2.2):0", WX, HL, P_)
-reg("h_chem", "化验室", room_h_chem, [((5.1, 3.0, 3.7), (-1.0, .5, -.6), 21), ((1.3, 1.9, -3.8), (4.6, .75, -1.8), 24) if False else ((1.2, 2.1, -.2), (3.75, .8, -3.2), 24), ((-5.1, 2.8, 3.7), (.8, .6, -.4), 22), ((-5.1, 2.7, -3.7), (1.2, .6, .5), 22), ((5.1, 2.7, -3.7), (.6, .6, 2.6), 22)], [[-5.5, -4.1, 5.5, 4.1]],
+reg("h_chem", "化验室", room_h_chem, [((5.1, 3.0, 3.7), (-1.0, .5, -.6), 21), ((1.2, 2.1, -.2), (3.75, .8, -3.2), 24), ((-5.1, 2.8, 3.7), (.8, .6, -.4), 22), ((-5.1, 2.7, -3.7), (1.2, .6, .5), 22), ((5.1, 2.7, -3.7), (.6, .6, 2.6), 22)], [[-5.5, -4.1, 5.5, 4.1]],
     [("ward", -5.4, 0, 90, 1.5), ("h_mix", 3.5, 4.0, 180, 1.05)], [(-4.75, -2.5, .78, "办公桌上"), (0, -3.6, .95, "靠窗的台面上")], [(3.55, -2.9, "离心机：三盏进度灯"), (-4.75, -3.3, "台式电话"), (-1.9, 1.05, "定时器"), (1.5, 1.45, "水槽和龙头"), (-1.5, 3.7, "药柜"), (3.55, .2, "天花板上开着的检修口")], [(4.0, .8)],
     ["离心机的三盏灯（3.38/3.55/3.72, 0.60, -2.26）和转动声", "电话响铃灯", "定时器指针", "龙头水流（1.53, 1.1, 1.43）", "玻璃器皿碎裂"], weather=dict(dust=.25, grime=.55, fade=.12), look=HL, py=P_)
 reg("h_mix", "配药间", room_h_mix, [((-2.5, 2.4, 2.1), (.8, .8, -.9), 21), ((2.5, 2.35, .3), (-1.2, .7, -.3), 21), ((-.4, 1.75, -.3), (1.2, 1.15, -1.9), 25)], [[-2.8, -2.4, 2.8, 2.4]], [("h_chem", -1.7, -2.3, 0, 1.05), ("pharm", -2.7, 1.1, 90, 1.0)], [(-2.1, .75, .85, "推车上"), (1.7, -1.6, .95, "台面右端")],

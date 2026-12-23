@@ -52,13 +52,13 @@ def ages(s, k=1.0, frown=1.0):
             for c, w, a in C: z = f & (np.linalg.norm(x[:, :2] - c[:, :2].mean(0), axis=1) < .06 * g); d, t = near_curve(x[z][:, :2] @ np.array([[1, 0, 0], [0, 1, 0]]), np.c_[c[:, :2], np.zeros(len(c))]); m[z] = np.maximum(m[z], np.exp(-(d / (w * g)) ** 2) * a * (.35 + .65 * np.sin(np.pi * np.clip(t, .06, .94))))
             r['col'] = mix(r['col'], r['col'] * [.66, .52, .48], m * .75 * k); r['h'] = r['h'] - m * .0016 * k; return r
         p['paint'] = paint
-def crew(s, n=2300, length=.016, seed=1, width=.0040, low=.007, up=.22, thin=0):
+def crew(s, n=3600, length=.012, seed=1, width=.0042, low=.007, up=.22, thin=0):
     """Clipped hair: short tufts that stand a little off the skull, forward and up at the brow, down at the sides."""
     R, Nn, r = scalp(s, int(n * 1.3), seed, low); out = []; top = s.H.field.ax[1][-1]
     for p, nn in zip(R, Nn):
         if thin and r.random() < thin * ss(.02, .07, p[2]) * ss(.045, .02, abs(p[0])): continue
-        side_ = ss(.62, .90, abs(nn[0])); t = np.array([.35 * np.sign(p[0]) * (1 - side_), -.9 * side_ - .25 * (nn[2] < -.3), .8 * (1 - side_) * (nn[2] > -.3) - .5 * side_]) + r.normal(0, .20, 3); t = unit(t - nn * (t @ nn)); L = length * r.uniform(.6, 1.2) * (1 - .65 * side_); d = unit(t + nn * up); q = [p - nn * .001, p + d * L * .4 + nn * .0008, p + d * L * .75 + nn * .0008, p + d * L * .95 + t * L * .10]; out.append((np.array(q), width * r.uniform(.6, 1.3), nn))
-    hair(s, out, seg=2)
+        side_ = ss(.62, .90, abs(nn[0])); t = np.array([.35 * np.sign(p[0]) * (1 - side_), -.9 * side_ - .25 * (nn[2] < -.3), .8 * (1 - side_) * (nn[2] > -.3) - .5 * side_]) + r.normal(0, .10, 3); t = unit(t - nn * (t @ nn)); L = length * r.uniform(.6, 1.2) * (1 - .65 * side_); d = unit(t + nn * up); q = [p - nn * .001, p + d * L * .4 + nn * .0008, p + d * L * .75 + nn * .0008, p + d * L * .95 + t * L * .10]; out.append((np.array(q), width * r.uniform(.6, 1.3), nn))
+    hair(s, out, seg=1)
 def fall_hair(s, n=300, length=.5, seed=1, width=.010, low=0, lift=.004, part=.004, front=.5):
     """Long thin hair: parted, down the skull, then hanging clear of the shoulders. The upper part follows the head, the rest the chest."""
     R, Nn, r = scalp(s, n, seed, low); out = []; g = s.g; chin = s.H.lm[152, 1]
@@ -68,7 +68,7 @@ def fall_hair(s, n=300, length=.5, seed=1, width=.010, low=0, lift=.004, part=.0
     for p, nn in zip(R, Nn):
         sd = np.sign(p[0] - part) or 1; d = np.array([sd, -.15, .15 * (p[2] > .02)]); d = unit(d - nn * (d @ nn)); L = length * r.uniform(.55, 1.05); q = [p - nn * .001]; c = p.copy(); w = r.normal(0, .05, 3); K = 11; back = p[2] < .03 or r.random() > front
         for i in range(K):
-            d = unit(d * .62 + np.array([sd * .02, -.55, (-.16 if back else .02) * (c[1] > chin) + (-.55 if back else .40) * (-.13 * g < c[1] < .03)]) + [-2.6 * c[0] * (c[1] < .02) * (abs(c[0]) > .07), 0, 0] + w * [1, 0, 1]); c = c + d * L / K; c = onskull(s, c[None], lift * (1 + .5 * r.random()))[0]
+            d = unit(d * .62 + np.array([sd * .02, -.55, (-.16 if back else .02) * (c[1] > chin) + ((-.150 if back else .070) - c[2]) * 5 * (c[1] < .03)]) + [-2.6 * c[0] * (c[1] < .02) * (abs(c[0]) > .07), 0, 0] + w * [1, 0, 1]); c = c + d * L / K; c = onskull(s, c[None], lift * (1 + .5 * r.random()))[0]
             if c[1] < .02: c = clear(c, .016 + .012 * r.random())
             q.append(c.copy())
         out.append((np.array(q), width * r.uniform(.5, 1.3), nn))
@@ -77,7 +77,7 @@ def fall_hair(s, n=300, length=.5, seed=1, width=.010, low=0, lift=.004, part=.0
     def fix(v, M, N_): y = (v - s.at)[:, 1] / g; a = ss(-.02, -.16, y); M[:] = 0; M[:, N_.index('head')] = 1 - a; M[:, N_.index('chest')] = a * ss(-.06, -.24, y); M[:, N_.index('neck')] = a * (1 - ss(-.06, -.24, y))
     s.fig.add('hair', np.concatenate(V), np.concatenate(F), 1e9, None, bone=None, attrs=dict(n=np.concatenate(N), uv=np.concatenate(U)), hair=True); s.fig.parts[-1]['wfix'] = fix
 
-def coat(s, hem, colour, dark, gap=.012, lapel=True, r=.200, arm='LR', tear=0, holes=(), bloods=0, gore_at=(), waist=1.02, tris=6200, grow=.055, name='coat'):
+def coat(s, hem, colour, dark, gap=.012, lapel=True, r=.200, arm='LR', tear=0, holes=(), bloods=0, gore_at=(), waist=1.02, tris=6200, grow=.042, name='coat'):
     """A long coat worn open: cut from a shell that hangs from the waist, draped over whatever is below it, with lapels turned out of its own front."""
     H = s.h; W = s.w; Y = lambda y: y * H; B2 = skirtfield(s, hem - .06, r * W, front=1.0); sh0 = s.shell; s.shell = lambda off, k_, it=6, step=2, base=None: sh0(off, k_, it, step, B2)
     kt = s.keep_top(hem, .004, neck=.090, front=.10); V0, V1 = 1.17, 1.44
@@ -94,18 +94,18 @@ def coat(s, hem, colour, dark, gap=.012, lapel=True, r=.200, arm='LR', tear=0, h
         for i in range(3): d = np.hypot(R[:, 0] - .034 * W, y * H - Y(1.13 - i * .085)); b = (R[:, 2] > 0) * ss(.0105, .0095, d); c = mix(c, hexc('#0b0b0c'), b); h += b * .0022
         return c, h
     wool = pt.cloth(colour, dark, weave='canvas', dirt=.32, wear=.30, rough=.90, pattern=pat, bloods=bloods, gore_at=gore_at)
-    s.garment(name, .021, keep, wool, tris, pin=lambda v: np.maximum(ss(.030, 0, s.neckring(v, .090, .02, .10)) * .9, .5 * np.exp(-((v[:, 1] / H - 1.40) / .03) ** 2)), grow=grow, bend=1.1, frames=34, holes=holes, tear=tear, spread=.10); s.shell = sh0; p = s.fig.parts[-1]
+    s.garment(name, .021, keep, wool, tris, pin=lambda v: np.maximum.reduce([ss(1.33, 1.40, v[:, 1] / H) * .9 * (np.abs(v[:, 0]) < .20 * W), (v[:, 2] > 0) * ss(.075, .045, np.abs(v[:, 0]) - opening(v)) * ss(.98, 1.08, v[:, 1] / H) * .9, ss(.085, .060, s.armlen(v)[0]) * s.armlen(v)[1] * .8]), grow=grow, bend=1.6, frames=34, holes=holes, tear=tear, spread=.10); s.shell = sh0; p = s.fig.parts[-1]
     if lapel:
         v, f, R, n = p['v'], p['f'], p['rest'], normals(p['v'], p['f']); y = R[:, 1] / H; lw = np.interp(y, [V0 + .01, 1.24, 1.36, 1.375, 1.40, V1 + .02], [.0, .040, .066, .046, .060, .058]) * W; e = np.abs(R[:, 0]) - opening(R); g = np.where((R[:, 2] > 0) & (y > V0 + .01), np.minimum(lw - e, .5), -1.0); t = ss(.0, .5, e / np.maximum(lw, 1e-3)); v2, f2, (R2,) = clip(v + n * (.0035 + .0045 * t)[:, None], f, g, (R,)); s.fig.add('lapel', v2, f2, 900, pt.cloth(colour, dark, weave='canvas', dirt=.25, wear=.35, rough=.86), rest=R2, attrs={'edge': edgedist(v2, f2)})
     collar(s, pt.cloth(colour, dark, weave='canvas', dirt=.3, wear=.4, bloods=bloods * .7), r=.078, gap=.62, off=.030, stand=.034, leaf=.050, flare=.026, y=1.448, tilt=.34)
 
 def kane_clothes(s, coat_kw=None):
     H = s.h; at = s.at; Y = lambda y: y * H
-    s.garment('trousers', .010, s.keep_legs(1.04, .055), pt.cloth('#26272b', '#141416', dirt=.30, wear=.35, pattern=lambda q, c: seams(q, c, H)), 2400, pin=lambda v: ss(.965, 1.0, v[:, 1] / H), grow=.05, bend=.4)
-    s.garment('sweater', .010, s.keep_top(.96, .05, neck=.076, front=.0, dy=.030), pt.cloth('#3b3e45', '#1e2024', weave='knit', dirt=.25, wear=.35), 2400, pin=lambda v: np.maximum(ss(.022, .0, s.neckring(v, .076, .030, .0)) * .9, ss(1.04, .99, v[:, 1] / H) * (~s.armlen(v)[1])), grow=.035)
+    s.garment('trousers', .010, s.keep_legs(1.04, .055), pt.cloth('#303238', '#191a1d', dirt=.30, wear=.35, pattern=lambda q, c: seams(q, c, H)), 2400, pin=lambda v: ss(.965, 1.0, v[:, 1] / H), grow=.05, bend=.4)
+    s.garment('sweater', .010, s.keep_top(.96, .05, neck=.066, front=.0, dy=.042), pt.cloth('#4b4f57', '#282b30', weave='knit', dirt=.25, wear=.35), 2400, pin=lambda v: np.maximum(ss(.022, .0, s.neckring(v, .066, .042, .0)) * .9, ss(1.04, .99, v[:, 1] / H) * (~s.armlen(v)[1])), grow=.035)
     belt(s, 1.0, .018, .022, '#141312', '#8b8d90', 420)
     s.boots(pt.leather('#131314', .30, wear=.45, dirt=.45, regions=[(lambda q: ss(.018, .015, q[:, 1]), '#0a0a0a', .8)]), top=.13, sole=.018, tris=1000, k=1.04, laces=False)
-    coat(s, .36, '#1f2126', '#0e0f11', **(coat_kw or {}))
+    coat(s, **dict(dict(hem=.36, colour='#363940', dark='#1b1d20'), **(coat_kw or {})))
 
 def shoulderpad(s, fd, m, x=.215, y=1.40): fd.ell([m * x * s.w, y * s.h, -.015], [.060, .050, .075], k=.004)
 
@@ -178,7 +178,7 @@ along = lambda s, k, t, d=(0, 0, 0): (lambda A, E, H: (A + (E - A) * min(t, 1) +
 
 def kane_grown(name, out, res, H, W, reach, arm, ha, claw, hem, sleeves, items, tear, coat_holes, seed=61):
     pt.EAR = 1; s = Person(name, h=H, w=W, reach=reach, hip=1.0, torso_=dict(prof='man', bulk=1.06, trap=1.3), limbs_=dict(arm=arm, leg=1.06, muscle=1.1), head=kane_head(gape=.14, lids=(-.02, .02), neck=1.28, crook=-.25), grow_head=1.02, hand_=dict(a=ha, curl=(.45, .35), claw=claw, bony=(0, .5)), palm=ha, cell=.0052); at = s.at; it = items(s)
-    disp, paint_ = grown(s, it, seed, '#a08478', claws='R' if claw[0] == 0 else 'LR', sk=dict(dead=.8, rot=.5)); s.skins(body_disp=disp, **dict(KANE, base='#a58879', dead=.45, veins=1, tris=(6500, 2000, 8000), gore=.35, seed=seed)); s.eyes('#a8b0a0'); ages(s, 1.0); crew(s, 2200, .015, 43, thin=.4); s.fig.meta = dict(hair='#8d8f91'); paint_()
+    disp, paint_ = grown(s, it, seed, '#a08478', claws='R' if claw[0] == 0 else 'LR', sk=dict(dead=.8, rot=.5)); s.skins(body_disp=disp, **dict(KANE, base='#a58879', dead=.45, veins=1, tris=(6500, 2000, 8000), gore=.35, seed=seed)); s.eyes('#a8b0a0'); ages(s, 1.0); crew(s, 3400, .011, 43, thin=.35); s.fig.meta = dict(hair='#8d8f91'); paint_()
     if only_face(s, out, res): return
     kane_clothes(s, dict(hem=hem, arm=sleeves, tear=tear, holes=[(c, r, 1.2) for c, r in coat_holes(s)], bloods=.30, gore_at=[(along(s, 'R', .05), .22)], lapel='L' in sleeves)); s.finish(out, res=res)
 
@@ -298,7 +298,7 @@ def mei_clothes(s):
 def nora_clothes(s):
     H = s.h; W = s.w; at = s.at; Y = lambda y: y * H; B2 = skirtfield(s, .40, .172); sh0 = s.shell; s.shell = lambda off, k_, it=6, step=2, base=None: sh0(off, k_, it, step, B2); kt = s.keep_top(.42, .43, neck=.088, front=.28); keep = lambda v: np.where((v[:, 1] < Y(.96)) & (np.abs(v[:, 0]) < .220), v[:, 1] - Y(.42), kt(v))
     def pat(q, c): R = q['rest']; d = np.hypot(((R[:, 0] + (np.floor(R[:, 1] / .034) % 2) * .017) % .034) - .017, (R[:, 1] % .034) - .017); c = mix(c, hexc('#5f7f8c'), ss(.0040, .0030, d) * .45); b = (R[:, 2] < 0) * np.exp(-(R[:, 0] / .0016) ** 2); hem = np.exp(-((R[:, 1] / H - .445) / .0012) ** 2); return mix(c, c * .45, np.maximum(b, hem * .5)), -(b + hem * .5) * .001
-    s.garment('gown', .013, keep, pt.cloth('#b3bcb8', '#6d7876', dirt=.55, wear=.15, bloods=.14, pattern=pat, gore_at=[(P([.06, .95 * H, .12]), .10)], seed=9), 5200, pin=lambda v: ss(.026, 0, s.neckring(v, .088, .02, .28)) * .9, grow=.070, bend=.16, frames=34, holes=[(P([-.09, .56 * H, .13]), .030, 1.8)], tear=.035, spread=.075); s.shell = sh0
+    s.garment('gown', .018, keep, pt.cloth('#b3bcb8', '#6d7876', dirt=.60, wear=.15, pattern=pat, gore_at=[(P([.07, .93 * H, .12]), .07), (along(s, 'R', 1.0), .06)], seed=9), 5200, pin=lambda v: ss(.026, 0, s.neckring(v, .088, .02, .28)) * .9, grow=.095, bend=.16, frames=34, tear=.035, spread=.075); s.shell = sh0
     for k in 'LR':
         Wr, E = s.B['hand' + k][1], s.B['fore' + k][1]; u = unit(Wr - E); c = Wr - u * (.035 if k == 'L' else .09); w_ = .010 if k == 'L' else .026
         s.gear('cuff' + k, lambda fd, b, c=c, u=u, w_=w_: fd.add(lambda X, Y_, Z: np.maximum(np.abs(b(X, Y_, Z) - .003) - .0028, np.abs((X - c[0]) * u[0] + (Y_ - c[1]) * u[1] + (Z - c[2]) * u[2]) - w_), c - .06, c + .06, k=.001), pt.leather('#c9c9c0', .5, dirt=.4) if k == 'L' else gauze('#b7b3a4', .35, 3), 260, .0018, lo=c - .07, hi=c + .07)
@@ -308,7 +308,7 @@ def jason(out, res):
     pt.EAR = 1
     s = Person('jason', h=1.035, w=1.13, hip=.96, torso_=dict(prof='man', bulk=1.05, trap=1.15), limbs_=dict(arm=1.13, leg=1.05, muscle=1.08), head=dict(width=1.02, scale=.0098, moves=BOY, lids=(-.05, .015), eye=1.03, neck=1.13), hand_=dict(a=1.07, curl=.45), palm=1.07); H = s.h; at = s.at; Y = lambda y: y * H
     s.skins(base='#b98e72', lips='#9a6254', hair='#2c1f16', scalp=1, stubble=.40, brow=1.25, tris=(7000, 1700, 3000), head_dens=3.0); s.eyes('#5a4630')
-    crew(s, 2500, .018, 41); s.fig.meta = dict(hair='#3a2a1e')
+    crew(s, 3800, .015, 41); s.fig.meta = dict(hair='#3a2a1e')
     if only_face(s, out, res): return
     name = word('KRONOS', .083, Y(1.372), .062, '#b4b8b8')
     def shirt(q, c): r, h = plac(q, c, '#1c1e20', h=H); r = patch(q['rest'], r, -.012, Y(1.33), .034, arm=1); return r, h
@@ -338,9 +338,9 @@ KANE = dict(base='#b08e7c', lips='#8d625a', hair='#77787a', scalp=.9, stubble=.4
 def kane(out, res):
     pt.EAR = 1
     s = Person('kane', h=1.075, w=1.06, hip=.94, torso_=dict(prof='man', bulk=.97), limbs_=dict(arm=1.0, leg=.98), head=kane_head(), hand_=dict(a=1.05, curl=.45), palm=1.05); H = s.h; at = s.at; Y = lambda y: y * H
-    s.skins(**KANE); s.eyes('#8596a0'); ages(s, 1.0); crew(s, 2300, .015, 43, thin=.35); s.fig.meta = dict(hair='#8d8f91')
+    s.skins(**KANE); s.eyes('#8596a0'); ages(s, 1.0); crew(s, 3600, .011, 43, thin=.25); s.fig.meta = dict(hair='#8d8f91')
     if only_face(s, out, res): return
-    kane_clothes(s); s.finish(out, res=res)
+    kane_clothes(s); s.bodypart = None; s.finish(out, res=res)
 
 def mei(out, res):
     s = Person('mei', 'f', .955, .89, head=dict(width=.965, scale=.0091, moves=FEM + [(205, .18, .08, .16, 2.0), (172, .30, -.02, 0, 2.6), (152, 0, .12, -.06, 1.6), (9, 0, 0, -.22, 1.6), (168, 0, 0, -.10, 1.0), (1, 0, .02, -.30, 1.1), (98, .10, 0, 0, .8), (50, .10, .06, .10, 1.8), (61, -.03, .02, 0, .7), (107, 0, -.06, 0, .9)], lids=(-.13, -.01), eye=1.06, neck=.80, skull=.96), hand_=dict(a=.89, curl=.45)); H = s.h; at = s.at; Y = lambda y: y * H
@@ -350,7 +350,7 @@ def mei(out, res):
 
 def nora(out, res):
     s = Person('nora', 'f', 1.14, .92, (1.34, 1.34), head=dict(width=.90, scale=.0095, moves=FEM + [(205, -.16, .10, -.48, 2.4), (152, 0, -.45, 0, 2.2), (50, .05, .1, 0, 1.6), (105, 0, -.05, .10, 1.6)], gape=.10, lids=(.10, .03), eye=1.10, neck=.80, skull=.97), grow_head=1.03, hand_=dict(a=1.04, curl=.35, claw=.22, bony=1), palm=1.15, limbs_=dict(arm=.82, leg=.86), torso_=dict(bulk=.86, lean=1.0)); H = s.h; at = s.at; Y = lambda y: y * H
-    s.skins(base='#b8aea2', dead=.55, lips='#7c5f5c', hair='#4a433c', scalp=.75, veins=.8, tris=(7000, 2200, 5200), head_dens=3.0, nails='#8d8074', seed=53); s.eyes(dead=1); ages(s, .8, .6); fall_hair(s, 420, .50, 53); s.fig.meta = dict(hair='#574f46')
+    s.skins(base='#b8aea2', dead=.55, lips='#7c5f5c', hair='#4a433c', scalp=.95, veins=.8, tris=(7000, 2200, 5200), head_dens=3.0, nails='#8d8074', seed=53); s.eyes(dead=1); eye0 = s._eye; s._eye = lambda q: (lambda e: dict(e, col=mix(e['col'], hexc('#d3dad8') * (.55 + .45 * q['ao'])[:, None], .62)))(eye0(q)); ages(s, .8, .6); fall_hair(s, 640, .50, 53); s.fig.meta = dict(hair='#574f46')
     if only_face(s, out, res): return
     nora_clothes(s); s.finish(out, res=res)
 
