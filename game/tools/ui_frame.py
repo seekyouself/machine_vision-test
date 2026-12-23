@@ -153,10 +153,10 @@ def frame():
     tube([P(x, y, o).translation for x, y, o in ((9.86, 2.2, 0.12), (9.86, 2.6, 0.24), (9.84, 6.2, 0.22), (9.86, 7.0, 0.12))], 0.04, MATS["copper"])
     for y in (3.9, 5.1, 6.3):
         rect(0.42, y - 0.05, 0.60, y + 0.05, 0.05, 0.28, "steelw", 0.02), rect(9.77, y - 0.045, 9.94, y + 0.045, 0.05, 0.27, "steelw", 0.02)
-    rect(0.95, 2.79, 2.25, 2.99, 0.10, 0.14, "brassw", 0.02), text(P(1.60, 2.895, 0.145), "E. MARLOW", 0.34, MATS["void"], depth=0.004)
-    text(P(4.60, 2.88, 0.105), "CONDITION", 0.34, MATS["engrave"], depth=0.004), text(P(8.14, 2.88, 0.105), "EQUIPPED", 0.34, MATS["engrave"], depth=0.004)
-    rect(11.0, 8.24, 14.5, 8.60, 0.08, 0.125, "brassw", 0.02), text(P(12.75, 8.425, 0.13), "HOLLIN BAY HARBOR POLICE  FIELD KIT 17", 0.32, MATS["void"], depth=0.004)
-    text(P(5.1, 7.02, 0.075), "- NOTES -", 0.28, MATS["engrave"], depth=0.003)
+    rect(0.95, 2.79, 2.25, 2.99, 0.10, 0.14, "brassw", 0.02), text(P(1.60, 2.895, 0.145), "E. 马洛", 0.32, MATS["void"], depth=0.004)
+    text(P(4.60, 2.88, 0.105), "身体状况", 0.32, MATS["engrave"], depth=0.004), text(P(8.14, 2.88, 0.105), "手持装备", 0.32, MATS["engrave"], depth=0.004)
+    rect(11.0, 8.24, 14.5, 8.60, 0.08, 0.125, "brassw", 0.02), text(P(12.75, 8.425, 0.13), "霍林湾警察局　勤务装备 17", 0.32, MATS["void"], depth=0.004)
+    text(P(5.1, 7.02, 0.075), "·　说明　·", 0.27, MATS["engrave"], depth=0.003)
     lamp("AREA", (-9, -9, 9), 5200, (1, 0.80, 0.55), 3.0, aim=(-1, 0, 0)), lamp("AREA", (11, -7, -1), 900, (0.50, 0.68, 1), 4.0, aim=(4, 0, 0)), lamp("AREA", (0, -14, 0), 520, (1, 0.9, 0.75), 9.0, aim=(0, 0, 0))
 
 
@@ -182,8 +182,7 @@ def panel():
         for (a, b), (c, d) in (((0.02, 0.02), (1.15, 0.24)), ((0.02, 0.02), (0.24, 1.15))):
             rect(min(X(a), X(c)), min(Y(b), Y(d)), max(X(a), X(c)), max(Y(b), Y(d)), -0.1, 0.16, "brassw", 0.05)
         screw(X(0.95), Y(0.13), 0.16, 0.06, "steelw"), screw(X(0.13), Y(0.95), 0.16, 0.06, "steelw")
-    text(P(13.55, 1.09, 0.03), "FIELD KIT 17", 0.40, MATS["engrave"], depth=0.004)
-    text(P(10.6, 7.23, 0.075), "- NOTES -", 0.28, MATS["engrave"], depth=0.003)
+    text(P(10.6, 7.23, 0.075), "·　说明　·", 0.27, MATS["engrave"], depth=0.003)
     tube([P(x, y, o).translation for x, y, o in ((5.90, 2.6, 0.12), (5.88, 2.9, 0.24), (5.88, 6.2, 0.22), (5.90, 6.7, 0.12))], 0.04, MATS["copper"])
     for y in (3.4, 4.6, 5.8):
         rect(5.80, y - 0.045, 5.97, y + 0.045, 0.05, 0.27, "steelw", 0.02)
@@ -225,8 +224,7 @@ def dialog():
 def logo():
     worn("logometal", (0.20, 0.155, 0.10), (0.60, 0.48, 0.30), 2.0, 0.34, 0.9)
     text(P(8, 3.7), "霍林湾", 5.6, MATS["logometal"], depth=0.16)
-    kit.FONT = str(FONTS / "type.ttf")
-    text(P(8, 6.55), "H O L L I N   B A Y", 1.05, MATS["logometal"], depth=0.07)
+    text(P(8, 6.35), "生　存　恐　怖", 1.55, MATS["logometal"], depth=0.07)
     for o in bpy.context.scene.objects:
         if o.type == "FONT":
             o.data.bevel_depth, o.data.bevel_resolution = (0.035 if o.data.size > 2 else 0.006), 3
