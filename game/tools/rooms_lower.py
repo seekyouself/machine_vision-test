@@ -217,7 +217,7 @@ def hall_materials():
     textured("coffer", "plastered_wall_04", 2.2, (.40, .37, .29)), textured("cofferdeep", "plastered_wall_04", 2.2, (.13, .20, .17))
     polished("rail", "black_walnut_veneer_01", 1.3, (.50, .27, .17), (.10, .4), .6), plain("moonglass", (.10, .17, .30), .5, emit=.30), plain("dimglass", (.05, .085, .15), .5, emit=.16), plain("lead", (.10, .105, .115), .55, .85)
     plain("ropered", (.16, .012, .012), .9), plain("opalbig", (1, .66, .34), .4, emit=3.2), plain("steelgrey", (.13, .15, .14), .42, .3), plain("bluelamp", (.05, .16, .9), .3, emit=2.2), plain("canvas", (.17, .16, .12), .95)
-    lines = ("ST. AGNES HOSPITAL", "PIER THREE", "ALDER PARK", "SUBWAY, LINE 2", "ST. AGNES HOSPITAL", "CUSTOMS SQUARE")
+    lines = ("CITY HOSPITAL", "PIER THREE", "RIVERSIDE PARK", "SUBWAY, LINE 2", "CITY HOSPITAL", "FOUNDERS SQUARE")
     for i, s in enumerate(lines):
         def draw(im, d, i=i, s=s):
             from PIL import Image
@@ -225,17 +225,18 @@ def hall_materials():
             ph = Image.open(I.PRINTS / f"photo{i}.jpg").convert("RGB")
             w = min(ph.size)
             ph = ph.crop(((ph.size[0] - w) // 2, 0, (ph.size[0] + w) // 2, w)).resize((340, 340))
-            im.paste(ph, (40, 100)), line(d, 210, 470, "LAST SEEN:", font("sans", 30)), line(d, 210, 512, s, font("sans", 31), "#8c1712" if "AGNES" in s else "#181410")
+            im.paste(ph, (40, 100)), line(d, 210, 470, "LAST SEEN:", font("sans", 30)), line(d, 210, 512, s, font("sans", 31), "#8c1712" if "HOSPITAL" in s else "#181410")
         art(f"missing{i}", draw, (420, 550), rough=.7, dirt=.15)
     def duty(im, d):
-        line(d, 300, 50, "HARBOR PRECINCT  /  DUTY ROSTER", font("sans", 28)), line(d, 300, 96, "OCTOBER 12  -  NIGHT", font("type", 34))
-        for i, (a, b) in enumerate((("HALL", "FRONT DESK"), ("ORTIZ", "HOLDING CELLS"), ("BRANDT", "CAR 17"), ("MILO", "EVIDENCE"), ("KOVACS", "HOSPITAL"))):
+        line(d, 300, 50, "CHANNEL 6  /  ON DUTY TONIGHT", font("sans", 28)), line(d, 300, 96, "SEPTEMBER 27", font("type", 34))
+        for i, (a, b) in enumerate((("DORIS", "FRONT DESK"), ("ORTIZ", "STUDIO"), ("BRANDT", "CONTROL"), ("MILO", "ROOF"), ("L. SHAW", "OUT - PARK"))):
             y = 170 + i * 84
             d.line((30, y + 40, 570, y + 40), fill="#7b7566", width=2), d.text((50, y - 14), a, font=font("type", 38), fill="#181410"), d.text((290, y - 14), b, font=font("type", 34), fill="#181410")
         d.text((40, 640), "NOBODY CAME TO", font=font("type", 52), fill="#a01410"), d.text((40, 700), "RELIEVE US.", font=font("type", 52), fill="#a01410")
     art("duty", duty, (600, 790), rough=.7, dirt=.15)
     def plate(im, d):
-        im.paste("#0c2238", (0, 0, 1000, 200)), d.rectangle((12, 12, 988, 188), outline="#d8d2bd", width=6), line(d, 500, 72, "HARBOR PRECINCT", font("sans", 74), "#e8e2cf"), line(d, 500, 146, "ALL VISITORS REPORT TO THE FRONT DESK", font("sans", 38), "#e8e2cf")
+        im.paste("#0c2238", (0, 0, 1000, 200)), d.rectangle((12, 12, 988, 188), outline="#d8d2bd", width=6), line(d, 430, 72, "HARBOR BROADCASTING", font("sans", 64), "#e8e2cf"), line(d, 430, 146, "ALL VISITORS REPORT TO THE FRONT DESK", font("sans", 30), "#e8e2cf")
+        d.ellipse((830, 28, 974, 172), fill="#c23318"), line(d, 902, 98, "6", font("sans", 120), "#f4ead2")
     art("desk", plate, (1000, 200), rough=.4, dirt=.2, emit=.05)
 
 
@@ -588,7 +589,8 @@ def mattress(x, z, a, y=0.0, blanket=None):
 
 
 def room_police():
-    hall_materials()
+    import rooms_bw_tv as TV
+    hall_materials(), TV.prints()
     I.printed("clocklit", "clockface.jpg", .3, 1.0, emit=.10, dirt=.15)
     m, n = new_mat("domeglass")                                            # frosted by dirt, moon behind it
     pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
@@ -695,13 +697,13 @@ def room_police():
     framed_door(Ds, 1.46, 2.05), box(E, (-.4, .30, 2.0), (1.4, .36, 3.0), MATS["dimglass"])
     for s in (-1, 1):
         I.knob(Ds @ T((0, .02, 0)), s * .07, 1.02), box(Ds, (-.006 + s * .0, .005, 0), (.006, .021, 2.05), MATS["black"])
-    text(E @ T((.5, -.075, 3.42)), "LONG ROOM", .16, MATS["bronzebright"], depth=.012)
+    text(E @ T((.5, -.075, 3.42)), "STUDIO 1", .16, MATS["bronzebright"], depth=.012)
     G = W @ T((-.5, .10, 0))
     for i in range(24):
         cylinder(G @ T((-.86, .02, .06 + i * .112)) @ RY(90), .058, 1.72, MATS["shutter"], n=10)
     for s in (-1, 1):
         box(G, (s * .86 - .05, -.09, 0), (s * .86 + .05, .08, 2.6), MATS["iron"], .008)
-    box(G, (-.92, -.16, 2.32), (.92, .10, 2.74), MATS["shutter"], .03), box(G, (-.86, -.05, .0), (.86, .06, .09), MATS["iron"], .01), quad(W @ T((-.5, -.075, 3.34)), 1.25, .31, "sg_records")
+    box(G, (-.92, -.16, 2.32), (.92, .10, 2.74), MATS["shutter"], .03), box(G, (-.86, -.05, .0), (.86, .06, .09), MATS["iron"], .01), text(W @ T((-.5, -.075, 3.34)), "NEWSROOM", .16, MATS["bronzebright"], depth=.012)
     Kp = W @ T((-1.725, -.04, 1.28))
     box(Kp, (-.11, -.08, -.17), (.11, 0, .17), MATS["ironplate"], .012), box(Kp, (-.075, -.085, .06), (.075, -.078, .13), MATS["black"]), box(Kp, (-.02, -.095, .09), (.02, -.085, .11), MATS["redglow"])
     for i in range(12):
@@ -723,12 +725,12 @@ def room_police():
     I.reception(D, 2.3, .82, 1.05), I.reception(at(-5.35, 4.55, 0, 180), .5, .4, 1.05) if False else None
     I.bankers_lamp(at(-4.72, 4.42, 1.10, 170)), I.typewriter(at(-3.02, 4.38, 1.10, 10)), papers(-4.35, 4.25, 1.105, 4, .08), put("vintage_telephone_wall_clock", (-4.05, 4.45, 1.10, 200), s=.8), put("clipboard", (-3.6, 4.45, 1.10, 20)), put("vintage_radio_transceiver", (-3.55, 4.62, 1.10, 185), s=.8)
     tube([at(-4.05, 4.5, 1.14).translation, at(-4.35, 4.80, 1.08).translation, at(-4.6, 4.95, .55).translation, at(-4.72, 5.12, .62).translation], .007, MATS["black"])
-    put("modern_arm_chair_01", (-4.15, 5.65, 0, 150)), A.corpse("sit_cop", -4.95, 5.35, 160, pool=1.1, seed=3), box(at(-4.80, 5.02, .64, 30) @ RX(60), (-.022, -.02, -.10), (.022, .02, .10), MATS["bakelite"], .012)
+    put("modern_arm_chair_01", (-4.15, 5.65, 0, 150)), A.corpse("sit_woman", -4.95, 5.35, 160, pool=1.1, seed=3), box(at(-4.80, 5.02, .64, 30) @ RX(60), (-.022, -.02, -.10), (.022, .02, .10), MATS["bakelite"], .012)
     for i, (x, n_, o) in enumerate(((-5.55, 4, None), (-3.5, 4, 1), (-3.02, 4, None), (-2.54, 3, None))):
         filing(at(x, 6.6, 0, 180), n_, o)
     for x, y in ((-3.5, 1.42), (-3.02, 1.42)):
         put("cardboard_box_01", (x, 6.6, y, rnd.uniform(-8, 8)))
-    A.picture(SO @ T((4.55, -.035, 2.2)), "sg_wanted", .5, 2, 0), I.corkboard(SO @ T((3.2, -.03, 2.35)), 1.3, .85)
+    A.picture(SO @ T((4.62, -.035, 2.25)), "bwx_star", .62, 2, 0), TV.lobby(), I.corkboard(SO @ T((3.2, -.03, 2.35)), 1.3, .85)
     Sg = SO @ T((3.75, -.10, 3.45))                                        # precinct sign bolted to the old wall
     box(Sg, (-1.55, -.03, -.31), (1.55, .10, .31), MATS["iron"], .008), quad(Sg @ T((0, -.034, 0)), 3.0, .58, "lower_desk")
     for x in (2.05, 5.75):                                                 # panelled upper walls
@@ -783,7 +785,7 @@ def gallery(N, SO):
         X_ = (lambda z: -z) if s < 0 else (lambda z: z)
         box(F, (-7.0, 0, 0), (7.0, .2, CEIL), MATS["hallplaster"]), box(F, (-7.0, -.025, G2), (7.0, .02, G2 + 1.35), MATS["tilegreen"]), box(F, (-7, -.045, G2), (7, 0, G2 + .22), MATS["marbledark"], .008), box(F, (-7, -.045, G2 + 1.35), (7, 0, G2 + 1.41), MATS["bronze"], .008)
         moulding(F, -7, 7, 7.95, ((.05, .05), (.08, .04), (.05, .10), (.08, .16)), "hallstone")
-        framed_door(F @ T((X_(1.5), -.03, G2)), 1.12, 2.2, sign="CHIEF" if s > 0 else "WEST WING")
+        framed_door(F @ T((X_(1.5), -.03, G2)), 1.12, 2.2, sign="OFFICES" if s > 0 else "MAKE-UP")
         for z in (-5.6, -3.175, -.725, 4.175):
             P = F @ T((X_(z), -.02, G2))
             box(P, (-.16, -.05, 1.41), (.16, 0, 3.72), MATS["marblewhite"], .008), box(P, (-.20, -.09, 3.55), (.20, 0, 3.76), MATS["bronzebright"], .012)

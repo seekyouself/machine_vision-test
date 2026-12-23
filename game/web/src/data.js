@@ -61,8 +61,8 @@ export const WEAPONS = {
   handgun: { ammo: 'ammo9', mag: 12, dmg: 19, range: 16, rate: 0.36, reload: 1.3, recoil: 1.0, noise: 13, poise: 14 },
   shotgun: { ammo: 'shells', mag: 6, dmg: 15, pellets: 7, spread: 0.13, range: 8, rate: 1.0, reload: 2.2, recoil: 1.7, noise: 17, poise: 22, falloff: 2.2 },
   magnum: { ammo: 'ammo44', mag: 6, dmg: 160, range: 18, rate: 0.95, reload: 1.9, recoil: 2.0, noise: 18, poise: 130, pierce: true },
-  smg: { ammo: 'ammo9', mag: 30, dmg: 12, range: 13, rate: 0.09, reload: 1.8, recoil: 0.5, noise: 15, poise: 11, auto: true, as: 'shotgun' },
-  spear: { ammo: 'spears', mag: 1, dmg: 120, range: 14, rate: 0.5, reload: 1.6, recoil: 0.7, noise: 0, poise: 110, pierce: true, as: 'shotgun', silent: true },
+  smg: { ammo: 'ammo9', mag: 30, dmg: 12, range: 13, rate: 0.09, reload: 1.8, recoil: 0.5, noise: 15, poise: 11, auto: true },
+  spear: { ammo: 'spears', mag: 1, dmg: 120, range: 14, rate: 0.5, reload: 1.6, recoil: 0.7, noise: 0, poise: 110, pierce: true, silent: true },
 };
 
 /** speed m/s, sight m, poise = damage taken before staggering */
@@ -79,7 +79,7 @@ export const ENEMIES = {
   // behind a shield: go for the legs, get round it, or break it with a shotgun.
   riot: { name: '盾警', voice: 'groan', hp: 190, speed: 0.66, wander: 0.3, turn: 1.3, radius: 0.30, sight: 8, reach: 0.80, grab: true, bite: 8, poise: 60, knock: 0.10, legs: true, shield: true },
   // people with guns: gun.aim is the time there is to get out of the line.
-  cleaner: { name: '清理队员', voice: 'hurt', hp: 110, speed: 1.5, wander: 0, turn: 3.2, radius: 0.28, sight: 12, reach: 0, poise: 30, knock: 0.1, gun: { model: 'shotgun', range: 9, near: 2.5, aim: 0.9, burst: 3, gap: 0.14, dmg: 7, mag: 9, cool: 1.8, reload: 2.4 } },
+  cleaner: { name: '清理队员', voice: 'hurt', hp: 110, speed: 1.5, wander: 0, turn: 3.2, radius: 0.28, sight: 12, reach: 0, poise: 30, knock: 0.1, gun: { model: 'smg', range: 9, near: 2.5, aim: 0.9, burst: 3, gap: 0.14, dmg: 7, mag: 9, cool: 1.8, reload: 2.4 } },
   kane: { name: '凯恩', voice: 'hurt', hp: 300, speed: 1.6, wander: 0, turn: 3.4, radius: 0.28, sight: 20, reach: 0, poise: 60, knock: 0, boss: true, next: 'kane2', gun: { model: 'handgun', range: 12, near: 3, aim: 0.9, burst: 2, gap: 0.22, dmg: 10, mag: 6, cool: 1.5, reload: 2.0 } },
   kane2: { name: '凯恩', voice: 'roar', mutter: 'growl', hp: 600, speed: 1.55, wander: 0.5, turn: 2.6, radius: 0.36, sight: 30, reach: 1.6, swipe: 22, swipeTime: 1.0, cool: 1.1, charge: 4.4, stun: 2.0, poise: 150, knock: 0, boss: true, next: 'kane3' },
   kane3: { name: '凯恩', voice: 'roar', mutter: 'scream', hp: 400, speed: 1.85, wander: 0.5, turn: 2.8, radius: 0.36, sight: 30, reach: 1.6, swipe: 22, swipeTime: 0.9, cool: 0.9, charge: 5.0, stun: 2.4, leap: [3.0, 5.0], leapDmg: 22, poise: 150, knock: 0, boss: true },

@@ -17,7 +17,7 @@ async function pull(g, key, n, t) { const F = g.fight, v = (F[key] = Math.min(n,
 /** Waits for the charge; says so when it is not there yet. */
 const ready = (g, key, s, t) => { const F = g.fight, left = (F[key] ?? -1) - F.t; if (left > 0) { g.audio.play('deny'); g.ui.hint(`${t}　${Math.ceil(left)}`); return false; } F[key] = F.t + s; return true; };
 /** Holds the boss still for s seconds; k is what a bullet is worth meanwhile, a knife always counts for 45. */
-function freeze(g, e, s, k, colour, each) { if (e.held) release(e); if (colour) tint(e, colour, 0.5); const until = g.t + s; e.set('stagger'); e.stagLen = s; hold(g, e, (n, h) => proto(e).hurt.call(e, h.weapon === 'knife' ? 45 : n * k, { ...h, poise: 0 }), (dt) => { e.calm = 0; e.t = Math.min(e.t + dt, s * 0.5); e.pose(dt); each?.(dt); if (g.t > until) { release(e); if (colour) tint(e); e.set('chase'); } }); }
+function freeze(g, e, s, k, colour, each) { if (e.held) release(e); if (colour) tint(e, colour, 0.5); const until = g.t + s; e.set('stagger'); e.stagLen = s; hold(g, e, (n, h) => proto(e).hurt.call(e, k && h.weapon === 'knife' ? 45 : n * k, { ...h, poise: 0 }), (dt) => { e.calm = 0; e.t = Math.min(e.t + dt, s * 0.5); e.pose(dt); each?.(dt); if (g.t > until) { release(e); if (colour) tint(e); e.set('chase'); } }); }
 
 
 export const FIGHTS = {
@@ -30,14 +30,15 @@ export const FIGHTS = {
     } })),
     hooks: {
       onEnter: async (g) => {
-        if (!g.flag('got_chipA') || !g.flag('got_chipB') || g.flag('reaper1')) return; const again = g.flag('seen_reaper1'); if (!again) { g.audio.play('ice'); g.shake(1); } await begin(g, 'reaper1', CUTS.reaper1, { empty: true, stops: 0 }); g.audio.play('roar'); g.spawn('boss'); g.ui.hint('甩开他');
+        if (g.flag('reaper1') && boss(g)) g.drop(boss(g));
+        if (!g.flag('got_chipA') || !g.flag('got_chipB') || g.flag('reaper1') || fighting(g, 'reaper1')) return; const again = g.flag('seen_reaper1'); if (!again) { g.audio.play('ice'); g.shake(1); } await begin(g, 'reaper1', CUTS.reaper1, { empty: true, stops: 0 }); g.audio.play('roar'); g.spawn('boss'); g.ui.hint('甩开他');
       },
       sealed: (g, d) => (fighting(g, 'reaper1') && d.back === 'm_bridge' ? ['大厅的卷帘落着，锁灯是红的。'] : null),
       onKneel: (g) => { if (fighting(g, 'reaper1')) g.fight.stops++; },
       onStep: async (g) => { const F = g.fight; if (!fighting(g, 'reaper1') || (F.stops < 3 && F.t < 75)) return; end(g, 'boss'); g.setFlag('reaper1'); g.audio.play('unlock'); g.ui.hint('连廊大厅的锁灯变绿了'); },
     },
   },
-  m_bridge: { hooks: { sealed: (g, d) => (g.flag('reaper1') && !g.flag('twoKeys') && d.back === 'm_ring2' ? ['卷帘在身后落下来了。他在外面一下一下地抬。'] : null) } },
+  m_bridge: { hooks: { sealed: (g, d) => (g.flag('reaper1') && !g.flag('twoKeys') && g.has('chipA') && g.has('chipB') && d.back === 'm_ring2' ? ['卷帘在身后落下来了。他在外面一下一下地抬。'] : null) } },
 
   // 2 ---- 电视台：清理队
   tv_stud: {
@@ -67,7 +68,7 @@ export const FIGHTS = {
     hooks: {
       sealed: locked('reaper2', '他挡在那边。'),
       onEnter: async (g) => { if (!g.flag('moved') || g.flag('reaper2')) return; await begin(g, 'reaper2', CUTS.reaper2_in, { empty: true }); g.spawn('boss'); g.ui.hint('引他踩上第三轨，再合总闸'); },
-      onFist: async (g) => { if (fighting(g, 'reaper2') && first(g, 'cut_fist')) g.ui.hint('左拳举到肩上。那是队里的手势'); },
+      onFist: async (g) => { if (fighting(g, 'reaper2') && first(g, 'cut_fist')) g.ui.hint(CUTS.fist.join('　'), 4500); },
     },
   },
 
@@ -136,7 +137,7 @@ export const FIGHTS = {
       onStep: async (g) => {
         const F = g.fight, dt = g.dt; if (!fighting(g, 'nora')) return; const e = boss(g), c = at(g, 'centrifuge'), s = g.world.def.spots.find((q) => q.id === 'nora');
         if (e) { s.at[0] = e.pos.x; s.at[1] = e.pos.z; const L = F.lure, sly = L && F.seg > 0 && L.id === F.firstLure; if (L && F.t > L.to) F.lure = null; else if (L && F.t > L.from && !sly && e.mode !== 'listen') { e.heard = { x: L.x, z: L.z }; if (dist(e.pos, L.x, L.z) < 1.0) { F.lure = null; g.audio.play('slam'); e.set('listen'); e.t = -0.8; } } else if (F.on && !(F.busy > F.t) && F.t > (F.next ?? 7)) { F.next = F.t + [9, 6.5, 4.5][F.seg]; e.heard = { x: c[0], z: c[1] }; if (e.mode === 'listen') e.set('chase'); }
-          if (F.on && dist(e.pos, ...c) < 1.15 && e.mode !== 'stagger') { F.on = false; F.run = 0; g.audio.play('slam'); g.shake(0.3); e.set('listen'); e.t = -1; F.busy = F.t + 8; g.ui.hint('她把离心机打停了'); } }
+          if (F.on && !(F.busy > F.t) && dist(e.pos, ...c) < 1.15 && e.mode !== 'stagger') { F.on = false; F.run = 0; g.audio.play('slam'); g.shake(0.3); e.set('listen'); e.t = -1; F.busy = F.t + 8; g.ui.hint('她把离心机打停了'); } }
         if (F.on) { F.run += dt; if ((F.hum = (F.hum ?? 0) - dt) < 0) { F.hum = 5; g.ui.hint(`离心机　第 ${F.seg + 1} 段　${Math.min(20, F.run | 0)} / 20`); } } if (F.run < 20) return; F.run = 0; F.seg++; g.s.spun = F.seg; g.audio.play('bell'); if (F.seg < 3) return g.ui.hint(`第 ${F.seg} 段完成`);
         end(g); g.lock++; try { if (e) { await g.ui.say(CUTS.nora_done); g.drop(e); } g.setFlag('vaccine'); await g.ui.say(CUTS.cured); g.s.hp = Math.max(g.s.hp, 60); g.s.poison = false; await grant(g, 'vaccine2'); await say(g, '三楼的铁栅升起来了。'); } finally { g.lock--; }
       },
@@ -174,7 +175,7 @@ export const FIGHTS = {
     hooks: {
       sealed: () => ['防火门落下来了。'],
       onEnter: async (g) => { g.s.hold = true; await begin(g, 'rail', [...CUTS.rail, ...(g.flag('aired') ? CUTS.rail_may : ['货棚里没有人。地上有十一条剪断的蓝腕带。'])], { stage: 1 }); g.spawn('boss'); g.ui.hint('给三只电容柜充电'); },
-      onStep: (g) => { const F = g.fight, e = boss(g); if (!fighting(g, 'rail') || !e) return; if (g.flag('gaveDose') && F.t > (F.gift ??= 30)) { F.gift = F.t + 30; g.put(g.s.inv, 'ammo9', 12, 0, true); g.ui.hint('杰森从吊机上扔下来一盒子弹'); } if (e.hp <= 1 && !e.held) { if (F.stage < 3) { e.hp = 500; freeze(g, e, 4, 0.2); g.ui.hint('他跪了一下，又站了起来'); } else if (F.stage === 3) down(g, e); } if (F.stage === 4 && F.t > F.ask) { F.ask = F.t + 30; g.ui.hint('杰森：艾琳！'); } },
+      onStep: (g) => { const F = g.fight, e = boss(g); if (!fighting(g, 'rail') || !e) return; if (g.flag('gaveDose') && F.t > (F.gift ??= 30)) { F.gift = F.t + 30; g.put(g.s.inv, 'ammo9', 12, 0, true); g.ui.hint('杰森从吊机上扔下来一盒子弹'); } if (e.hp <= 1 && !e.held) { if (F.stage < 3) { e.hp = 500; freeze(g, e, 4, 0); g.ui.hint('他跪了一下，又站了起来'); } else if (F.stage === 3) down(g, e); } if (F.stage === 4 && F.t > F.ask) { F.ask = F.t + 30; g.ui.hint('杰森：艾琳！'); } },
     },
   },
 };

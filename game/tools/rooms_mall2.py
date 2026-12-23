@@ -8,8 +8,8 @@ from interiors import RX, RY, S, at, flat, lathe, papers, pipe_run, put, quad, t
 from kit import MATS, RZ, T, box, cylinder, lamp, mesh, plain, rnd
 from mathutils import Matrix, Vector
 from rooms_deep import bottles
-from rooms_mall import (H2, V3, band, bear, boxes, cart, chairs, cot, counter, crate, d_glass, d_shut, d_steel, flood, globe, gondola, goods, group, hole, letters, lying_mannequin, mannequin, neon, planter,
-                        post, pr, rack, reg, rope, sheet, sheeted, shelf, shell, shutter, table, tape)
+from rooms_mall import (H2, V3, band, bear, boxes, cart, chairs, cot, counter, crate, d_glass, d_shut, d_steel, fill, flood, globe, gondola, goods, group, hole, letters, lying_mannequin, mannequin, neon, planter,
+                        post, pr, rack, reg, rope, sheet, sheeted, shelf, shell, shutter, table, tape, themed)
 
 PY = "rooms_mall2.py"
 MOON, WARM, COLD, GREEN = (.42, .60, 1.0), (1, .68, .36), (.80, .92, 1.0), (.75, .95, .80)
@@ -66,6 +66,9 @@ def room_dock():
     D = at(-6, 2.8, -1.0, 90)                                                     # the side gate, chain cut
     K.door_swing(D, 1.4, 2.3, "rustpaint", ajar=14), K.chain(D @ Vector((-.2, -.10, 1.1)), D @ Vector((-.35, -.16, .1)), .02), sheet(D @ T((1.25, 0, 1.7)), "ml_dock", .8)
     truck_rear(-3.95, -1.35, .62, 8.45)
+    for x, a in ((-1.28, 90), (-4.02, -90)):                                      # the carrier's name down both sides
+        G = at(x, 4.5, 0, a)
+        box(G, (-3.6, -.012, .85), (3.6, 0, 1.75), MATS["mwhite"]), box(G, (-3.6, -.016, .85), (3.6, 0, .95), MATS["wbB"]), letters(G @ T((0, -.018, 1.34)), "KRONOS PHARMA", .55, "wbB", "black", .003), letters(G @ T((0, -.012, .55)), "COLD CHAIN  -  DO NOT DELAY", .18, "mwhite", "bold", .003)
     # inside the trailer: what came in on September 28, what was to go out
     for i, (x, z) in enumerate(((-3.55, 4.6), (-3.55, 5.3), (-2.9, 6.4), (-1.75, 6.0), (-2.2, 6.6), (-3.5, 6.2))):
         y = crate(x, z, 90 if i % 2 else 0)
@@ -91,19 +94,42 @@ def room_dock():
     put("metal_office_desk", (4.4, 2.9, 0, -90)), desk_lamp(4.5, 2.4, .75, -90, 40), put("clipboard", at(4.3, 3.1, .75, 70)), papers(4.35, 2.9, .755, 5, .2), put("vintage_telephone_wall_clock", W("E", 3.6, 1.5), wall=True), chairs([(3.4, 3.0, 80)], "metal_stool_01")
     sheet(W("E", 2.2, 1.9), "ml_list", .5, 2), sheet(W("E", -3.6, 1.8), "ml_safe", .8), put("hand_truck", (3.4, -.9, 0, 200)), put("fire_alarm", W("E", .1, 1.6), wall=True)
     put("steel_frame_shelves_01", (5.4, 6.4, 0, -90))
+    # a queue of loaded trolleys at the tail of the lorry, straps, delivery notes, hoist chain, tyre marks
+    for k, (x, z, a) in enumerate(((-2.2, -2.0, 4), (-1.0, -2.4, -14), (.3, -2.1, 10))):
+        G = at(x, z, 0, a)
+        box(G, (-.42, -.62, .16), (.42, .62, .21), MATS["ironplate"], .01), tube([G @ Vector(p) for p in ((-.38, -.60, .2), (-.38, -.68, 1.0), (.38, -.68, 1.0), (.38, -.60, .2))], .018, MATS["chrome"])
+        for u in (-.34, .34):
+            for v in (-.5, .5):
+                cylinder(G @ T((u - .02, v, .08)) @ RY(90), .08, .04, MATS["rubber"], n=16)
+        q = G.translation
+        h = crate(q.x, -q.y, a + 90, .21, .66, .54, .46)
+        h = crate(q.x, -q.y, a + 88, h, .66, .54, .46) if k != 1 else h
+        for u in (-.16, .16):
+            box(G, (u - .025, -.345, .21), (u + .025, .345, h + .004), MATS["yellowline"])
+        quad(G @ T((0, 0, h + .008)) @ RZ(12) @ RX(-90), .21, .29, "doc1")
+    for u in (-2.75, -1.75):                                                # straps over the stack on the pallet
+        box(Matrix(), (u - .03, 5.95, .1), (u + .03, 7.22, 1.17), MATS["yellowline"])
+    tube([V3(-.4, 4.2, -5.8), V3(4.6, 4.2, -5.8)], .07, MATS["yellowline"]), box(at(1.2, -5.8, 3.7), (-.2, -.16, 0), (.2, .16, .42), MATS["yellowline"], .03), K.chain(V3(1.2, 3.7, -5.8), V3(1.2, 1.9, -5.8), .0, .018), tube([V3(1.2, 1.9, -5.8), V3(1.28, 1.78, -5.8), V3(1.2, 1.68, -5.8), V3(1.1, 1.76, -5.8)], .022, MATS["steel"])
+    for x in (-4.9, -5.6):
+        for k in range(5):
+            flat(x, 2.2 + k * 1.3, -.995, .22, 1.2, "soot", rnd.uniform(-3, 3))
+    for x, z, a in ((2.4, -2.6, 0), (3.6, -3.6, 8)):
+        put("cardboard_box_01", (x, z, 0, a))
+    papers(-.8, -3.6, .003, 9, .6, ("doc0", "doc1", "doc3")), sheet(W("N", 2.6, 1.8), "ml_dock", 1.1), sheet(W("N", .9, 1.7), "ml_list", .5, 2), letters(W("N", -3.2, 2.6), "BAY 1", .5, "yellowline", "black", .004), lamp("SPOT", V3(-1.0, 4.2, -4.2), 260, (1, .80, .55), .08, aim=V3(-1.2, .4, -1.6), angle=80, blend=.7)
     A.corpse("sit_worker", 1.35, -5.0, 60, pool=.9), A.trace(.6, -3.6, "drag0", 1.0, 30), A.trace(-1.0, -1.2, "drag1", 1.0, 150), flat(-2.4, .1, .006, 1.4, 1.0, "blood"), A.garment(2.2, .7), A.shoe(1.7, 5.4, side=True), A.shoe(-.6, -2.2), band(1.1, 4.7, "B"), band(3.6, 1.2, "W")
     put("painted_wooden_bench", (.0 + 3.0, 7.9, 0, 180)), put("Barrel_01", (1.3, 7.8)), put("plastic_crate_01", (5.3, 5.0, 0, 5)), put("plastic_crate_02", (5.3, 5.0, .33, 25))
     pipe_run([(-5.8, 4.1, -8.0), (5.8, 4.1, -8.0)], .09), pipe_run([(-.6, 4.25, -8.4), (-.6, 4.25, 8.4)], .13, "ironplate")
     for z in (-6.4, -2.4, 1.6, 5.6):
         box(Matrix(), (-6, -z - .12, 4.2), (6, -z + .12, 4.62), MATS["concbase"])
-    for x, z, k in ((3.2, -4.6, 1), (3.2, 3.6, 0), (-3.4, -4.6, .9)):
-        I.ceiling_lamp(at(x, z, 4.6), 1.0, bool(k), 70 * k)
+    for x, z, k in ((3.2, -4.6, 1), (3.2, 4.4, .8), (-3.4, -4.6, .9)):
+        I.ceiling_lamp(at(x, z, 4.6), 1.0, bool(k), 130 * k)
+    lamp("SPOT", W("W", 5.0, 3.4) @ Vector((0, -.2, 0)), 160, (1, .56, .25), .1, aim=V3(-4.9, -1, 4.2), angle=110, blend=.7), box(W("W", 5.0, 3.3), (-.16, -.2, 0), (.16, 0, .2), MATS["ironplate"], .02)
     A.shaft((3.2, 3.4, -4.6), (3.2, .2, -4.6), .2, 1.9, WARM, .05)
 
 
 dockY = lambda x, z: -1.0 if (x < -4.45 and z > .5) or (z > .6 and x < -4.0) else (-(z + .9) / 1.4 if x < -4.5 and z > -.9 else 0.0)
 reg("m_dock", "卸货区", room_dock,
-    [((5.5, 3.3, 7.6), (-1.0, .3, -.8), 26), ((-5.4, 1.0, 7.7), (-3.6, .3, -1.6), 25), ((-5.5, 2.9, -7.9), (3.0, .5, -1.2), 25), ((-2.6, 1.7, -2.6), (-2.65, .7, 5.4), 27)],
+    [((3.9, 3.2, -5.6), (-2.2, .6, .9), 25), ((-5.5, 3.5, 8.1), (-4.3, -.5, .6), 22), ((-5.5, 2.9, -7.9), (3.0, .5, -1.2), 25), ((-2.6, 1.9, -1.0), (-2.65, .7, 5.4), 25), ((5.5, 3.3, 7.8), (1.8, .4, .6), 24)],
     [[-5.8, -8.3, 5.8, -.95], [-4.4, -1.0, 5.8, .55], [.75, .5, 5.8, 8.3], [-5.8, .9, -4.2, 8.2], [-5.8, -.95, -4.65, .95], [-3.8, .5, -1.5, 5.6]],
     [("tramhill", -6, 2.8, 90, 1.4), ("m_staff1", 6, 1.1, -90, 1.2)],
     [(4.4, 2.9, .77, "收货桌上，清单旁"), (-2.2, 5.0, .1, "拖车里的箱子中间"), (3.6, -7.6, .5, "没盖盖子的补给箱"), (1.4, -4.7, .1, "搬运工尸体旁")],
@@ -167,7 +193,19 @@ def room_staff1():
         put("plastic_crate_01", (45.6, 11.9, .31 * i, 6 * i))
     papers(41.4, 10.4, .003, 6, .25), A.mark(at(33.2, 9.9) @ T((0, -.01, 1.5)), "w_dontopen", 1.3, -2), A.trace(43.4, 11.2, "steps", .7, -90), A.trace(32.8, 11.0, "steps", .7, -90), flat(46.4, 11.0, .006, 1.2, .9, "blooddry"), A.corpse("sit_man", 47.2, 11.3, -80, pool=.6), sheet(at(38.4, 9.9, 1.6), "ml_notice", .45, 2)
     tubes([(8.5, 14.7, H, .9), (16.4, 11.1, H, 0), (17.2, 14.9, H, 1), (24.4, 14.9, H, .8), (23.6, 11.1, H, .9), (31.4, 11.1, H, .15), (36.4, 11.1, H, 1), (41.6, 11.1, H, 0, 0, 24), (45.4, 11.1, H, .8)])
-    glow((10.8, .6, 17.6), 16, (1, .12, .06), .05)
+    M = at(7.2, 13.1)
+    # time clock and card racks by the security door, meters, a loaded trolley, notices, pipes on the west wall
+    box(M @ T((0, 0, 1.25)), (-.17, -.20, 0), (.17, 0, .46), MATS["ironplate"], .02), dial(M @ T((0, -.20, 1.53)), .11, 7, 5, "chrome"), box(M @ T((0, -.21, 1.30)), (-.07, -.03, 0), (.07, 0, .05), MATS["black"])
+    for q in (-.62, .42):
+        box(M @ T((q, 0, 1.05)), (0, -.05, 0), (.30, 0, .95), MATS["bench"], .008)
+        for k in range(9):
+            box(M @ T((q, -.05, 1.10 + k * .098)), (.04, -.012, 0), (.26, 0, .075), MATS["mcC" if rnd.random() < .7 else "hole"])
+    for k, x in enumerate((6.1, 5.65)):
+        G = at(x, 16.3, 1.35, 180)
+        box(G, (-.17, -.16, 0), (.17, 0, .42), MATS["ironplate"], .02), cylinder(G @ T((0, -.16, .25)) @ RX(90), .11, .03, MATS["mwhite"], n=22), tube([G @ Vector((0, -.08, .42)), G @ Vector((0, -.08, 1.55))], .02, MATS["steel"]), tube([G @ Vector((0, -.08, 0)), G @ Vector((0, -.08, -1.3))], .02, MATS["steel"])
+    pipe_run([(5.3, 2.6, 15.9), (13.2, 2.6, 15.9)], .08, "rust"), pipe_run([(5.3, 2.45, 13.3), (13.2, 2.45, 13.3)], .05, "copper"), pipe_run([(5.35, .1, 13.4), (5.35, 2.7, 13.4)], .06, "rust")
+    put("industrial_storage_cart", (8.4, 15.75, 0, 92)), put("cardboard_box_01", (8.4, 15.75, .85, 8), s=.8), sheet(at(5.2, 13.7, 1.7, 90), "ml_notice", .5, 2), sheet(at(10.3, 13.1, 1.7), "ml_line", .8, -2), sheet(at(11.4, 13.1, 1.65), "ml_safe", .55), papers(9.6, 14.3, .003, 6, .5), A.garment(7.7, 13.8), put("fire_alarm", at(12.6, 13.1, 1.6), wall=True), I.ceiling_lamp(at(11.6, 14.6, H), .3, True, 30)
+    fill(5.4, 13.2, 27.7, 16.2, H, .9), fill(13.6, 10, 47.6, 12.3, H, .9), glow((10.8, .6, 17.6), 16, (1, .12, .06), .05)
 
 
 reg("m_staff1", "一楼员工通道", room_staff1,
@@ -177,6 +215,26 @@ reg("m_staff1", "一楼员工通道", room_staff1,
     [(24.6, 15.2, .72, "员工餐桌上"), (22.5, 11.35, .4, "更衣长凳上"), (45.6, 11.9, .95, "塑料箱上"), (17.4, 16.0, 1.0, "敞开的柜子里")],
     [(24.6, 15.2, "吃了一半的员工晚饭"), (21.9, 10.2, "被翻空的员工柜，制服还挂着"), (33.2, 9.9, "墙上的字：别开门"), (6.4, 15.8, "公司的补给箱堆进了员工通道"), (13.7, 14.6, "一条黄腕带"), (11, 16.3, "通往地下室的楼梯，底下是红色应急灯")],
     [(20.2, 14.9), (30.5, 11.0), (43.0, 11.0)], [], weather=dict(dust=.45, grime=.85, fade=.15), look=dict(target=.17, sat=.95), py=PY)
+
+
+def cam_still(n, src, label):
+    """Security camera picture made from a preview of the room itself: grey, dark, coarse, with scan lines."""
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+    f, p = I.PRINTS / f"ml_still{n}.jpg", I.PRINTS.parent.parent / "pv" / f"{src}.png"
+    if not f.exists():
+        if not p.exists():
+            return "ml_cam1"
+        im = Image.open(p).convert("L")
+        w, h = im.size
+        im = im.crop((int(w * .12), 0, int(w * .12) + int(h * 4 / 3), h)).resize((300, 225)).resize((800, 600), Image.BICUBIC)
+        im = ImageEnhance.Contrast(ImageEnhance.Brightness(im).enhance(1.7)).enhance(1.25).convert("RGB")
+        d = ImageDraw.Draw(im, "RGBA")
+        for y in range(0, 600, 6):
+            d.line([0, y, 800, y], fill=(0, 6, 4, 120), width=2)
+        d.rectangle([0, 380 + 30 * n % 180, 800, 392 + 30 * n % 180], fill=(210, 230, 220, 60))
+        d.text((24, 18), f"{label}   09-29  19:0{n}", font=ImageFont.truetype("/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf", 34), fill=(230, 240, 230, 255))
+        im.save(f, quality=88)
+    return f"ml_still{n}"
 
 
 def monitor(M, name, e=0.0, col=(.6, .9, 1)):
@@ -192,9 +250,10 @@ def room_cctv():
     # partition: control desk to the east, bunk and lockers to the west
     E = W("E", -.4)
     box(E, (-2.1, -.62, 0), (2.1, 0, .78), MATS["ironplate"], .01), box(E, (-2.2, -.95, .74), (2.2, 0, .79), MATS["mahogany"], .012), box(E, (-2.15, -.34, .79), (2.15, 0, 2.3), MATS["mblack"], .01)
+    stills = {f"still{n}": cam_still(n, *v) for n, v in enumerate((("m_atriumw4", "CAM 02"), ("m_ring2_2", "CAM 05"), ("m_ring3_7", "CAM 09"), ("m_atriume1", "CAM 03"), ("m_dock3", "CAM 07")), 1)}
     for i in range(6):
         c, r = i % 3, i // 3
-        monitor(E @ T((-1.38 + c * 1.38, -.36, .95 + (1 - r) * .62)) @ S(1.28), ("ml_cam1", "ml_cam2", "tv_static", "ml_cam3", "ml_cam2", "ml_cam1")[i], 7)
+        monitor(E @ T((-1.38 + c * 1.38, -.36, .95 + (1 - r) * .62)) @ S(1.28), ("still1", "still2", "tv_static", "still3", "still4", "still5")[i], 7) if i == 2 else monitor(E @ T((-1.38 + c * 1.38, -.36, .95 + (1 - r) * .62)) @ S(1.28), stills[("still1", "still2", "", "still3", "still4", "still5")[i]], 7)
         letters(E @ T((-1.38 + c * 1.38, -.37, .90 + (1 - r) * .62)), f"CAM {(2, 5, 4, 9, 3, 7)[i]:02d}", .05, "mwhite", "mono", .002)
     for i in range(26):
         cylinder(E @ T((-1.9 + (i % 13) * .13, -.72 + .10 * (i // 13), .79)), .018, .014, MATS[rnd.choice(("enamelred", "mwhite", "exitglow", "black", "bulb"))], n=12)
@@ -293,7 +352,7 @@ def room_dept():
 
 
 reg("m_dept", "百货大厅", room_dept,
-    [((5.5, 2.7, 5.7), (-1.2, .8, -1.2), 26), ((-5.5, 1.5, 5.6), (1.0, 1.0, -1.6), 25), ((-1.4, 3.1, -5.8), (3.6, .6, 1.4), 25), ((5.6, 2.3, -4.6), (-3.4, .8, -1.8), 25)],
+    [((5.5, 2.7, 5.7), (-1.2, .8, -1.2), 26), ((-5.6, 2.7, 3.0), (1.0, .8, -1.8), 24), ((-1.4, 3.1, -5.8), (3.6, .6, 1.4), 25), ((5.6, 2.3, -4.6), (-3.4, .8, -1.8), 25)],
     [[-5.85, -6.05, 5.85, 6.05]], [("m_atriumw", 3.05, 6.2, 180, 1.2)],
     [(4.55, -1.95, 1.0, "箱包柜台上的腰包"), (4.9, 4.9, 1.0, "收银机旁"), (.2, -5.5, .6, "油灯旁的小桌"), (0, .75, 1.05, "香水柜台上")],
     [(4.6, -1.6, "箱包柜台，腰包摆在最前面"), (-4.6, -.5, "按左右脚排好的单只鞋：有人在替失踪的人数数"), (1.6, -5.0, "家具区的床，一家人用衣架围出一间屋子"), (-4.4, -4.5, "假人台，少了一个"), (-6, 1.8, "墙上的留言：妈妈"), (0, 0, "香水柜台，香味盖不住别的味道")],
@@ -309,12 +368,16 @@ def room_drug():
     counter(at(-1.6, -2.25), 4.4, .55, 1.08, "mwhite", "mteal"), box(at(-3.3, -2.25, 1.08), (-.5, -.02, 0), (.5, .0, .7), MATS["glassm"]), put("CashRegister_01", at(.1, -2.25, 1.08, 4), s=.8), put("medical_box", at(-1.2, -2.2, 1.08, 14), s=.7), papers(-2.2, -2.25, 1.085, 5, .18), desk_lamp(-2.7, -2.1, 1.08, 20, 34)
     put("drawer_cabinet", (1.3, -3.4, 0, 0))
     # aisles: one straight, one pushed into the other
-    gondola(at(-1.7, .2, 0, 0), 2.6, 1.45, 3, full=.35), gondola(at(1.35, -.1, 0, 90) @ RX(0), 2.4, 1.45, 3, full=.45), gondola(at(-1.7, 1.75, .04, 6) @ RX(-13), 2.4, 1.45, 3, full=.2)
+    gondola(at(-1.7, .2, 0, 0), 2.6, 1.45, 4, full=.5, stock=themed("drug")), gondola(at(1.35, -.1, 0, 90) @ RX(0), 2.4, 1.45, 4, full=.6, stock=themed("drug")), gondola(at(-1.7, 1.75, .04, 6) @ RX(-13), 2.4, 1.45, 4, full=.3, stock=themed("drug"))
     for s, z, w in (("E", -1.4, 2.4), ("E", 1.2, 2.4), ("W", -.6, 2.6)):
-        shelf(W(s, z), w, .38, 1.9, 5, full=.55)
+        shelf(W(s, z), w, .38, 1.9, 6, full=.65, stock=themed("drug"))
     for k in range(46):
         P = at(rnd.gauss(-1.0, .9), rnd.gauss(2.6, .35), .03, rnd.uniform(0, 360)) @ RX(90)
         cylinder(P, rnd.uniform(.014, .03), rnd.uniform(.05, .13), MATS[f"vial{rnd.randrange(5)}"], n=10)
+    for x, n in ((-3.2, "ml_blood"), (3.6, "ml_teddy")):
+        sheet(W("S", x, 1.8), n, .7)
+    for s_, q, t_ in (("E", -1.4, "COUGH & COLD"), ("E", 1.2, "BATH & BABY"), ("W", -.6, "FIRST AID")):
+        box(W(s_, q, 2.05), (-.8, -.06, 0), (.8, 0, .28), MATS["mteal"], .01), letters(W(s_, q, 2.19) @ T((0, -.065, 0)), t_, .15, "mwhite", "bold", .003)
     # the company's vaccination table, cards still in their stack
     table(at(3.1, 2.6, 0, 200), 1.4, .7, cloth="mteal"), crate(3.5, 2.5, 200, .74, .42, .30, .26), papers(2.8, 2.65, .75, 6, .12, ("doc0", "doc3")), sheet(W("E", 2.7, 1.7), "ml_blood", .62), chairs([(2.7, 1.7, 10)]), band(2.6, 2.7, "W", .745), band(2.75, 2.5, "Y", .745), band(2.95, 2.75, "B", .745)
     A.corpse("prone_medic", -3.3, 1.4, 20, pool=1.1), A.corpse("sit_man", 3.9, -2.9, -40, pool=.5), A.trace(-2.4, -1.2, "drag0", .9, 90), A.mark(W("W", 2.2, 1.6), "w_nohelp", 1.4, 2), put("potted_plant_01", (-3.9, 3.2), s=.7), put("wicker_basket_01", (.9, 2.9, 0, 30)), A.drop("wicker_basket_01", .2, 1.4, 70, (100, 0))
@@ -337,20 +400,43 @@ def room_tool():
     letters(W("N", 0, 2.72), "PIKE & SONS", .42, "mgold", "slab", .02)
     # pegboard wall of tools with chalk outlines where the axes were
     box(W("N", 0, .95), (-2.6, -.03, 0), (2.6, 0, 1.55), MATS["mply"])
-    for x, n, y, a in ((-2.2, "crowbar_01", 1.65, 90), (-1.7, "hatchet", 1.7, 90), (-1.2, "sledgehammer_01", 1.6, 90), (-.6, "pipe_wrench", 1.7, 90), (0, "hatchet", 1.55, 90), (.5, "bolt_cutters_01", 1.6, 90), (1.1, "wooden_ladder", 0, 0), (1.6, "rusted_spade_01", 1.6, 90)):
-        if n != "wooden_ladder":
-            put(n, W("N", x, y) @ T((0, -.04, 0)) @ RX(90), wall=False)
+    P = W("N", 0, .95) @ T((0, -.035, 0))
+    for x, z, k in ((-2.3, .75, "saw"), (-1.55, .75, "saw"), (-2.2, .35, "ham"), (-1.85, .35, "ham"), (-1.5, .35, "ham"), (-1.1, .9, "axe"), (-.75, .9, "out"), (-.4, .9, "out"), (0, .75, "sho"), (.45, .75, "sho"), (.85, .95, "wre"), (1.1, .95, "wre"), (1.35, .95, "wre"), (.85, .4, "wre"), (1.1, .4, "out2"), (1.35, .4, "wre")):
+        c = P @ T((x, 0, z))
+        if k == "saw":
+            mesh("saw", [(-.28, -.012, 0), (.20, -.012, -.05), (.20, -.012, .08), (-.28, -.012, .03)], [(0, 1, 2, 3)], c, MATS["steel"]), box(c, (.18, -.03, -.06), (.31, -.005, .09), MATS["mahogany"], .02)
+        elif k == "ham":
+            box(c, (-.012, -.03, -.16), (.012, -.008, .12), MATS["mahogany"], .006), box(c, (-.07, -.04, .10), (.06, -.004, .14), MATS["iron"], .008)
+        elif k == "axe":
+            box(c, (-.015, -.035, -.40), (.015, -.008, .35), MATS["mahogany"], .006), mesh("axe", [(-.02, -.03, .22), (-.18, -.03, .16), (-.18, -.03, .38), (-.02, -.03, .33)], [(0, 1, 2, 3)], c, MATS["steel"])
+        elif k == "sho":
+            box(c, (-.014, -.035, -.45), (.014, -.010, .42), MATS["mahogany"], .006), box(c, (-.09, -.03, -.70), (.09, -.018, -.42), MATS["ironplate"], .03)
+        elif k == "wre":
+            box(c, (-.012, -.022, -.14), (.012, -.008, .12), MATS["chrome"], .004), lathe(c @ T((0, -.022, .14)) @ RX(-90), [(.014, 0), (.032, 0), (.032, .012), (.014, .012)], MATS["chrome"], 14)
+        else:                                                                    # chalk outlines: taken
+            q = .35 if k == "out" else .14
+            tube([c @ Vector(v) for v in ((-.02, -.006, -q), (.02, -.006, -q), (.02, -.006, q * .6), (.02, -.006, q), (-.17 if k == "out" else -.03, -.006, q * 1.05), (-.17 if k == "out" else -.03, -.006, q * .45), (-.02, -.006, q * .6), (-.02, -.006, -q))], .005, MATS["mwhite"])
+    spot((-.3, 2.9, -2.2), (-.4, 1.6, -4), 190, (1, .84, .60), .06, 95)
+    for x in (-4.3, -4.1, -3.9, -3.75):
+        cylinder(W("N", x, 0) @ T((0, -.12, 0)) @ RX(-3), .03, 2.6, MATS["copper" if x < -4 else "ironplate"], n=12)
+    for k in range(5):                                                           # rope on hooks from the beams, buckets in stacks, a barrel of handles
+        for q in range(4):
+            tube([V3(-2.9 + k * .42, 2.62 - .16 * math.cos(a * .5236), .9 + .012 * q) + Vector((.13 * math.sin(a * .5236), 0, 0)) for a in range(13)], .014, MATS[("linen", "yellowline", "linen", "mcA", "linen")[k]])
+    for x, z, n in ((-1.5, 1.9, 5), (-1.1, 2.15, 3)):
+        for q in range(n):
+            lathe(at(x, z, .05 * q), [(.12, 0), (.16, .27), (.17, .27), (.155, .275), (.11, .01), (0, .01)], MATS["mfoil"], 22)
+    put("Barrel_01", (1.6, 2.9), s=.8), [cylinder(at(1.6 + .05 * math.cos(k), 2.9 + .05 * math.sin(k), .4) @ RX(7 * math.cos(k * 2)) @ RY(7 * math.sin(k * 3)), .014, 1.2, MATS["mply"], n=8) for k in range(8)]
     for i, x in enumerate((2.0, 2.35)):
         tube([W("N", x, 1.2) @ Vector(p) for p in ((0, -.034, 0), (0, -.034, .7), (.14, -.034, .78), (.14, -.034, .95), (-.06, -.034, .95), (-.06, -.034, .78), (0, -.034, .7))], .004, MATS["mwhite"])
     counter(at(.2, -2.7), 3.6, .65, .95, "bench", "mahogany"), put("bench_vice_01", at(-1.2, -2.75, .95, 10)), put("metal_toolbox", at(.4, -2.6, .95, 12)), put("CashRegister_01", at(1.5, -2.7, .95, 6), s=.8), desk_lamp(-.5, -2.55, .95, 10, 44), put("drill_press_01", (3.9, -3.3, 0, -30)), put("metal_tool_chest", (2.7, -3.55)), put("tool_cart", (3.9, -1.9, 0, -90))
     # stock aisles
     for x, a in ((-2.6, 90), (2.9, 90)):
-        gondola(at(x, .5, 0, a), 3.0, 1.7, 4, "ironplate", .75, size=(.10, .26))
-    gondola(at(.5, .7, 0, 90), 2.4, 1.7, 4, "ironplate", .5, size=(.10, .3))
+        gondola(at(x, .5, 0, a), 3.0, 1.7, 4, "ironplate", .85, stock=themed("tool"))
+    gondola(at(.5, .7, 0, 90), 2.4, 1.7, 4, "ironplate", .6, stock=themed("tool"))
     for z in (-1.8, .2, 2.2):
-        shelf(W("W", z), 1.9, .45, 2.3, 5, "bench", .8, size=(.08, .24))
+        shelf(W("W", z), 1.9, .45, 2.3, 5, "bench", .9, stock=themed("tool"))
     for z in (.4, 2.4):
-        shelf(W("E", z), 1.9, .45, 2.3, 5, "bench", .6, size=(.12, .3))
+        shelf(W("E", z), 1.9, .45, 2.3, 5, "bench", .75, stock=themed("tool"))
     # fuse board: the drawer that matters stands open and lit
     F = W("N", 3.4, 1.55)
     box(F, (-.5, -.12, -.42), (.5, 0, .42), MATS["ironplate"], .01), letters(F @ T((0, -.125, .33)), "FUSES", .10, "mwhite", "bold", .003)
@@ -365,7 +451,7 @@ def room_tool():
 
 
 reg("m_tool", "五金店", room_tool,
-    [((4.4, 2.75, 3.6), (-1.0, .6, -1.7), 23), ((-4.3, 2.2, -3.4), (1.4, .7, .6), 23), ((-1.5, 1.35, 3.5), (.8, 1.1, -3.4), 25)],
+    [((4.5, 2.6, -.6), (-1.6, .7, .3), 21), ((-4.3, 2.2, -3.4), (1.4, .7, .6), 23), ((-1.5, 1.35, 3.5), (.8, 1.1, -3.4), 25)],
     [[-4.75, -3.85, 4.75, 3.85]], [("m_atriumw", -1.45, 4, 180, 1.2)],
     [(3.4, -3.7, 1.4, "保险丝板下的抽屉"), (.4, -2.6, 1.0, "柜台工具箱旁"), (-4.6, .2, 1.0, "西墙货架"), (2.7, -3.5, .95, "红色工具柜上")],
     [(3.4, -4, "保险丝板，工业保险丝在这里"), (2.2, -4, "工具墙上画着轮廓，斧子被拿走了"), (-3.7, 3.0, "锯好的木板：店主替避难所钉门窗"), (0, -4, "派克父子五金，店招"), (1.6, -.9, "倒在货架间的工人")],
@@ -382,9 +468,9 @@ def room_toy():
             mesh("pin", [(0, -.012, 0), (.30 * math.cos(a), -.012, .30 * math.sin(a)), (.22 * math.cos(a + .7), -.012, .22 * math.sin(a + .7))], [(0, 1, 2)], c, MATS[m[(k + i) % 4]])
     neon(W("E", -1.6, 2.5), "PLAY!", .55, "ntube_y", (1, .6, .15), 46)
     for x in (-4.2, -2.2, 2.2, 4.2):
-        shelf(W("N", x), 1.8, .42, 2.05, 4, "mwhite", .85, size=(.14, .34))
+        shelf(W("N", x), 1.8, .42, 2.05, 4, "mwhite", .92, stock=themed("toy"))
     for s, z in (("W", -1.6), ("W", .4), ("E", .6)):
-        shelf(W(s, z), 1.8, .42, 2.05, 4, "mwhite", .7, size=(.14, .34))
+        shelf(W(s, z), 1.8, .42, 2.05, 4, "mwhite", .8, stock=themed("toy"))
     # throne of bears: small ones around the big one
     box(at(0, -2.75), (-1.0, -.6, 0), (1.0, .65, .36), MATS["mcA"], .03), bear(0, -2.75, 0, 1.25, .36)
     for x, z, r, s, y in ((-.75, -2.4, 15, .42, .36), (.78, -2.45, -20, .40, .36), (-1.35, -2.2, 30, .36, 0), (1.3, -2.1, -25, .45, 0), (.5, -2.05, -8, .28, .0)):
@@ -401,10 +487,15 @@ def room_toy():
     for x, z, h in ((-2.9, .5, .16), (-2.5, .75, .22), (-2.3, .4, .13)):
         box(at(x, z, .74, 12), (-.07, -.06, 0), (.07, .06, h), MATS["mcC"]), box(at(x, z, .74 + h, 12), (-.08, -.07, 0), (.08, .07, .03), MATS["mcA"])
     # toys lined up at child height as an audience; a crayon wall
-    gondola(at(2.7, .7, 0, 0), 2.4, 1.3, 3, "mwhite", .7, size=(.12, .3)), put("football", (1.2, 1.7)), put("rubber_duck_toy", (.7, 1.2, 0, 40)), put("garden_gnome", (4.7, 2.9, 0, -120))
+    gondola(at(2.7, .7, 0, 0), 2.4, 1.3, 3, "mwhite", .75, stock=themed("toy")), put("football", (1.2, 1.7)), put("rubber_duck_toy", (.7, 1.2, 0, 40)), put("garden_gnome", (4.7, 2.9, 0, -120))
     for i in range(4):
         A.picture(W("S", -1.6 - i * .42, 1.05 + .12 * (i % 2)), f"kid{i}", .30, rnd.uniform(-5, 5))
     A.mark(W("S", -4.0, 1.1), "tally", .8), cot(at(-4.5, 2.5, 0, 90), blanket="clothB"), bear(-3.7, 2.9, 40, .25), A.shoe(-3.5, 2.3, s=.62, mat="mcA"), A.garment(-3.0, 2.8, "clothB", s=.7), band(-3.3, 2.5, "B")
+    for k in range(12):                                                           # fallen stock
+        c = at(rnd.uniform(-4.3, 4.6), rnd.choice((-2.5, -2.3)) + rnd.uniform(-.1, .5), .02, rnd.uniform(0, 360))
+        themed("toy")(c, .4, .3, .34, 1)
+    for x, z, r, m in ((-1.2, 2.6, .16, "mcA"), (1.8, -.9, .13, "mcE"), (.2, .4, .11, "mteal")):
+        lathe(at(x, z), [(r * math.sin(q), r - r * math.cos(q)) for q in (i * math.pi / 12 for i in range(13))], MATS[m], 24)
     # the barking dog on the counter
     counter(at(3.6, 2.6, 0, 180), 1.9, .6, .95, "mcA", "mwhite"), put("CashRegister_01", at(4.1, 2.6, .95, 180), s=.8)
     D = at(3.1, 2.55, .955, 150)

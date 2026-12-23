@@ -4,7 +4,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), [name, out, W
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), page = await b.newPage({ viewport: { width: w, height: h } });
 page.on('pageerror', (e) => console.log(name, 'error', e.message)); page.on('console', (m) => (m.type() === 'error' || m.text().startsWith('no route')) && console.log(name, m.text().slice(0, 200)));
-await page.addInitScript({ path: here('./clock.js') }); await page.goto('file://' + here('../dist/hollin-bay.html')); await page.waitForFunction(() => window.__g?.state === 'title' && window.__g.ui.busy, null, { timeout: 90000 });
+await page.addInitScript({ path: here('./clock.js') }); await page.goto('file://' + here('../dist/blackwater.html')); await page.waitForFunction(() => window.__g?.state === 'title' && window.__g.ui.busy, null, { timeout: 90000 });
 await page.addScriptTag({ path: here('./clips.js') });
 const n = await page.evaluate(async (name) => {
   const g = __g, A = g.audio, C = CLIPS[name]; g.input.first(); A.start(); window.LOG = []; for (const k of ['tone', 'noise', 'voice']) A[k] = (o) => { LOG.push([film.now() / 1000, k, o]); }; const amb = A.ambience.bind(A); A.ambience = (k) => { if (A.kind !== k) LOG.push([film.now() / 1000, 'ambience', k]); amb(k); };

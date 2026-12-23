@@ -161,7 +161,7 @@ def sheet(M, name, w, tilt=0.0, curl=0.0, emit=0.0):
 
 
 # ================================================================= kit
-GOODSC = ((.30, .05, .04), (.05, .12, .24), (.34, .24, .06), (.06, .18, .10), (.38, .36, .30), (.16, .06, .14), (.05, .17, .19), (.26, .12, .05))
+GOODSC = ((.20, .045, .035), (.045, .08, .14), (.24, .17, .06), (.05, .11, .07), (.27, .25, .20), (.12, .055, .10), (.05, .12, .13), (.20, .13, .08))
 
 
 def mats():
@@ -182,7 +182,7 @@ def mats():
         plain(n, c, .35, coat=.3)
     for n, c in (("mcA", (.30, .035, .04)), ("mcB", (.05, .10, .22)), ("mcC", (.40, .34, .24)), ("mcD", (.04, .13, .11)), ("mcE", (.34, .20, .05)), ("mcF", (.035, .035, .04))):
         plain(n, c, .92)
-    plain("mfrost", (.62, .72, .78), .55, coat=.3), plain("mdevel", (.10, .07, .03), .03, coat=1.0), kit.textured("mdusk2", "plastered_wall_04", 3.0, (.20, .30, .46))
+    plain("mfrost", (.62, .72, .78), .55, coat=.3), plain("mdevel", (.10, .07, .03), .03, coat=1.0), plain("fltr", (.6, .02, .01), .1, emit=1.5), plain("fltg", (.02, .4, .05), .1, emit=1.0), plain("fltb", (.02, .06, .6), .1, emit=1.5), kit.textured("mdusk2", "plastered_wall_04", 3.0, (.20, .30, .46))
     m, n = new_mat("mroofglass")                                             # sooty roof panes: the night sky glows faintly through them, sun lamps pass
     pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
     g = n.ramp(n.noise(pos, .55, 6), .40, .68)
@@ -225,21 +225,192 @@ def boxes(M, items, mat):
 
 
 def goods(M, w, d, h, full=.8, size=(.05, .16), mats_=None):
-    """Packaged goods standing on a shelf: M at its middle, front towards -y."""
+    """Shelf stock along x: cartons with printed labels, tins, bottles, folded packs; gaps, leaning and fallen pieces."""
     by = {}
-    x = -w / 2
+    x = -w / 2 + rnd.uniform(.01, .06)
+    names = mats_ or [f"g{i}" for i in range(8)] + ["mcard", "mcard", "mcC", "mwhite"]
     while x < w / 2 - size[0]:
-        s, k, c = rnd.uniform(*size), rnd.uniform(.5, .95) * h, rnd.choice(mats_ or [f"g{i}" for i in range(8)])
-        for _ in range(rnd.choice((1, 2, 2, 3))):
-            if x + s > w / 2:
+        k, m = rnd.uniform(*size), rnd.choice(names)
+        kind = rnd.random()
+        if rnd.random() > full:
+            x += k * rnd.uniform(1, 2.4)
+            continue
+        n = rnd.choice((1, 2, 3, 4)) if k < .14 else rnd.choice((1, 1, 2))         # the same article stands in groups
+        z = min(h * .93, k * rnd.uniform(.9, 2.1))
+        for q in range(n):
+            if x + k > w / 2:
                 break
-            if rnd.random() < full:
-                y = rnd.uniform(-.02, .03)
-                by.setdefault(c, []).append((x, -d * .42 + y, 0, x + s * .94, d * .1 + y, k))
-            x += s
-        x += .01
-    for c, b in by.items():
-        boxes(M, b, c)
+            y0 = -d * .42 + rnd.uniform(0, .05)
+            if kind < .32 and k < .15:                                              # tins and bottles
+                r, zz = min(k * .48, .055), min(h * .9, max(.09, z))
+                c = M @ T((x + k / 2, y0 + r, 0))
+                if kind < .16:
+                    cylinder(c, r, min(zz, .15), MATS[m], n=14), cylinder(c @ T((0, 0, min(zz, .15) * .25)), r + .001, min(zz, .15) * .5, MATS["paper"], n=14)
+                else:
+                    lathe(c, [(0, 0), (r * .8, 0), (r * .8, zz * .6), (r * .32, zz * .78), (r * .32, zz * .95), (0, zz * .95)], MATS[m], 12), cylinder(c @ T((0, 0, zz * .18)), r * .81, zz * .28, MATS["paper"], n=12)
+            elif rnd.random() < .06:                                               # knocked over
+                box(M @ T((x + k / 2, y0 + .06, 0)) @ RZ(rnd.uniform(-35, 35)), (-min(z, .2) / 2, -.03, 0), (min(z, .2) / 2, .05, k * .5), MATS[m], .003)
+            else:
+                b = min(d * .5, k * 1.1)
+                by.setdefault(m, []).append((x + .004, y0, 0, x + k - .004, y0 + b, z))
+                lab = "paper" if m not in ("mwhite", "mcC") else rnd.choice(("g0", "g1", "g3"))
+                by.setdefault(lab, []).append((x + k * .14, y0 - .002, z * .52, x + k * .86, y0, z * .86))
+                by.setdefault("mgold" if q % 2 else "ink", []).append((x + k * .14, y0 - .002, z * .16, x + k * .6, y0, z * .21))
+            x += k + .006
+        x += rnd.uniform(.0, .03)
+    for m, b in by.items():
+        boxes(M, b, m)
+
+
+def _paint():
+    for x, z, y in ((-.13, 0, 0), (.02, .02, 0), (.15, -.01, 0), (-.06, .01, .17), (.09, 0, .17)):
+        c = T((x, z, y))
+        m = rnd.choice(("mcA", "mcB", "mcE", "mteal", "mcC"))
+        cylinder(c, .065, .155, MATS["mfoil"], n=18), cylinder(c @ T((0, 0, .03)), .066, .10, MATS["paper"], n=18), cylinder(c @ T((0, 0, .055)), .067, .045, MATS[m], n=18), cylinder(c @ T((0, 0, .150)), .058, .010, MATS[m], n=18)
+        tube([c @ Vector((.066 * math.cos(a * .5236), -.012 - .066 * abs(math.sin(a * .5236)) * .3, .14 - .07 * math.sin(a * .5236))) for a in range(7)], .0025, MATS["steel"])
+
+
+def _rope():
+    for x, r, m in ((-.10, .10, "linen"), (.12, .085, "yellowline")):
+        for k in range(5):
+            tube([Vector((x + (r - .004 * (k % 2)) * math.cos(a * .3927), (r - .004 * (k % 2)) * math.sin(a * .3927), .016 + .026 * k)) for a in range(17)], .015, MATS[m])
+
+
+def _drawers():
+    box(Matrix(), (-.21, -.12, 0), (.21, .13, .33), MATS["ironplate"], .005)
+    for i in range(4):
+        for j in range(4):
+            o = .05 if (i, j) in ((2, 1), (0, 3)) else 0
+            c = T((-.155 + i * .103, -.12 - o, .015 + j * .079))
+            box(c, (-.046, -.004, 0), (.046, .05, .070), MATS["mcC" if (i + j) % 3 else "mcB"], .003), box(c, (-.03, -.006, .035), (.03, -.003, .058), MATS["paper"]), cylinder(c @ T((0, -.004, .018)) @ RX(90), .006, .012, MATS["brass"], n=8)
+
+
+def _buckets():
+    for x, k, m in ((-.10, 3, "mfoil"), (.11, 2, "mcA")):
+        for q in range(k):
+            lathe(T((x, 0, .035 * q)), [(.065, 0), (.092, .17), (.097, .17), (.097, .178), (.088, .172), (.062, .008), (0, .008)], MATS[m], 20)
+
+
+def _screws():
+    for i in range(6):
+        x, h = -.18 + i * .072, .07
+        box(T((x, 0, 0)), (-.032, -.11, 0), (.032, .10, h), MATS["mcard"], .002), box(T((x, 0, 0)), (-.026, -.112, .012), (.026, -.110, .058), MATS[("paper", "mcE", "paper", "mcA")[i % 4]])
+        for q in range(9 if i % 2 else 0):
+            cylinder(T((x + rnd.uniform(-.022, .022), rnd.uniform(-.09, .07), h - .004)) @ RZ(rnd.uniform(0, 180)) @ RY(80), .0035, .035, MATS["brass"], n=6)
+    for x in (-.12, .06):
+        lathe(T((x, .03, .072)), [(0, 0), (.036, 0), (.036, .075), (.028, .085), (.028, .10), (0, .10)], MATS["glassm"], 14), cylinder(T((x, .03, .075)), .031, .055, MATS["steel"], n=12), cylinder(T((x, .03, .165)), .032, .014, MATS["mcA"], n=14)
+
+
+def _fittings():
+    for i in range(7):
+        c = T((-.17 + (i % 4) * .11, -.05 + .12 * (i // 4), .03)) @ RZ(rnd.uniform(-30, 30))
+        tube([c @ Vector(p) for p in ((-.05, 0, 0), (.02, 0, 0), (.03, .01, .01), (.03, .02, .06))], .018, MATS["copper" if i % 2 else "iron"]), cylinder(c @ T((-.055, 0, 0)) @ RY(90), .025, .018, MATS["brass"], n=8)
+
+
+def _bottles():
+    for i in range(6):
+        x, r, h, m = -.18 + i * .072, .029, (.17, .17, .14, .14, .20, .20)[i], ("vial0", "vial0", "vial2", "vial2", "mwhite", "mwhite")[i]
+        lathe(T((x, 0, 0)), [(0, 0), (r, 0), (r, h * .68), (r * .42, h * .80), (r * .42, h * .92), (0, h * .92)], MATS[m], 14), cylinder(T((x, 0, h * .90)), r * .5, h * .12, MATS["mblack" if i < 4 else "mteal"], n=12), cylinder(T((x, 0, h * .14)), r + .001, h * .42, MATS["paper"], n=14), cylinder(T((x, 0, h * .44)), r + .0015, h * .08, MATS["mcA" if i < 2 else "mteal"], n=14)
+
+
+def _jars():
+    for i, (x, y) in enumerate(((-.15, 0), (-.05, .02), (.05, -.01), (.15, .02), (-.10, .0), (.0, 0))):
+        z = 0 if i < 4 else .085
+        c = T((x, y, z))
+        cylinder(c, .043, .064, MATS["mwhite"], n=18), cylinder(c @ T((0, 0, .012)), .0435, .036, MATS[("mcB", "mteal", "mpink")[i % 3]], n=18), cylinder(c @ T((0, 0, .064)), .045, .018, MATS["mgold" if i % 2 else "mcB"], n=18)
+
+
+def _pills():
+    for i in range(8):
+        x, z = -.17 + (i % 5) * .084, .062 * (i // 5)
+        c = T((x, rnd.uniform(-.02, .02), z)) @ RZ(rnd.uniform(-7, 7))
+        m = ("mcB", "mcA", "mteal", "mwhite")[(i // 2) % 4]
+        box(c, (-.038, -.06, 0), (.038, .05, .058), MATS["mwhite"], .002), box(c, (-.038, -.0612, .036), (.038, -.060, .058), MATS[m]), box(c, (-.028, -.0612, .012), (.012, -.060, .020), MATS["ink"])
+
+
+def _tubes():
+    box(Matrix(), (-.19, -.10, 0), (.19, .09, .05), MATS["mwhite"], .004), box(Matrix(), (-.19, -.102, .008), (.19, -.10, .042), MATS["mteal"])
+    for i in range(9):
+        c = T((-.165 + i * .041, 0, .05)) @ RX(rnd.uniform(-8, 12))
+        mesh("tube", [(-.004, -.012, .012), (.004, -.012, .012), (.012, 0, .012), (0, .012, .012), (-.012, 0, .012), (-.017, 0, .13), (.017, 0, .13)], [(4, 0, 1, 2, 6, 5), (2, 3, 4, 5, 6)], c, MATS["mwhite" if i % 3 else "mpink"]), cylinder(c, .010, .014, MATS["mcA"], n=8)
+
+
+def _spill():
+    for _ in range(7):
+        c = T((rnd.uniform(-.17, .17), rnd.uniform(-.09, .08), .024)) @ RZ(rnd.uniform(0, 360)) @ RY(90)
+        cylinder(c, .023, .075, MATS[rnd.choice(("vial0", "mwhite", "vial2"))], n=12), cylinder(c @ T((0, 0, .075)), .020, .018, MATS["mwhite"], n=12)
+    for _ in range(26):
+        cylinder(T((rnd.uniform(-.2, .2), rnd.uniform(-.12, .1), .001)), .006, .004, MATS["mwhite"], n=8)
+
+
+def _cars():
+    for i, m in enumerate(("mcA", "mcE", "mteal")):
+        c = T((-.15 + i * .15, 0, .022)) @ RZ(90 + rnd.uniform(-25, 25))
+        box(c, (-.10, -.042, 0), (.10, .042, .042), MATS[m], .012), box(c, (-.05, -.036, .040), (.045, .036, .078), MATS["mblack"], .012), box(c, (-.043, -.034, .074), (.036, .034, .082), MATS[m], .004)
+        for x in (-.062, .062):
+            for y in (-.045, .033):
+                cylinder(c @ T((x, y + .012, 0)) @ RX(90), .022, .014, MATS["rubber"], n=14)
+        for y in (-.028, .028):
+            cylinder(c @ T((-.10, y, .022)) @ RY(-90), .008, .004, MATS["mgold"], n=8)
+
+
+def _blocks():
+    for i, (x, y, z) in enumerate(((-.16, 0, 0), (-.07, .01, 0), (.02, 0, 0), (.12, .02, 0), (-.115, 0, .08), (-.025, 0, .08), (-.07, 0, .16))):
+        c = T((x, y, z)) @ RZ(rnd.uniform(-10, 10))
+        box(c, (-.04, -.04, 0), (.04, .04, .078), MATS["mply"], .004), letters(c @ T((0, -.041, .039)), "PLAYHSE"[i], .055, ("mcA", "mteal", "mcB", "mcE")[i % 4], "black", .001)
+
+
+def _balls():
+    for x, r, a, b in ((-.12, .10, "mcA", "mwhite"), (.09, .085, "mcB", "mcE"), (.17, .045, "mpink", "mwhite")):
+        pts = lambda k: [(r * math.sin(q), r - r * math.cos(q)) for q in (i * math.pi / 12 for i in range(k, k + 5))]
+        for k, m in ((0, a), (4, b), (8, a)):
+            lathe(T((x, 0, 0)), pts(k), MATS[m], 22)
+
+
+def _games():
+    z = 0
+    for i, (w, h, m) in enumerate(((.40, .055, "mcB"), (.38, .05, "mcA"), (.34, .06, "mcD"), (.30, .04, "mcE"))):
+        c = T((rnd.uniform(-.02, .02), 0, z)) @ RZ(rnd.uniform(-7, 7))
+        box(c, (-w / 2, -.12, 0), (w / 2, .13, h), MATS[m], .002), letters(c @ T((0, -.121, h / 2)), ("SAFARI RUN", "LIGHTHOUSE", "TREASURE!", "OWL & CO.")[i], h * .62, "mwhite" if i != 3 else "mblack", "round", .001)
+        z += h
+
+
+def _dolls():
+    for i, (x, m) in enumerate(((-.13, "mpink"), (.0, "mcE"), (.13, "mteal"))):
+        box(T((x, 0, 0)), (-.058, -.02, 0), (.058, .06, .30), MATS[m], .003), box(T((x, 0, 0)), (-.048, -.021, .03), (.048, -.018, .25), MATS["mblack"])
+        c = T((x, -.028, .04))
+        lathe(c, [(0, 0), (.036, .0), (.014, .10), (.018, .135), (.006, .145), (.006, .152)], MATS[("mcA", "mwhite", "mcB")[i]], 12), lathe(c @ T((0, 0, .150)), [(0, 0), (.017, .010), (.018, .026), (0, .042)], MATS["mplas"], 12), lathe(c @ T((0, .004, .162)), [(.020, 0), (.022, .018), (0, .036)], MATS[("mahogany", "mgold", "mblack")[i]], 12)
+
+
+def _robots():
+    for x, s, m in ((-.10, 1, "mfoil"), (.10, .85, "mcA")):
+        c = T((x, 0, 0)) @ Matrix.Diagonal((s, s, s, 1))
+        for q in (-.03, .03):
+            box(c, (q - .018, -.03, 0), (q + .018, .03, .09), MATS["mblack"], .004), box(c, (q * 2.6 - .012, -.016, .10), (q * 2.6 + .012, .016, .20), MATS["mblack"], .004), cylinder(c @ T((q * .6, -.036, .272)) @ RX(90), .010, .006, MATS["bulb"], n=10)
+        box(c, (-.06, -.04, .09), (.06, .04, .21), MATS[m], .008), box(c, (-.035, -.036, .22), (.035, .036, .30), MATS[m], .008), box(c, (-.035, -.043, .12), (.035, -.040, .17), MATS["paper"])
+
+
+THEMES = {"tool": (_paint, _paint, _rope, _drawers, _buckets, _screws, _fittings, _screws), "drug": (_bottles, _jars, _pills, _tubes, _spill, _bottles, _pills), "toy": (_cars, _blocks, _balls, _games, _dolls, _robots, _games)}
+_stamps = {}
+
+
+def themed(kind):
+    """Stock function for shelf(): stamps of 6-8 clusters that tell the trade; about a tenth of the shelf shows ordinary cartons, the rest gaps."""
+    def stock(M, w, d, h, full=.8, size=None):
+        n = max(1, int(w / .46))
+        for i in range(n):
+            if rnd.random() > full:
+                continue
+            f = rnd.choice(THEMES[kind])
+            c = M @ T((-w / 2 + (i + .5) * w / n, 0, 0))
+            if rnd.random() < .10:
+                goods(c, .40, d, h, .9, (.07, .15), ["mcard", "mcC"])
+                continue
+            k = (f.__name__, rnd.randrange(2))
+            if k not in _stamps:
+                _stamps[k] = group(f)
+            _stamps[k](c @ RZ(rnd.uniform(-5, 5)) @ Matrix.Diagonal((1, 1, min(1, h / .34), 1)))
+    return stock
 
 
 def shelf(M, w=1.8, d=.42, h=1.9, n=4, mat="mwhite", full=.75, stock=goods, size=(.05, .16), back=True):
@@ -484,6 +655,13 @@ def flood(x, z, rot=0, aim=None, energy=700, h=1.9, col=(1, .84, .62), y=0.0, an
         lamp("SPOT", M @ Vector((0, -.14, h)), energy, col, .10, aim=V3(*aim) if aim else M @ Vector((0, -5, .4)), angle=angle, blend=.55)
 
 
+def fill(x0, z0, x1, z1, H, k=1.1, col=(.74, .84, 1.0)):
+    """Weak overhead light, so that corners keep their shapes."""
+    o = lamp("AREA", V3((x0 + x1) / 2, H - .12, (z0 + z1) / 2), k * (x1 - x0) * (z1 - z0), col, (x1 - x0) * .85, aim=V3((x0 + x1) / 2, 0, (z0 + z1) / 2))
+    o.data.shape, o.data.size_y = "RECTANGLE", (z1 - z0) * .85
+    o.visible_camera = o.visible_glossy = False
+
+
 def shell(x0, z0, x1, z1, H, lower, upper=None, split=1.1, fl="lino", gaps=None, band=None, ceil=True, cmat="ceil", missing=.10, base="black"):
     """Plain shop box: floor, ceiling grid and four walls. gaps = {"N": [(x or z of the middle, width, height, kind, ...)]}.
     Returns W(side, x or z, height): a frame on that wall, looking into the room."""
@@ -494,9 +672,10 @@ def shell(x0, z0, x1, z1, H, lower, upper=None, split=1.1, fl="lino", gaps=None,
     for s in "NSWE":
         K.slab(F[s], x1 - x0 if s in "NS" else z1 - z0, H + (.5 if ceil else 0), lower, upper, split, G.get(s, ()), band=band, base=base)
     if ceil is True:
-        K.tile_ceiling(x0, z0, x1, z1, H, missing=missing, mat=cmat)
+        K.tile_ceiling(x0, z0, x1, z1, H, missing=missing, drooping=.02, mat=cmat)
     elif ceil:
         I.ceiling(x0, z0, x1, z1, H, ceil)
+    fill(x0, z0, x1, z1, H)
     return lambda side, p, h=0.0: F[side] @ T((u[side](p), 0, h))
 
 
@@ -541,7 +720,7 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
     I.WALK[rid] = [[r2(a + ox), r2(b + oz), r2(c + ox), r2(d + oz)] for a, b, c, d in walk]
     if floory:
         I.FLOOR_Y[rid] = (lambda x, z: floory(x - ox, z - oz)) if (ox or oz) else floory
-    I.WEATHER[rid] = weather or dict(dust=.45, grime=.75, fade=.2)
+    I.WEATHER[rid] = weather or dict(dust=.45, grime=.55, fade=.15)
     grade.LOOKS[key] = dict(target=.17, fog=.008, sat=1.0, black=.011, warm=1.1, **{}) | (look or {})
     data = {"id": rid, "name": name, "level": level, "walk": I.WALK[rid], "floorY": js,
             "doors": [dict(to=d[0], x=r2(d[1] + ox), z=r2(d[2] + oz), yaw=d[3], w=d[4] if len(d) > 4 else 1.1) for d in doors],
@@ -551,6 +730,7 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
     META[rid] = data
 
     def build():
+        _stamps.clear()
         mats()
         fn()
         if ox or oz:                                                              # lamps get their aim after placing: settle first
@@ -639,7 +819,17 @@ def front(F, w, h, spec, lod=0):
         return
     # a glazed front with a shallow display behind it
     dw = 1.2 if kind != "glass" else 0
-    box(F, (a, .85, 0), (b, .9, top), MATS["mlit2" if rnd.random() < .4 else "mcD"]), box(F, (a, 0, top - .05), (b, .9, top), dark), box(F, (a, .02, -.05), (b, .9, .02), dark)
+    lit = rnd.random() < .27                                                       # a lamp left on inside: a real room 1.2 m deep behind the glass
+    box(F, (a, 1.2, 0), (b, 1.25, top), MATS["mcream" if lit else "mcD"]), box(F, (a, 0, top - .05), (b, 1.25, top), dark), box(F, (a, .02, -.05), (b, 1.25, .02), dark), box(F, (a - .03, .16, 0), (a, 1.25, top), dark), box(F, (b, .16, 0), (b + .03, 1.25, top), dark)
+    if not lod or lit:
+        for k in range(2):
+            q = a + (k + .5) * (b - a) / 2
+            if rnd.random() < .8:
+                shelf(F @ T((q, 1.17, 0)), (b - a) / 2 - .15, .26, 2.1, 4, "mblack", .7, size=(.08, .30), back=False)
+        if rnd.random() < .5:
+            box(F, (a, .10, top - rnd.uniform(.5, 1.3)), (c, .11, top), MATS["mcC"])  # a roller blind half down
+    if lit:
+        lamp("POINT", F @ Vector((c + rnd.uniform(-.6, .6), .75, top - .4)), 26, (1, .62, .30), .06)
     for s in ((a, c - dw / 2), (c + dw / 2, b)) if dw else ((a, b),):
         x0, x1 = s
         box(F, (x0, -.03, 0), (x1, .14, .48), MATS["mdark"], .012), box(F, (x0, -.05, .48), (x1, .16, .54), MATS["miron"], .008)
@@ -811,6 +1001,102 @@ def _roof(sun=6.0):
     o.rotation_quaternion = Vector((.34, .16, -1)).to_track_quat("-Z", "Y")
 
 
+def _arch(F, w, h, pane="mdusk", bars=3, sill=0.0, keep=True):
+    """Round-headed window or blind arch standing on the wall face; origin at the sill, centred. h is the springing height."""
+    r, n = w / 2, 18
+    pts = [(-r, 0), (-r, h)] + [(-r * math.cos(math.pi * i / n), h + r * math.sin(math.pi * i / n)) for i in range(1, n)] + [(r, h), (r, 0)]
+    mesh("pane", [(x, -.015, z) for x, z in pts], [tuple(range(len(pts)))], F, MATS[pane])
+    v, f = [], []
+    for x, z in pts:
+        k = 1 + .13 / r
+        q = (x * k, z if z <= h else h + (z - h) * k)
+        v += [(x, -.09, z), (q[0], -.09, q[1]), (q[0], 0, q[1]), (x, 0, z)]
+    for i in range(len(pts) - 1):
+        f += [(4 * i + a, 4 * i + 4 + a, 4 * i + 4 + (a + 1) % 4, 4 * i + (a + 1) % 4) for a in range(4)]
+    mesh("archivolt", v, f, F, MATS["mcreamst"])
+    box(F, (-.09, -.15, h + r - .02), (.09, 0, h + r + .30), MATS["mcreamst"], .02), box(F, (-r - .20, -.14, h - .06), (-r + .02, 0, h + .06), MATS["mcreamst"], .012), box(F, (r - .02, -.14, h - .06), (r + .20, 0, h + .06), MATS["mcreamst"], .012), box(F, (-r - .22, -.18, -.12), (r + .22, 0, 0), MATS["mcreamst"], .015)
+    for i in range(1, bars):
+        x = -r + w * i / bars
+        tube([F @ Vector((x, -.035, 0)), F @ Vector((x, -.035, h))], .018, MATS["miron"])
+    for q in range(1, max(2, int(h / .8)) + 1):
+        tube([F @ Vector((-r, -.035, h * q / max(2, int(h / .8)))), F @ Vector((r, -.035, h * q / max(2, int(h / .8))))], .018, MATS["miron"])
+    for i in range(1, 6):
+        a = math.pi * i / 6
+        tube([F @ Vector((0, -.035, h)), F @ Vector((r * math.cos(a), -.035, h + r * math.sin(a)))], .014, MATS["miron"])
+    tube([F @ Vector((r * .5 * math.cos(math.pi * i / 12), -.035, h + r * .5 * math.sin(math.pi * i / 12))) for i in range(13)], .014, MATS["miron"])
+
+
+def end_wall(F, side, z0):
+    """Gable of the court in two storeys of arches and pilasters under a great iron fanlight with the clock."""
+    dw2, dw3 = (1.1, 1.6) if side == "W" else (1.6, 1.6)
+    wall = lambda a, b, lo, hi, m="mcream": box(F, (a, 0, lo), (b, .2, hi), MATS[m])
+    top2, front3 = H3 - .28, side == "W"
+    wall(0, 5 - dw2 / 2, z0, top2), wall(5 + dw2 / 2, 10, z0, top2), wall(5 - dw2 / 2, 5 + dw2 / 2, H2 + (2.1 if side == "W" else 2.5), top2)
+    if side == "W":
+        wall(5 - dw2 / 2, 5 + dw2 / 2, z0, H2), d_steel(F @ T((5, 0, H2)), dw2, 2.1, "ml_staff")
+    a3 = 3.3 if front3 else dw3 / 2                                                # the coin arcade opens the wall further
+    h3 = 2.75 if front3 else 2.3
+    wall(0, 5 - a3, top2, HR + .1), wall(5 + a3, 10, top2, HR + .1), wall(5 - a3, 5 + a3, H3 + h3, HR + .1), wall(5 - a3, 5 + a3, top2, H3), wall(0, 10, HR, RIDGE)
+    if not front3:
+        K.door_swing(F @ T((5, 0, H3)), dw3, h3, "mahogany")
+    for y, h in ((H2, H3 - H2 - .28), (H3, HR - H3)):
+        for x in (.26, 3.0, 7.0, 9.74) if not (front3 and y == H3) else (.26, 9.74):
+            _pil = group(_pilaster, h)
+            _pil(F @ T((x, 0, y)))
+        box(F, (0, -.10, y + h - .16), (10, 0, y + h - .02), MATS["mcreamst"], .02), box(F, (0, -.05, y + h - .62), (10, 0, y + h - .55), MATS["mcreamst"], .01), box(F, (0, -.03, 0 + y), (5 - (a3 if y == H3 else dw2 / 2) - .15, 0, y + .28), MATS["mdark"], .01), box(F, (5 + (a3 if y == H3 else dw2 / 2) + .15, -.03, y), (10, 0, y + .28), MATS["mdark"], .01)
+        for k in range(24):
+            box(F, (.35 + k * .4, -.13, y + h - .24), (.45 + k * .4, 0, y + h - .16), MATS["mcreamst"], .008)
+    for x in (1.63, 8.37):                                                         # second storey: arched windows to the back rooms
+        _arch(F @ T((x, 0, H2 + .85)), 1.55, 1.45, "mdusk" if (side == "E") == (x < 5) else "mblack", 3)
+        if side == "E":
+            _arch(F @ T((x, 0, H3 + .95)), 1.55, 1.25, "mblack", 3) if x > 9 else None
+    # the great fanlight; night sky behind it, the court clock on its transom
+    G = F @ T((5, 0, HR + .22))
+    _arch(G, 5.6, .02, "mroofglass", 6)
+    box(F, (0, -.16, HR - .02), (10, 0, HR + .16), MATS["mcreamst"], .025), box(F, (0, -.18, HR + .16), (10, 0, HR + .20), MATS["mgold"], .01)
+    C = F @ T((5, -.06, HR + 1.12))
+    cylinder(C @ RX(90), .86, .10, MATS["miron"], n=48), cylinder(C @ T((0, -.10, 0)) @ RX(90), .74, .02, MATS["opal"], n=48)
+    for q in range(12):
+        a = q * math.pi / 6
+        box(C @ T((0, -.125, 0)) @ RY(math.degrees(a)), (-.018 if q % 3 else -.03, 0, .54), (.018 if q % 3 else .03, .006, .69), MATS["mblack"])
+    for a, r, w in ((215, .40, .035), (30, .62, .024)):                           # five past seven
+        box(C @ T((0, -.135, 0)) @ RY(a), (-w, 0, -.08), (w, .006, r), MATS["mblack"])
+    tube([C @ Vector((.80 * math.cos(i * .2618), -.10, .80 * math.sin(i * .2618))) for i in range(25)], .035, MATS["mgold"])
+    lamp("SPOT", F @ Vector((5, -2.2, HR - .6)), 70, (1, .74, .45), .15, aim=C @ Vector((0, 0, 0)), angle=70, blend=.9)
+    if front3:
+        arcade_front(F @ T((5, 0, H3)))
+
+
+def arcade_front(F):
+    """COIN PALACE: black fascia, two show windows with cabinets behind the glass, the neon half torn down."""
+    from rooms_mall3 import cabinet_at
+    box(F, (-3.3, .2, 0), (3.3, 2.3, .01), MATS["mcarpet"]), box(F, (-3.3, 2.3, 0), (3.3, 2.35, 2.9), MATS["mcB"]), box(F, (-3.3, .2, 2.75), (3.3, 2.35, 2.8), MATS["mblack"])
+    for x in (-3.32, 3.30):
+        box(F, (x, .0, 0), (x + .02, 2.35, 2.8), MATS["mblack"])
+    box(F, (-3.45, -.16, 2.30), (3.45, .06, 3.25), MATS["mblack"], .02)
+    for z in (2.34, 3.18):
+        box(F, (-3.4, -.18, z), (3.4, -.16, z + .03), MATS["mgold"])
+    for x in (-3.38, -.92, .92, 3.38):
+        box(F, (x - .09, -.10, 0), (x + .09, .12, 2.32), MATS["mpink" if abs(x) < 1 else "mblack"], .015)
+    for s in (-1, 1):
+        a, b = sorted((s * 1.0, s * 3.3))
+        box(F, (a, -.06, 0), (b, .12, .42), MATS["mcB"], .01), box(F, (a, -.08, .42), (b, .14, .48), MATS["chrome"], .006)
+        if s < 0:
+            box(F, (a, .02, .48), (b, .03, 2.3), MATS["glassm"])
+        else:                                                                  # smashed: teeth left in the frame
+            for k in range(9):
+                x = a + k * (b - a) / 9
+                for z, d in ((.48, 1), (2.3, -1)):
+                    mesh("shard", [(x, .02, z), (x + (b - a) / 9, .02, z), (x + (b - a) / 18 + rnd.uniform(-.1, .1), .02, z + d * rnd.uniform(.08, .5))], [(0, 1, 2)], F, MATS["glassm"])
+        for k, x in enumerate((1.45, 2.25, 3.0)):
+            cabinet_at(F @ T((s * x, 1.55, 0)) @ RZ(rnd.uniform(-6, 6)), k + (3 if s > 0 else 0), k == (1 if s < 0 else 0))
+    neon(F @ T((-.6, -.20, 2.80)), "COIN PAL", .50, "ntube_p", (1, .12, .4), 60)
+    for x, z, a in ((1.75, 2.62, 18), (2.25, 2.40, -34), (2.85, 2.55, 62)):        # the last letters hang by their cables
+        p = F @ Vector((x, -.24, z))
+        letters(F @ T((x, -.24, z)) @ RY(a), {1.75: "A", 2.25: "C", 2.85: "E"}[x], .48, "opaloff", "round", .02), wire([tuple((q.x, q.z, -q.y)) for q in (F @ Vector((x - .1, -.17, 2.98)), F @ Vector((x + .06, -.26, 2.86)), p)], .006)
+    lamp("POINT", F @ Vector((0, 1.0, 2.3)), 18, (.55, .25, 1), .2)
+
+
 def atrium(sun=5.0, near=None, bridge_rail=True):
     """The whole hall: near = (x0, x1) limits the full window dressing to what the cameras come close to."""
     near = near or (0, L)
@@ -900,7 +1186,7 @@ def atrium(sun=5.0, near=None, bridge_rail=True):
         lathe(P @ T((0, 0, 1.33)), [(.12, 0), (.05, .06), (.035, .5), (.06, .55), (.03, .6), (.025, 1.15), (.07, 1.2), (.05, 1.24)], MATS["mgold"], 16)
     # west end: the street doors, an iron lunette above them
     W = at(0, HW, 0, 90)
-    box(W, (0, 0, 3.2), (10, .2, RIDGE), MATS["mcream"])
+    end_wall(W, "W", 3.2)
     for a, b in ((0, 1.6), (8.4, 10)):
         box(W, (a, 0, 0), (b, .2, 3.3), MATS["mcreamst"])
     for x in (1.6, 3.3, 5.0, 6.7, 8.4):
@@ -908,7 +1194,7 @@ def atrium(sun=5.0, near=None, bridge_rail=True):
     box(W, (1.5, -.12, 3.05), (8.5, .2, 3.45), MATS["miron"], .02), letters(W @ T((5, -.14, 3.25)), "FOUNDERS ARCADE  1890", .26, "mgold", "serif", .01)
     # east end
     E = at(L, -HW, 0, -90)
-    box(E, (0, 0, H3 - .28), (10, .2, RIDGE), MATS["mcream"]), box(E, (0, 0, H2 - .28), (4.2, .2, H3), MATS["mcream"]), box(E, (5.8, 0, H2 - .28), (10, .2, H3), MATS["mcream"]), box(E, (4.2, 0, H2 + 2.5), (5.8, .2, H3), MATS["mcream"])
+    end_wall(E, "E", H2 - .28)
     for z0, z1, x0, x1 in ((-5, -2.8, L, L + .1), (2.8, 5, L, L + .1)):
         box(Matrix(), (L - .1, -z1, 0), (L + .1, -z0, H2 - .28), MATS["mcream"])
     for s in (-1, 1):                                                             # the apse behind the stair
@@ -1098,7 +1384,7 @@ def banners():
         for q in (-.7, .7):
             tube([V3(x + q, H3 - .05, s * 2.2), V3(x + q, H3 - .02, s * 2.72)], .008, MATS["miron"])
         for r in (0, 180):
-            quad(at(x, s * 2.2 + (.004 if r else -.004), H3 - 1.65, r), 1.45, 3.1, pr("ml_fall"), seg=8, bend=.03)
+            quad(at(x, s * 2.2 + (-.01 if r else .01), H3 - 1.65, r), 1.45, 3.1, pr("ml_fall"))
 
 
 def gallery_shutter(x, s, no, side):
@@ -1124,7 +1410,15 @@ def dress_ring2():
     box(E, (-1.4, -.42, 2.62), (1.4, 0, 3.05), MATS["bluemetal"], .02), letters(E @ T((0, -.425, 2.84)), "SHUTTER 6", .17, "mwhite", "black", .004)
     box(E, (1.62, -.10, 1.1), (1.80, 0, 1.36), MATS["yellowline"], .01), cylinder(E @ T((1.71, -.10, 1.2)) @ RX(90), .045, .03, MATS["enamelred"], n=18), cylinder(E @ T((1.71, -.10, 1.31)) @ RX(90), .014, .014, MATS["redglow"], n=10)
     # west landing
-    A.drop("round_wooden_table_01", 2.7, -3.4, 20, (84, 0), y=y), sheet(at(.12, 1.7, y + 1.6, 90), "ml_menu", 1.6), put("metal_trash_can", (.6, 2.2, y), only="metal_trash_can_rust"), A.drop("plastic_monobloc_chair_01", 1.1, 3.6, 40, (90, 0), y=y)
+    # west landing: the registration post, cots and cases left where the line broke
+    lift = lambda fn, *a, **k: _raise(y, fn, *a, **k)
+    lift(table, at(.95, 2.0, 0, 90), 1.9, .75, cloth="wbB"), sheet(at(.03, 3.38, y + 1.15, 90), "ml_line", .95), papers(.95, 2.1, y + .74, 6, .18), lift(crate, 1.0, 1.45, 90, .735, .4, .28, .22, lid=False)
+    for k, (x, z, a) in enumerate(((.55, -1.5, 80), (.55, -2.15, 95), (.6, -2.8, 88), (.55, -3.4, 100))):
+        put("vintage_suitcase", (x, z, y, a), only=None if k % 2 else "suitcase_01")
+    lift(cot, at(2.2, -3.9, 0, 80), blanket="mblanket"), lift(cot, at(4.4, -4.35, 0, 90), blanket="clothB"), A.corpse("sit_woman", 1.5, 3.9, 215, y=y, pool=.7), bear(4.3, -3.55, -60, .34, y), A.drop("plastic_monobloc_chair_01", 1.9, 1.5, 40, (90, 0), y=y), put("plastic_monobloc_chair_01", (1.75, 2.5, y, -80)), A.shoe(2.6, -2.9), put("wheelchair_01", (6.6, -4.2, y, 200))
+    for k, c in enumerate("WWYWB"):
+        band(1.0 + .12 * k, 2.6 - .1 * (k % 2), c, y + .74)
+    lamp("SPOT", V3(3.0, y + 3.9, .8), 190, (1, .72, .42), .1, aim=V3(.9, y + .4, 1.4), angle=85, blend=.7), I.ceiling_lamp(at(1.4, -3.6, H3 - .28), .9, True, 60)
     A.trace(1.2, -.2, "drag0", .9, 90, y), flat(1.9, .4, y + .006, 1.2, .8, "blooddry")
     # knotted sheets over the rail
     tube([V3(20.6, y + 1.0, -2.82), V3(20.6, y + 1.09, -2.70), V3(20.65, y - .6, -2.5), V3(20.6, y - 1.6, -2.45), V3(20.75, y - 2.6, -2.5)], .05, MATS["linen"])
@@ -1134,19 +1428,37 @@ def dress_ring2():
     A.drop("wooden_table_02", 24.15, -1.7, 90, (90, 0), y=y, s=.75), A.casings(24.9, -1.2, 26, .25, y), A.corpse("sit_cop", 24.05, 1.5, 60, y=y, pool=.8)
     # north side: Rosalind's dummies were dragged out as decoys
     mannequin(14.0, -4.35, 20, "reach", "mcA", "mcF", y), mannequin(20.9, -4.45, -15, "stand", "mcC", "mcB", y, headless=True), lying_mannequin(22.6, -3.5, 40, y, top="mcD", low="mcC")
-    put("painted_wooden_bench", (6.3, -4.5, y), s=.8), planter_at(27.0, -4.55, y), A.garment(9.8, -3.7, y=y)
+    planter_at(27.0, -4.55, y), A.garment(9.8, -3.7, y=y)
     # south side: queue for the studio's ID photographs, wash line, a wrecked cart
     for i, x in enumerate((10.2, 10.9, 11.6)):
         put("plastic_monobloc_chair_01", (x, 4.55, y, 180 + rnd.uniform(-9, 9)))
-    sheet(at(12.6, 4.8, y + 1.5, 180), "ml_tags", .6, 2), tube([V3(18.0, y + 1.9, 4.9), V3(20.4, y + 1.85, 2.86)], .006, MATS["black"], sag=.06)
-    for k in range(4):
-        q = .2 + k * .2
-        I.curtain(at(18 + 2.4 * q, 4.9 - 2.04 * q, y, 40), .42, 1.05, 1.83, rnd.choice(("linen", "clothB", "clothA", "clothC")), 3, .02)
+    sheet(at(12.6, 4.8, y + 1.5, 180), "ml_tags", .6, 2), tube([V3(16.5, y + 2.05, 2.72), V3(20.4, y + 2.05, 2.72)], .006, MATS["black"], sag=.10)
+    for k, (c, w, d) in enumerate((("linen", .62, .80), ("mcC", .34, .55), ("mcE", .30, .50), ("linen", .50, .62), ("mwhite", .26, .42))):   # washing along the rail, out of the way
+        I.curtain(at(17.0 + k * .72, 2.72, y, 0), w, 1.95 - d, 1.95, c, 3, .02)
+    lamp("SPOT", V3(18.4, y + 3.7, 4.5), 60, (1, .74, .44), .08, aim=V3(18.7, y + 1.3, 2.7), angle=75, blend=.8)
     A.drop("hand_truck", 29.8, 4.4, 30, (80, 0), y=y), papers(33.0, 3.9, y + .003, 5, .4), A.corpse("prone_man", 35.4, 3.8, 80, y=y, pool=1.1), sheeted(43.6, 4.4, 88, y)
     planter_at(37.6, 4.55, y), put("wheelchair_01", (31.3, 4.3, y, 120))
-    # east landing
+    # east landing: the last checkpoint before the skybridge; whoever held it turned the desk round
+    for k in range(5):
+        for j in range(3 - (k == 4)):
+            box(at(48.1 + .55 * k * .55, 2.35 - .52 * k, y + .17 * j, 100 + rnd.uniform(-8, 8)), (-.30, -.17, 0), (.30, .17, .19), MATS["linen"], .07)
+    A.corpse("sit_cop", 49.95, 2.55, -90, y=y, pool=.9), A.corpse("prone_man", 47.9, -2.9, 30, y=y, pool=1.0), A.trace(48.7, -.2, "drag1", 1.0, 90, y), A.casings(48.7, 1.5, 30, .35, y), _raise(y, flood, 47.7, -4.3, 220, V3(49.6, 1.0, .4), 900, 1.9), A.luggage(45.4, -4.0, 10), lamp("SPOT", V3(49.2, y + 4.1, 0), 260, (.86, .94, 1), .10, aim=V3(49.6, y, 0), angle=105, blend=.6), K.tube_light(at(49.5, 0, H3 - .30, 90), 1.2, 1), box(at(L, -HW, y, -90), (4.60, -.10, 2.36), (5.40, -.02, 2.56), MATS["exitglow"], .01), letters(at(L, -HW, y, -90) @ T((5, -.105, 2.46)), "SKYBRIDGE", .11, "mwhite", "black", .003), glow_(48.9, y + 2.2, .2, 22, (.5, 1, .7)), band(48.4, .4, "B", y), band(48.6, -.7, "B", y)
     sheet(at(L - .12, 0, y + 2.95, -90), "ml_bridge", 3.4), put("metal_office_desk", (49.6, -2.9, y, -88), s=.9), put("clipboard", at(49.5, -2.8, y + .70, 40)), rope_at([(48.2, -1.5), (49.7, -1.5)], y), rope_at([(48.2, 1.5), (49.7, 1.5)], y)
     A.bullets(at(L, -HW, y, -90), 6.6, 1.4, 14, .5, .3), A.mark(at(L, -HW, y, -90) @ T((3.2, -.02, 1.5)), "w_ran", 1.2, -3), A.luggage(47.6, 3.4, 60, 0), put("potted_plant_01", (49.9, 4.4, y))
+
+
+def glow_(x, y, z, e, col):
+    lamp("POINT", V3(x, y, z), e, col, .15)
+
+
+def _raise(y, fn, *a, **k):
+    """Run a floor-level builder and lift everything it made to height y."""
+    old = set(bpy.data.objects)
+    fn(*a, **k)
+    bpy.context.view_layer.update()
+    for o in set(bpy.data.objects) - old:
+        if o.users_collection and o.parent is None:
+            o.matrix_world = T((0, 0, y)) @ o.matrix_world
 
 
 def planter_at(x, z, y, w=1.3):
@@ -1226,9 +1538,8 @@ def dress_ring3():
     A.hospital_bed(at(18.6, 4.42, y, 90), "linen"), sheeted(23.2, 4.45, 90, y), sheeted(24.4, 3.6, 70, y)
     A.trace(16.0, 4.0, "drag1", .9, 90, y), flat(20.8, 3.9, y + .006, 1.5, .9, "blood"), sheet(at(12.0, 4.82, y + 1.6, 180), "ml_tags", .8, 1), sheet(at(24.9, 4.82, y + 1.6, 180), "ml_bio", .5)
     # west end: the arcade's neon, a barricade that failed
-    N = at(.10, 0, y, 90)
-    neon(N @ T((0, -.10, 2.95)), "COIN PALACE", .55, "ntube_p", (1, .12, .4), 60), neon(N @ T((0, -.08, 2.52)), "25¢ DREAMS", .22, "ntube_t", (.1, .9, .85), 0)
-    A.drop("painted_wooden_table", 2.4, -3.0, 40, (86, 0), y=y), A.drop("wooden_table_02", 1.3, 3.2, 100, (88, 0), y=y, s=.8)
+    A.glass_bits(.5, -2.1, 160, .5, y), put("bar_chair_round_01", (1.0, 1.7, y), s=.9), A.drop("bar_chair_round_01", 1.5, -1.4, 40, (90, 0), y=y, s=.9), bear(.45, 2.3, 100, .42, y), A.trace(1.5, .2, "drag0", 1.0, 90, y)
+    A.drop("metal_office_desk", 2.0, -3.4, 60, (90, 0), y=y, s=.85), A.drop("SchoolChair_01", 1.4, -2.0, 100, (90, 0), y=y), put("trashbag", (.7, 2.6, y)), A.drop("painted_wooden_bench", 1.2, 3.7, 95, (90, 0), y=y, s=.8)
     # north: outside the beds, washing bowls and shoes set out in pairs
     for i in range(7):
         A.shoe(15.2 + i * .36, -4.62, 180 + rnd.uniform(-9, 9), mat=rnd.choice(("rubber", "panelwood", "mcA"))), A.shoe(15.32 + i * .36, -4.62, 180 + rnd.uniform(-9, 9), mat="rubber")

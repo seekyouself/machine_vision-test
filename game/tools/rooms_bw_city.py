@@ -341,7 +341,7 @@ def room_alley():
         put("cardboard_box_01", (x, z, y, a), s=1.05)
     put("plastic_crate_01", (.1, 6.7, .1, 10)), put("plastic_crate_01", (.1, 6.7, .42, 25)), put("wooden_crate_02", (1.75, -9.4, .1, 6), s=.8)
     box(at(1.62, -6.5, .10), (-.36, -.92, 0), (.36, .92, .10), MATS["mattress"], .04), A.garment(1.6, -6.2, "clothB", 10, .21, 1.8), put("wooden_lantern_01", (1.95, -5.6, .1), s=.8), L("POINT", 1.8, .4, -5.6, 26, (1, .55, .2), .05), put("street_rat", (1.2, -6.9, .0, 60)) if False else None
-    for x, y in ((1.8, 6.2), (4.6, 7.0)):
+    for x, y in ((4.6, 7.0),):
         put("exterior_aircon_unit", Ho @ T((x + 8, -.28, y - 1)))
     put("power_box_01", Di @ T((12.6, -.02, 1.6)), wall=False) if False else None
     for F_, xs in ((Ho, (3.0, 11.6)), (Di, (1.6, 13.4))):
@@ -350,8 +350,8 @@ def room_alley():
     # car three: nose against the pharmacy's wall, one door open, the seat empty; something was carried to the gate
     C = at(3.05, 9.0, 0, 14)
     K.car(C, MATS["policepaint"], police=True)
-    lamp("POINT", at(3.0, 9.0, 1.95).translation, 150, (.12, .30, 1), .1), lamp("POINT", at(3.35, 9.3, 1.95).translation, 45, (1, .06, .03), .1), lamp("SPOT", C @ Vector((0, -2.6, .75)), 1500, (1, .88, .66), .1, aim=C @ Vector((.2, -12, .3)), angle=55, blend=.5)
-    A.trace(1.35, 8.6, "drag0", .8, 170, .006, 2.6), A.trace(1.25, 11.2, "drag1", .8, 178, .006, 2.4), A.casings(1.9, 7.3, 60, .55), A.shoe(1.75, 8.2), A.shoe(1.6, 8.35, side=True), A.glass_bits(2.0, 9.6, 160, .4)
+    lamp("POINT", at(3.0, 9.0, 1.95).translation, 30, (.12, .30, 1), .1), lamp("SPOT", C @ Vector((0, -2.6, .75)), 1500, (1, .88, .66), .1, aim=C @ Vector((.2, -12, .3)), angle=55, blend=.5)
+    L("SPOT", 4.0, 6.5, 2.0, 900, SODIUM, .15, (1.0, 0, 6.0), angle=75, blend=.7), A.trace(1.35, 8.6, "drag0", .8, 170, .006, 2.6), A.trace(1.25, 11.2, "drag1", .8, 178, .006, 2.4), A.casings(1.9, 7.3, 60, .55), A.shoe(1.75, 8.2), A.shoe(1.6, 8.35, side=True), A.glass_bits(2.0, 9.6, 160, .4)
     A.corpse("prone_worker", 1.75, 4.3, 200, pool=1.2), A.trace(1.2, 3.4, "steps", .5, 10, .006), A.corpse("sit_man", 1.9, -10.6, -90, .1, pool=.7)
     A.luggage(-.9, -9.7, 30, 4), A.drop("vintage_suitcase", -1.4, -10.4, 60, (90, 0), only="suitcase_01"), A.mark(Di @ T((8.2, -.06, 1.7)), "w_ran", 1.7, -2) if False else None
     A.mark(at(4.4, -2, 0, -90) @ T((9.4, -.06, 1.75)), "w_nohelp", 1.7, 3), A.bullets(at(4.4, -2, 0, -90), 6.2, 1.5, 11, .5, .35), A.picture(at(2.2, -14, 0, -90) @ T((6.4, -.06, 1.7)), "poster1", .5, -3), A.picture(at(2.2, -14, 0, -90) @ T((7.0, -.06, 1.65)), "poster0", .5, 4)
@@ -370,9 +370,9 @@ def room_alley():
 
 
 reg("alley", "后巷", room_alley, [((-1.75, 4.4, -11.9), (1.3, .7, 1.5), 27), ((.35, .75, 12.4), (1.55, 1.7, .5), 26), ((3.75, 3.7, -1.5), (.75, .45, 7.4), 27), ((1.7, 2.7, .2), (-1.1, .8, -8.5), 27)],
-    [[-2.6, -13, 2.2, .9], [-.4, -1.95, 4.4, 13]], [("a_win", -.1, -11.7, 0, 1.0), ("upper", -1.9, -3.2, 90, 1.0), ("kitchen", -.25, 5.5, 90, 1.1), ("drug", -.25, 10.6, 90, 1.1)],
+    [[-2.6, -13, 2.2, .9], [-.4, -1.95, 3.55, 13]], [("a_win", -.1, -11.7, 0, 1.0), ("upper", -1.9, -3.2, 90, 1.0), ("kitchen", -.25, 5.5, 90, 1.1), ("drug", -.25, 10.6, 90, 1.1)],
     [(1.8, -7.5, .75, "铺盖旁的纸箱上"), (3.4, 6.4, .95, "三号车引擎盖上")], [(3.0, 8.0, "三号警车：车门、空枪套，执勤记录在座位上"), (1.3, 10.6, "拖到铁门就断掉的血迹"), (1.7, 8.3, "整齐放着的一双鞋"), (1.7, -6.4, "流浪汉的铺盖和提灯"), (2.0, 13.1, "锁死的巷口铁门，外面是坎纳里街"), (-1.5, .1, "餐馆的垃圾箱")],
-    [(1.7, 3.9), (.2, -7.0)], ["警灯闪烁（可选叠加）"], weather=dict(dust=.05, grime=.8, fade=.2), look=dict(target=.17, fog=.014, sat=1.08, black=.012, warm=1.15))
+    [(1.7, 3.9), (.2, -7.0)], ["警灯闪烁（可选叠加）"], weather=dict(dust=.05, grime=.8, fade=.2), look=dict(target=.17, fog=.014, sat=.80, black=.012, warm=1.15))
 
 
 # ---------------------------------------------------------------- old rooms that changed: the hall's stairs door and chained front door
@@ -459,3 +459,27 @@ reg("tramhill", "电车坡", None, [I.CAMERAS["tramhill1"], I.CAMERAS["tramhill2
     [("street", -3.4, 12.2, 180, 1.4), ("m_dock", 4.65, -12.7, -90, 1.0)], [(6.6, -2.3, .85, "死胡同里提灯旁的药箱"), (1.6, 10.8, .3, "路中间的箱子旁")],
     [(4.6, -12.7, "从外面缠了三道的新铁链，锁上有公司标志"), (3.9, -15.0, "避难所的横幅：食物、药品、安全"), (.9, -1.5, "脱轨的七路电车"), (7.7, -2.2, "晾着的床单后面躲过的一家人"), (-4.0, 11.4, "堵死来路的公共汽车"), (3, -13.9, "坡顶：老海关和楼顶的发射塔")],
     [(-2.0, 3.0), (2.4, -7.6)], [], lambda x, z: min(2.4, max(0.0, (12.5 - z) * .09)), "Math.min(2.4,Math.max(0,(12.5-z)*0.09))", py="rooms_lower.py + rooms_bw_city.py")
+
+
+# ---------------------------------------------------------------- the street is rendered by build_street.py; this copy only serves quick looks (cameras bwst1..) and the blind-spot map
+def room_bwst():
+    import build_street as BS
+    import street_story
+    BS.ASSETS = Path(kit.ASSETS).resolve()
+    BS.MATS.clear(), BS.make_materials(), BS.set_street(), BS.set_alley(), BS.lighting(), street_story.dress(BS.ASSETS)
+
+
+_src = (Path(__file__).parent / "build_street.py").read_text()
+_street = eval("{" + _src.split("CAMERAS = {", 1)[1].split("\n}", 1)[0].split("\n", 1)[1] + "}")
+_order = ("street", "alley", "corner", "front", "north", "south", "shopside")
+for _i, _n in enumerate(_order):
+    (_x, _y, _z), (_a, _b, _c), _l = _street[_n]
+    I.CAMERAS[f"bwst{_i + 1}"] = ((_x, _z, -_y), (_a, _c, -_b), _l)
+I.ROOMS["bwst"], I.WALK["bwst"], I.FLOOR_Y["bwst"], I.WEATHER["bwst"] = room_bwst, [[-6.3, -21.5, 6.3, 1.6], [-22, -15.4, -6.3, -12.2]], (lambda x, z: .15 if abs(x) > 4 else 0.0), dict(dust=0, grime=0, fade=0)
+grade.LOOKS["bwst"] = grade.LOOKS.get("street", grade.LOOKS.get("tramhill", {}))
+_d = dict(id="street", name="坎纳里街", walk=I.WALK["bwst"], floorY="Math.abs(x)>4?0.15:0",
+          doors=[dict(to=t, x=x, z=z, yaw=y, w=w) for t, x, z, y, w in (("hall", 6.2, -21.6, -90, 1.6), ("hotel", 6.2, -16.6, -90, 1.4), ("diner", 6.2, -8.5, -90, 1.3), ("drug", 6.2, -1.0, -90, 1.2), ("tramhill", -5.3, -21.3, 0, 1.4))],
+          cams=[dict(id=n, pos=list(I.CAMERAS[f"bwst{i + 1}"][0]), look=list(I.CAMERAS[f"bwst{i + 1}"][1]), lens=I.CAMERAS[f"bwst{i + 1}"][2]) for i, n in enumerate(_order)],
+          items=[dict(x=1.4, z=-9.0, h=.9, where="警车引擎盖上"), dict(x=-15.0, z=-13.0, h=.4, where="死胡同的纸箱里")], examine=[dict(x=1.4, z=-11.0, what="撞停的巡逻车"), dict(x=6.2, z=-21.6, what="公寓正门：铁链在里面"), dict(x=.5, z=-22.4, what="横在路上的公共汽车，左边人行道能过")],
+          enemies=[dict(x=-1.0, z=-5.0), dict(x=2.0, z=-14.5), dict(x=-12.0, z=-13.8)], live=[], py="build_street.py")
+(OUT / "street.json").write_text(json.dumps(_d, ensure_ascii=False, indent=1)) if OUT.exists() else None

@@ -651,7 +651,7 @@ def make_materials():
 
 
 def ground():
-    y0, y1 = -8, 40
+    y0, y1 = -14, 40
     box(Matrix(), (-ROAD, y0, -0.2), (ROAD, y1, 0), MATS["asphalt"])
     for s in (-1, 1):
         a, b = sorted((s * ROAD, s * (ROAD + 0.22)))
@@ -705,7 +705,7 @@ def set_street():
     # right side
     building(R(4), 4, 3, M["brickC"], M["stone"], ground=None)
     shop(R(4), 0, 6, "CORVIN PHARMACY", M["signG"], M["stone"], "broken", (0.8, 0.95, 0.85))
-    blade_sign(R(3.6), "DRUGS", 4.3, M["neonG"], (0.1, 1, 0.45), 0.5, 45)
+    blade_sign(R(-1.95), "DRUGS", 4.3, M["neonG"], (0.1, 1, 0.45), 0.5, 45)
     shop(R(4), 6, 6, "VIDEO CELLAR", M["signW"], M["stone"], "shutter")
     building(R(13), 3, 4, M["brickA"], M["stone"], 0.2)
     shop(R(13), 0, 9, "MARLOWE'S DINER", M["neonR"], M["stone"], "lit", (1, 0.72, 0.42), ("OPEN 24 HRS", M["neonB"], (0.1, 0.42, 1)), "bar")
@@ -725,6 +725,13 @@ def set_street():
     building(L(27.6), 4, 5, M["brickC"], M["stone"], 0.1, "wall")
     building(T((-9, 40, 0)), 6, 6, M["brickB"], M["stone"], 0.2, "wall")
 
+    # the south end is walled off by an old warehouse behind the quarantine fence
+    building(T((11, -14, 0)) @ RZ(180), 7, 4, M["brickC"], M["stone"], 0.12, "wall")
+    for x, a in ((-4.6, 3), (-2.3, -4), (0.0, 2), (2.3, 5), (4.6, -3)):
+        place("concrete_road_barrier", T((x, -8.6, 0)) @ RZ(a), ["concrete_road_barrier_LOD0"])
+    street_light(4.6, -10.5, True)
+    # light on the pavement behind the bus: this way to the tram hill
+    lamp("SPOT", (-5.2, 28.5, 5.5), 1500, (1, 0.62, 0.28), 0.2, (-5.3, 23.5, 0.2), 80, 0.7)
     # wrecks and roadblock
     sedan(T((1.4, 11.0, 0)) @ RZ(38), M["policepaint"], police=True)
     sedan(T((-2.7, 16.6, 0)) @ RZ(172), M["cartan"])
@@ -810,6 +817,9 @@ def lighting():
     bg.inputs[0].default_value = (0.10, 0.16, 0.26, 1)
     bg.inputs[1].default_value = 0.10
     lamp("AREA", (-5, 6, 22), 900, (0.45, 0.62, 1.0), 14, (0, 14, 0))
+    # a breath of town glow on the far façades, so that lit windows sit in walls and not in the air
+    lamp("AREA", (0, 27.5, 13), 900, (1, 0.62, 0.36), 9, (0, 40, 7))
+    lamp("AREA", (0, -5, 13), 420, (0.6, 0.72, 1.0), 9, (0, -14, 7))
     lamp("AREA", (-15, 13.8, 17), 420, (0.45, 0.62, 1.0), 4, (-15, 13.8, 0))
 
 

@@ -46,7 +46,7 @@ class Game {
   // ---- rooms
   /** pos is a place, or the id of the door she comes through; null is the middle of the room. */
   enter(id, pos, yaw, title) {
-    this.s.room = id; if (!title) this.s.visited[id] = 1; const R = (this.s.rooms[id] ??= { taken: {}, en: {} }), def = ROOMS[id]; this.world.scene?.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose?.(); });
+    if (this.fight?.id !== 'reaper1') this.fight = null; this.s.room = id; if (!title) this.s.visited[id] = 1; const R = (this.s.rooms[id] ??= { taken: {}, en: {} }), def = ROOMS[id]; this.world.scene?.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose?.(); });
     this.world.load(id, this.s); if (!Array.isArray(pos)) { const d = def.doors.find((q) => q.id === pos), b = def.bounds; [pos, yaw] = d ? [d.arr, d.yaw] : [this.world.nearest((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), yaw ?? 0]; } const sc = this.world.scene; this.fx.reset(sc); this.hazards = []; this.shots = []; sc.add(this.player.rig.root); this.enemies = [];
     if (!title) { for (const e of def.enemies ?? []) if (!R.en[e.id]?.gone && (R.en[e.id] || (!e.hidden && (!e.when || this.flag(e.when))))) this.enemies.push(new Enemy(this, e, R.en[e.id])); for (const it of def.items ?? []) if (lies(this, id, it)) this.world.addItem(it); shed(this, id); def.arrange?.(this); }
     this.player.grab = null; this.ui.struggle(false); this.player.place(pos[0], pos[1], yaw); this.world.focus = this.player.pos; this.world.updateCamera(this.player.pos, true); this.goalT = 0; if (!title) this.audio.ambience(this.enemies.some((e) => e.def.boss && !e.dead) ? 'boss' : def.calm?.(this) ?? def.amb); for (let i = 0; i < 20; i++) this.player.pose(0.05, {});
@@ -92,7 +92,7 @@ class Game {
   /** Whatever can be touched from here, best first: [distance, kind, thing]. */
   reach() {
     const p = this.player, f = { x: p.pos.x + Math.sin(p.yaw) * 0.5, z: p.pos.z + Math.cos(p.yaw) * 0.5 }, D = this.world.def, R = this.s.rooms[this.s.room], near = (a, r) => { const d = Math.min(Math.hypot(a[0] - f.x, a[1] - f.z), Math.hypot(a[0] - p.pos.x, a[1] - p.pos.z) + 0.1); return d < r ? d : Infinity; };
-    const fits = (i) => i.file || this.fits(i.item, i.n), id = this.s.room, first = (c) => (c[1] !== 'item' ? 1 : fits(c[2]) ? 2 : 0);   // what does not fit must not stand in the way of a door or a valve
+    const fits = (i) => i.file || this.fits(i.item, i.n), id = this.s.room, first = (c) => (c[2].live ? 3 : /^see\d/.test(c[2].id) ? 0.5 : c[1] !== 'item' ? 1 : fits(c[2]) ? 2 : 0);   // what does not fit must not stand in the way of a door or a valve
     return [...(D.items ?? []).filter((i) => lies(this, id, i)).map((i) => [near(i.at ?? [i.pos[0], i.pos[2]], 0.62), 'item', i]), ...D.doors.map((d) => [near(d.at, d.r ?? 0.75), 'door', d]), ...(D.spots ?? []).map((s) => [near(s.at, s.r), 'spot', s]).filter((c) => !c[2].if || c[2].if(this))].filter((c) => c[0] < Infinity).sort((a, b) => first(b) - first(a) || a[0] - b[0]);
   }
   async interact() {

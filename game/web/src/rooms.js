@@ -9,7 +9,7 @@ import ANCHORS from './anchors.json';
 import { AREAS, PLAN, ISLANDS, ZONES } from './plan.js';
 import { STOCK } from './stock.js';
 import { FILES } from './files.js';
-import { PLOT, LATER, SHUT, KEYSHUT, NOBACK, STYLE, SAFE } from './plot.js';
+import { LOCKS, PLOT, LATER, SHUT, KEYSHUT, NOBACK, STYLE, SAFE } from './plot.js';
 import { PI, D } from './kitroom.js';
 export { AREAS, ZONES };
 
@@ -55,8 +55,8 @@ for (const [id, f] of Object.entries(FLOW.rooms)) {
   const built = R.build, old = R.tick, { hooks = {}, build: extra, tick, items = [], spots = [], props } = P;
   Object.assign(R, { id, name: f.name.replace(/（.*?）/g, ''), zone: p.zone, area: p.area, map: p.rect, safe: SAFE.includes(id), surface: R.surface ?? SURF[p.zone], amb: ambOf(id), ...hooks, ...(props ? { props } : {}), raw: given, pin,
     build(k, s) { built.call(this, k, s); extra?.call(this, k, s); }, tick(w, dt, t) { old?.call(this, w, dt, t); tick?.call(this, w, dt, t); } });
-  R.doors = FLOW.doors.filter((d) => d[0] === id || d[1] === id).map(([a, b, lock], n) => {
-    const to = a === id ? b : a, key = `${a}_${b}`, d = { id: key, style: STYLE(id, to), r: 0.85, back: to, ...(given?.doors?.find((q) => q.to === to) ? (({ x, z, yaw, w }) => ({ at: [x, z], yaw: yaw * D, r: Math.max(0.85, (w ?? 1) / 2 + 0.35) }))(given.doors.find((q) => q.to === to)) : !given && !set ? planDoor(id, to, n) : {}) };
+  R.doors = FLOW.doors.filter((d) => d[0] === id || d[1] === id).map(([a, b, l0], n) => {
+    const to = a === id ? b : a, key = `${a}_${b}`, lock = LOCKS[key] ?? l0, d = { id: key, style: STYLE(id, to), r: 0.85, back: to, ...(given?.doors?.find((q) => q.to === to) ? (({ x, z, yaw, w }) => ({ at: [x, z], yaw: yaw * D, r: Math.max(0.85, (w ?? 1) / 2 + 0.35) }))(given.doors.find((q) => q.to === to)) : !given && !set ? planDoor(id, to, n) : {}) };
     if (lock === 'x' || NOBACK.some(([u, v]) => v === id && u === to)) Object.assign(d, { flag: 'never', lockMsg: SHUT[`${id}>${to}`] ?? SHUT[key] ?? '过不去了。' });
     else if (lock[0] === '<') { if (lock.slice(1) === id) Object.assign(d, { bolt: 'latch_' + key, boltMsg: SHUT[key + '+'] ?? '拨开了门闩。以后两边都能走了。' }); else Object.assign(d, { flag: 'latch_' + key, lockMsg: SHUT[key] ?? '门从另一边闩着。' }); }
     else if (lock[0] === '!') Object.assign(d, { flag: lock.slice(1), lockMsg: SHUT[key] ?? '现在还打不开。' });

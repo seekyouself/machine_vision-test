@@ -1,6 +1,6 @@
-# 霍林湾：网页版框架
+# 黑水市：网页版
 
-固定机位 + 坦克操作的生存恐怖游戏。`npm install && npm run build` 生成 `dist/hollin-bay.html`，双击即可玩。
+固定机位 + 坦克操作的生存恐怖游戏。`npm install && npm run build` 生成 `dist/blackwater.html`，双击即可玩。
 
 - `src/rooms.js` 关卡数据：房间、机位、门、物品、调查点、敌人。加场景主要改这里
 - `src/rooms_city.js` `src/rooms_civic.js` `src/rooms_deep.js` `src/rooms_side.js` 其余房间；`src/kitroom.js` 房间文件共用的小工具；`src/story.js` 开场和结尾

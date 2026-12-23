@@ -251,7 +251,7 @@ theatre h_dir
 h_dir hstair <h_dir
 hstair morgue !liftPower
 morgue h_cold !coldCode
-h_cold intake
+h_cold intake blue
 intake shaft blue
 shaft lounge
 shaft voss

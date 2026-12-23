@@ -17,9 +17,14 @@ function depth(g, y) {
 
 /** How a weapon lies in the right hand: turned by (pitch, roll), with its point `at` in the middle of the fist. */
 const lay = (pitch, roll, at, fist = [0.004, -0.078, 0.008]) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, roll, 'ZXY')); return { q, p: new THREE.Vector3(...fist).sub(new THREE.Vector3(...at).applyQuaternion(q)) }; };
-export const HOLD = { handgun: lay(H, -0.42, [0, -0.033, 0]), magnum: lay(H, -0.42, [0, -0.033, 0]), knife: lay(H, -0.27, [0, 0.004, 0]), shotgun: lay(H - 0.50, -0.50, [0, -0.014, -0.066], [0.012, -0.072, 0.006]) };
-/** Points of the shotgun: where it meets the shoulder, the pump from below, and the loading port. */
-export const LONG = { butt: [0, -0.034, -0.286], fore: [0, -0.0225, 0.272], port: [0, -0.022, 0.060], stroke: 0.07 };
+export const HOLD = { handgun: lay(H, -0.42, [0, -0.033, 0]), magnum: lay(H, -0.42, [0, -0.033, 0]), knife: lay(H, -0.27, [0, 0.004, 0]), shotgun: lay(H - 0.50, -0.50, [0, -0.014, -0.066], [0.012, -0.072, 0.006]), smg: lay(H, -0.42, [0, -0.033, 0]), spear: lay(H, -0.42, [0, -0.033, 0]) };
+/** Points of the two-handed weapons: where they meet the shoulder, where the left hand carries them from below, where they are loaded and how often it goes there; `up` raises the sights to the eye. */
+export const LONGS = {
+  shotgun: { butt: [0, -0.034, -0.286], fore: [0, -0.0225, 0.272], port: [0, -0.022, 0.060], stroke: 0.07, n: 4, up: 0 },
+  smg: { butt: [0, 0.004, -0.262], fore: [0, 0.004, 0.232], port: [0, -0.150, 0.088], stroke: 0, n: 1, up: 0.008, tuck: 0.02 },
+  spear: { butt: [0, 0.002, -0.245], fore: [0, 0.004, 0.300], port: [0, 0.030, 0.560], stroke: 0, n: 1, up: 0.004 },
+};
+export const LONG = LONGS.shotgun;
 export const PALM = new THREE.Vector3(-0.007, -0.076, 0.006);
 /** Orientation of the left hand from the way its palm faces and its fingers point. */
 const palm = (n, d) => { const x = new THREE.Vector3(...n).normalize().negate(), y = new THREE.Vector3(...d).negate(); y.addScaledVector(x, -y.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); };
@@ -156,7 +161,7 @@ export class Rig {
 const pumping = (shot) => sm(0.26, 0.40, shot) * (1 - sm(0.46, 0.58, shot));
 /** st: {move, speed, turn, aim, pitch, weapon, recoil, shot (seconds since), reload, slash, hurt, grabbed, shove, dead, pickup, low, danger} */
 export function posePlayer(r, dt, st) {
-  r.begin(); r.time += dt; const t = r.time, br = sin(t * 1.7), danger = st.danger, long = st.weapon === 'shotgun', knife = st.weapon === 'knife', run = st.move === 'run', pk = (r.pump = long ? pumping(st.shot ?? 9) : 0), fore = [LONG.fore[0], LONG.fore[1], LONG.fore[2] - pk * LONG.stroke];
+  r.begin(); r.time += dt; const t = r.time, br = sin(t * 1.7), danger = st.danger, id0 = st.weapon, LG = LONGS[id0], long = !!LG, knife = st.weapon === 'knife', run = st.move === 'run', pk = (r.pump = LG?.stroke ? pumping(st.shot ?? 9) : 0), fore = long ? [LG.fore[0], LG.fore[1], LG.fore[2] - pk * LG.stroke] : null;
   if (st.dead) {                                                               // the knees go first, then she pitches forward
     topple(r, st.dead, 1, 0.52, 0.4, 1, 0.40); r.jaw = 0.12; r.curl.R = st.weapon ? 0.8 : 0.3;
     return r.end(dt, st.dead > 1 ? 12 : 22, 22);
@@ -168,14 +173,14 @@ export function posePlayer(r, dt, st) {
   r.rot('spine', (run ? 0.16 : 0.03) + danger * 0.24 + br * 0.008, co * (run ? 0.18 : 0.10) * mv + tn * 0.10, danger * 0.10 + sw * 0.03 * mv - (1 - mv) * drift * 0.035);
   r.rot('chest', (run ? 0.08 : 0.01) + br * 0.014 * (1 + danger * 1.6), co * (run ? 0.18 : 0.09) * mv, 0);
   r.rot('neck', -danger * 0.10 - (run ? 0.10 : 0), 0, 0); r.rot('head', run ? -0.16 : -0.02 - danger * 0.06 + cos(2 * a) * 0.012 * mv, -co * 0.07 * mv + (1 - mv) * (sin(t * 0.4) * 0.16 + sin(t * 0.23 + 2) * 0.14), 0);
-  const bar = (z, y) => { r.curl.L = 0.62; r.gun('shotgun', [0, 0, 0.13], [0, y, z], 1.45, 0.10, 0, { pole: [1, -0.7, 0], left: { p: [0.016, 0.016, fore[2]], q: PUSH, pole: [1, -1, 0] } }); };      // the long gun held across, to keep something off
+  const bar = (z, y) => { r.curl.L = 0.62; r.gun(id0, [0, 0, 0.13], [0, y, z], 1.45, 0.10, 0, { pole: [1, -0.7, 0], left: { p: [0.016, 0.016, fore[2]], q: PUSH, pole: [1, -1, 0] } }); };      // the long gun held across, to keep something off
   if (st.pickup) {                                                             // whatever is in the right hand stays there: the left one takes it
     const u = min(1, st.pickup), k = key(u, 0, 0, 0.36, 1, 0.52, 1, 1, 0), s = st.weapon ? 'L' : 'R', m = s === 'L' ? 1 : -1; r.lookAt = 0; r.curl[s] = u > 0.40 ? 0.7 : 0.1;
     if (st.low) { r.rot('hips', 0.42 * k, -m * 0.18 * k); r.hip.y -= 0.40 * k; r.hip.z -= 0.06 * k; r.foot('L', 0.10, 0, m > 0 ? -0.18 * k : 0.16 * k, m > 0 ? 0.9 * k : 0); r.foot('R', -0.10, 0, m > 0 ? 0.16 * k : -0.18 * k, m > 0 ? 0 : 0.9 * k); r.rot('spine', 0.55 * k); r.rot('chest', 0.12 * k); r.rot('head', -0.15 * k); }
     else { r.rot('hips', 0.10 * k, -m * 0.14 * k); r.hip.y -= 0.03 * k; r.foot('L', 0.10, 0, 0.07 + (m < 0 ? 0 : 0.14 * k)); r.foot('R', -0.10, 0, -0.05 + (m < 0 ? 0.19 * k : 0)); r.rot('spine', 0.22 * k, -m * 0.16 * k); r.rot('head', 0.26 * k); }
     const y = st.low ? key(u, 0, 0.95, 0.36, 0.12, 0.52, 0.14, 1, 0.98) : key(u, 0, 0.95, 0.36, 0.95, 0.52, 0.98, 1, 0.98), z = st.low ? key(u, 0, 0.10, 0.36, 0.36, 0.52, 0.34, 1, 0.12) : key(u, 0, 0.10, 0.36, 0.52, 0.52, 0.48, 1, 0.12);
     r.reach(s, m * key(u, 0, 0.24, 0.36, 0.12, 0.6, 0.13, 1, 0.20), y, z, [0.8, -0.3, -0.7], [-0.9 * k, 0, 0]);
-    if (long) r.gun('shotgun', [0, 0, 0], [-0.20, 1.02, 0.12], 0.10, -0.55 + 0.5 * k, 0, { on: true, pole: [0.8, -0.4, -1] }); else if (m > 0) { r.rot('armR', 0.10 - 0.35 * k, 0, 0.10); r.rot('foreR', -0.35 - 0.3 * k); }
+    if (long) r.gun(id0, [0, 0, 0], [-0.20, 1.02, 0.12], 0.10, -0.55 + 0.5 * k, 0, { on: true, pole: [0.8, -0.4, -1] }); else if (m > 0) { r.rot('armR', 0.10 - 0.35 * k, 0, 0.10); r.rot('foreR', -0.35 - 0.3 * k); }
     return r.end(dt, 20);
   }
   if (st.grabbed) {
@@ -190,7 +195,7 @@ export function posePlayer(r, dt, st) {
   }
   const port = () => {                                                         // both hands on the long gun, slung across the body and going with the chest
     r.curl.L = 0.62; const q = run ? [-0.09 + co * 0.012, 1.12 + sw * 0.012, 0.23] : [-0.02, 1.13 - danger * 0.03, 0.25];
-    r.gun('shotgun', [0, 0, 0], q, (run ? 1.0 : 1.02) + co * 0.05 * mv, (run ? 0.72 : -0.50 - danger * 0.18) + sw * 0.03 * mv + br * 0.012, 0, { on: true, turn: true, pole: run ? [1, -1, -0.5] : [1, -0.2, -0.4], left: { p: fore, q: CUP } });
+    r.gun(id0, [0, 0, 0], q, (run ? 1.0 : 1.02) + co * 0.05 * mv, (run ? 0.72 : -0.50 - danger * 0.18) + sw * 0.03 * mv + br * 0.012, 0, { on: true, turn: true, pole: run ? [1, -1, -0.5] : [1, -0.2, -0.4], left: { p: fore, q: CUP } });
   };
   if (st.hurt > 0) { const h = st.hurt; r.jaw = 0.20 * h; r.curl.L = 0.4; r.lookAt = 0; r.foot('L', 0.11, 0, 0.12); r.foot('R', -0.12, 0, -0.22, 0.2); r.hip.set(0, -0.07 * h, -0.07 * h); r.rot('hips', -0.12 * h, 0.2 * h, 0); r.rot('spine', 0.55 * h, 0.4 * h, 0); r.rot('head', 0.25 * h, -0.4 * h, 0); if (long) port(); else { r.reach('L', 0.10, 1.12, 0.20); if (st.weapon) { r.rot('armR', -0.25 * h, 0, -0.45 * h); r.rot('foreR', -0.8 * h); } } return r.end(dt, 26); }
 
@@ -206,12 +211,12 @@ export function posePlayer(r, dt, st) {
     r.hip.set(-0.01, -0.055 + br * 0.002, -0.025 * rc); r.foot('L', 0.13, 0, 0.21); r.foot('R', -0.13, 0, -0.19, 0.04); r.rot('hips', 0.06 - rc * 0.03, -0.34, 0);
     r.rot('spine', 0.10 - pit * 0.42 - rc * 0.09 + br * 0.006, -0.16 + sin(t * 0.9) * 0.010, 0); r.rot('chest', 0.04 - pit * 0.30 - rc * 0.11, -0.10, 0); r.rot('neck', 0.26 - pit * 0.12, 0.20, 0.12); r.rot('head', -0.30 - pit * 0.14 + rc * 0.04, 0.38, 0.16);
     if (load) {                                                                // shells go from the belt into the port under the receiver, four of them
-      const n = min(3.999, max(0, (u - 0.10) / 0.78 * 4)), c = n % 1, k = u < 0.10 ? sm(0, 0.10, u) : n > 3.5 ? 0 : key(c, 0, 1, 0.45, 0, 0.64, 0, 1, 1), push = key(c, 0.42, 0, 0.55, 1, 0.75, 0), w = u < 0.10 ? 1 : sm(0.88, 0.97, u), at = LONG.port.map((q, i) => q + (fore[i] - q) * w);
+      const n = min(LG.n - 0.001, max(0, (u - 0.10) / 0.78 * LG.n)), c = n % 1, k = u < 0.10 ? sm(0, 0.10, u) : n > LG.n - 0.5 ? 0 : key(c, 0, 1, 0.45, 0, 0.64, 0, 1, 1), push = key(c, 0.42, 0, 0.55, 1, 0.75, 0), w = u < 0.10 ? 1 : sm(0.88, 0.97, u), at = LG.port.map((q, i) => q + (fore[i] - q) * w);
       r.rot('head', 0.38, 0.20, 0.05); r.rot('spine', 0.12, -0.10, 0); r.curl.L = 0.5;
-      r.gun('shotgun', LONG.butt, [-0.135, 1.24, 0.13], 0.42, 0.22 + 0.04 * push, 0.55, { on: true, left: { p: at, q: FEED.clone().slerp(CUP, w), k, to: [0.20, 0.99, 0.12], pole: [0.6, -1, -0.1 - 0.9 * k] } });
+      r.gun(id0, LG.butt, [-0.135, 1.24, 0.13], 0.42, 0.22 + 0.04 * push, 0.55, { on: true, left: { p: at, q: FEED.clone().slerp(CUP, w), k, to: [0.20, 0.99, 0.12], pole: [0.6, -1, -0.1 - 0.9 * k] } });
       return r.end(dt, 13);
     }
-    r.gun('shotgun', LONG.butt, [-0.108, 1.412, 0.072], 0, pit + rc * 0.13 - pk * 0.10, 0, { on: true, pole: [1, -0.10, -0.45], left: { p: fore, q: CUP, pole: [1, -0.9, 0] } });
+    r.gun(id0, LG.butt, [-0.108, 1.412 - LG.up, 0.072 + (LG.tuck ?? 0)], 0, pit + rc * 0.13 - pk * 0.10, 0, { on: true, pole: [1, -0.10, -0.45], left: { p: fore, q: CUP, pole: [1, -0.9, 0] } });
     return r.end(dt, rc > 0.2 ? 60 : 18);
   }
   if (st.aim) {

@@ -25,7 +25,7 @@ export class UI {
   get busy() { return this.stack.length > 0; }
   snd(n) { this.g.audio.play(n); }
   async fadeTo(a, ms = 350) { this.fade.style.transition = `opacity ${ms}ms`; this.fade.style.opacity = a; await new Promise((r) => setTimeout(r, this.g.fast ? 0 : ms)); }
-  hint(t) { this.hintBox.textContent = t; this.hintBox.classList.add('on'); clearTimeout(this.ht); this.ht = setTimeout(() => this.hintBox.classList.remove('on'), 1600); }
+  hint(t, ms = 1600) { this.hintBox.textContent = t; this.hintBox.classList.add('on'); clearTimeout(this.ht); this.ht = setTimeout(() => this.hintBox.classList.remove('on'), ms); }
   struggle(on) { this.strug.classList.toggle('on', on); }
   /** Time and place, large, for a moment. */
   banner(t, name) { const b = this.bannerBox; b.innerHTML = `<span>${t}</span><b>${name}</b>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
