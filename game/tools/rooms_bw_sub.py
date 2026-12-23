@@ -351,10 +351,38 @@ def shaft_floor(x, z):
     return 4.2 if x > a else 0.0
 
 
+def ladder(M, h, cage=True):
+    """Iron rung ladder up M's z, rungs along x, climber stands at -y."""
+    for sx in (-.22, .22):
+        box(M, (sx - .025, -.01, 0), (sx + .025, .01, h), MATS["rustpaint"])
+    for i in range(int(h / .3)):
+        cylinder(M @ T((-.22, 0, .2 + i * .3)) @ RY(90), .013, .44, MATS["rustpaint"], n=8)
+    if cage:
+        k = 0
+        while 2.3 + k * .75 < h:
+            z = 2.3 + k * .75
+            tube([M @ Vector((.36 * math.cos(math.pi + a * math.pi / 10), -.02 + .72 * math.sin(math.pi + a * math.pi / 10), z)) for a in range(11)], .016, MATS["rustpaint"]), tube([M @ Vector((-.36, -.02, z)), M @ Vector((-.22, 0, z))], .014, MATS["rustpaint"]), tube([M @ Vector((.36, -.02, z)), M @ Vector((.22, 0, z))], .014, MATS["rustpaint"])
+            k += 1
+        for a in (1, 3, 5, 7, 9):
+            t = math.pi + a * math.pi / 10
+            tube([M @ Vector((.36 * math.cos(t), -.02 + .72 * math.sin(t), 2.3)), M @ Vector((.36 * math.cos(t), -.02 + .72 * math.sin(t), 2.3 + (k - 1) * .75))], .010, MATS["rustpaint"])
+
+
 def room_s_shaft():
     mats()
     R, a, H = 2.95, 1.75, 11.0
-    I.floor(-R, -R, R, R, "concgrey")
+    for x_, z_, x2, z2 in ((-R, -R, R, -.85), (-R, .85, R, R), (-R, -.85, -.65, .85), (1.05, -.85, R, .85)):
+        box(at(0, 0), (x_, -z2, -.25), (x2, -z_, 0), MATS["concgrey"])
+    # the shaft goes on down: the pump well under the floor, ladder and lamps until there is nothing more to see
+    for F_, n_ in ((at(-.65, -.85, -16), 1.7), (at(-.65, .85, -16, 90), 1.7), (at(1.05, -.85, -16, -90), 1.7), (at(1.05, .85, -16, 180), 1.7)):
+        box(F_, (-.05, 0, 0), (n_ + .05, .2, 15.8), MATS["concmoss"])
+    for y in range(2, 15, 3):
+        for q in (at(-.65, -.85, -y), at(-.65, .85, -y, 90), at(1.05, -.85, -y, -90), at(1.05, .85, -y, 180)):
+            box(q, (0, -.05, 0), (1.7, 0, .14), MATS["rust"])
+        lamp("POINT", at(.9, -.6, -y + .4).translation, 26 if y < 9 else 34, RED if y > 8 else (1, .55, .2), .05), cylinder(at(1.0, -.6, -y + .4) @ RY(-90), .05, .09, MATS["redglow" if y > 8 else "bulb"], n=14)
+    box(at(.2, 0, -15.6), (-.9, -.9, 0), (.9, .9, .05), MATS["water"]), ladder(at(.2, -.80, -15.5), 15.5, False)
+    K.rail([(-.70, 0, -.90), (1.10, 0, -.90), (1.10, 0, .90), (.55, 0, .90)], 1.0, "yellowline", .022, .9), K.rail([(-.70, 0, -.90), (-.70, 0, .90), (-.2, 0, .90)], 1.0, "yellowline", .022, .9)
+    box(at(.2, -.85, .005) @ RX(0), (-.8, -.02, 0), (.8, .05, .06), MATS["yellowline"])
     Fs = {s: wall_frame(s, -R, -R, R, R) for s in "NSWE"}
     for s, F in Fs.items():
         K.slab(F, 2 * R, H, "mossbrick" if s in "NE" else "concmoss", None, dict(S=[(3.0, 1.1, 2.1, "open")]).get(s, ()))
@@ -387,9 +415,29 @@ def room_s_shaft():
     L("AREA", 0, H - .15, 0, 900, (.55, .72, 1), 2.0, (0, 0, 0)), A.shaft((0, H - .2, 0), (.1, 0, .1), .9, 1.5, strength=.05)
     for x in (-.5, .5):
         tube([at(x, -R + .10, 0).translation, at(x, -R + .10, H).translation], .06, MATS["rust"]) if x > 0 else tube([at(x, -R + .10, 0).translation, at(x, -R + .10, H).translation], .045, MATS["rustpaint"])
+    # what a service shaft carries: caged ladder on, cable trays with sagging bundles, a wet main, a lamp at every landing, streaks under every ledge
+    ladder(at(q + .55, .6, 4.2, -90), 6.6), ladder(at(-1.0, R - .12, 0, 180), 10.8)
+    for X_, F in ((4.7, Fs["W"]), (.9, Fs["N"])):
+        for s_ in (-.22, .22):
+            box(F, (X_ + s_ - .015, -.12, 0), (X_ + s_ + .015, -.05, H), MATS["steel"])
+        for i in range(24):
+            box(F, (X_ - .22, -.08, .3 + i * .45), (X_ + .22, -.06, .33 + i * .45), MATS["steel"])
+        for i in range(7):
+            x = X_ - .17 + i * .055
+            tube([F @ Vector((x + .02 * math.sin(k * 1.3 + i), -.12 - .02 * (i % 2) - (.35 * max(0, 1 - abs(k - 9) / 2.5) if i in (2, 5) else 0), k * .75)) for k in range(int(H / .75) + 1)], .016 + .006 * (i % 3), MATS[("black", "cable0", "black", "cable1", "black", "cable3", "black")[i]])
+    import random
+    r_ = random.Random(4)
+    plain("wetstreak", (.010, .013, .010), .08), plain("ruststreak", (.10, .035, .012), .7), plain("limestreak", (.34, .36, .30), .6)
+    for F in Fs.values():
+        for z in (3.2, 6.4, 9.6):
+            for i in range(9):
+                x, w_, l_ = r_.uniform(.2, 2 * R - .2), r_.uniform(.02, .09), r_.uniform(.5, 2.9)
+                mesh("streak", [(x - w_, -.012, z), (x + w_, -.012, z), (x + w_ * .5, -.010, z - l_ * .6), (x + w_ * .1, -.010, z - l_), (x - w_ * .3, -.010, z - l_ * .7)], [(0, 1, 2, 3, 4)], F, MATS[r_.choice(("wetstreak", "wetstreak", "ruststreak", "limestreak"))])
+    for F, x, z in ((Fs["W"], .7, 3.0), (Fs["N"], 5.2, 4.7), (Fs["E"], 1.2, 7.8), (Fs["S"], 1.4, 2.7), (Fs["S"], 4.6, 6.0)):
+        K.caged_bulb(F @ T((x, -.02, z)) @ RX(90), 34 if z < 7 else 14, z != 6.0, (1, .62, .26))
     text(Fs["N"] @ T((2.2, -.02, 7.4)), "EXIT  16 M", .5, MATS["whitepaint"], depth=.003), quad(Fs["W"] @ T((4.6, -.03, 1.9)), .75, .4, "sg_exit") if False else None
     # floor: her badge book fell here first; rain, rucksacks of the ones who climbed, a child's glove
-    flat(.2, .1, .004, 2.8, 2.4, "puddle"), A.luggage(1.2, 1.3, 40, 4), put("wooden_crate_01", (1.9, -.6, 0, 10)), put("medical_box", (1.9, -.6, .42, 30)), put("vintage_oil_lamp", (.9, -1.5, 0)), L("POINT", .9, .35, -1.5, 34, (1, .58, .25), .05), A.garment(-.6, .9, "clothC", 40), A.shoe(-.4, -.9, s=.6), A.trace(-.9, 1.5, "steps", .5, 200, .006), A.corpse("sit_worker", .1, -2.2 + .1, 0, pool=.6) if False else None, A.mark(Fs["W"] @ T((3.9, -.03, 1.35)), "hands", .8, 4), A.mark(Fs["S"] @ T((4.75, -.03, 1.6)), "w_hold", 1.1, -3), debris(0, 0, 0, 120, 1.5, "mossbrick", .02), papers(.3, .5, .006, 6, .7)
+    flat(-.9, 1.3, .004, 1.6, 1.4, "puddle"), A.luggage(1.3, 1.45, 40, 3), put("wooden_crate_01", (1.9, -.6, 0, 10)), put("medical_box", (1.9, -.6, .42, 30)), put("vintage_oil_lamp", (1.45, -1.5, 0)), L("POINT", 1.45, .35, -1.5, 34, (1, .58, .25), .05), A.garment(-.6, .9, "clothC", 40), A.shoe(-.4, -.9, s=.6), A.trace(-.9, 1.5, "steps", .5, 200, .006), A.corpse("sit_worker", .1, -2.2 + .1, 0, pool=.6) if False else None, A.mark(Fs["W"] @ T((3.9, -.03, 1.35)), "hands", .8, 4), A.mark(Fs["S"] @ T((4.75, -.03, 1.6)), "w_hold", 1.1, -3), debris(0, 0, 0, 120, 1.5, "mossbrick", .02), papers(-1.2, 1.2, .006, 6, .4)
     for i in range(2):
         band(1.4 + i * .1, .2, "bandblue")
     L("AREA", -.6, 2.2, 2.6, 26, COLD, .9, (-.4, .5, 0)), L("POINT", -2.0, 2.9, -2.0, 18, WARM, .2)
@@ -493,8 +541,8 @@ reg("s_disp", "站长调度室（存档）", room_s_disp, [((2.95, 2.4, 2.2), (-
     [(-.6, -1.9, "道岔手柄：甲、乙、丙"), (-3.1, -.6, "线路盘"), (-2.7, -2.4, "道岔说明"), (-2.4, .8, "内线电话"), (-2.4, .3, "磁带录音机（存档）"), (-.5, 2.2, "韦恩的照片")], [], ["三根道岔手柄（x -1.4, -0.6, 0.2；z -1.95）", "电话指示灯"], weather=dict(dust=.2, grime=.35, fade=.1), look=dict(target=.17, fog=.004, sat=1.0, black=.012, warm=1.15))
 reg("pump", "变电室", room_pump, [((-3.5, 2.75, 2.4), (1.6, .75, -.6), 23), ((3.0, 2.8, -2.5), (-1.4, .5, 1.0), 23), ((-1.6, 1.7, -1.6), (3.4, 1.35, -.2), 25)], [[-3.8, -2.8, 3.8, 2.8]],
     [("tunnel", -2.3, -2.7, 0, 1.1)], [(-3.1, 1.2, .82, "值班桌上"), (-2.9, -.3, .4, "工具箱旁")], [(3.3, -.3, "主闸：三块电容表都进绿区再合"), (3.3, -1.35, "三个加压按钮：甲、乙、丙"), (-3.1, 1.0, "包车运行单"), (.5, .1, "穿防护服的人")], [(-1.0, 1.0), (1.2, .4)], ["三块表的指针（x 3.30, y 1.80, z -1.35/-0.30/0.75）", "主闸手柄（3.27, 0.95, -0.30）"], weather=dict(dust=.2, grime=.7, fade=.1), look=LK)
-reg("s_shaft", "城东紧急竖井", room_s_shaft, [((1.5, 6.6, 2.6), (-1.6, .6, -1.2), 22), ((-2.6, 1.7, 2.6), (1.5, 2.3, -1.9), 22), ((-2.5, 5.4, -2.5), (2.2, 3.5, 1.9), 22)], [[-1.7, -1.7, 1.7, 2.8], [-2.9, -2.9, -1.8, 2.0], [-1.8, -2.9, 1.8, -1.8], [1.8, -2.9, 2.9, 2.9]],
-    [("train", 0, 2.8, 180, 1.1), ("underpass", 2.8, 2.35, -90, 1.0)], [(1.9, -.6, .6, "木箱上的急救盒旁"), (1.2, 1.3, .2, "散开的行李里")], [(-2.35, 1.6, "绕着四面墙往上的铁梯"), (2.8, 2.35, "通街面的铁门"), (-2.9, -1.0, "墙上的手印")], [], [], shaft_floor,
+reg("s_shaft", "城东紧急竖井", room_s_shaft, [((1.5, 7.4, 2.5), (-.25, -.6, -.35), 23), ((-2.6, 1.7, 2.6), (1.3, 2.3, -1.9), 22), ((-2.5, 5.4, -2.5), (2.2, 3.5, 1.9), 22)], [[-1.7, -1.7, 1.7, 2.8], [-2.9, -2.9, -1.8, 2.0], [-1.8, -2.9, 1.8, -1.8], [1.8, -2.9, 2.9, 2.9]],
+    [("train", 0, 2.8, 180, 1.1), ("underpass", 2.8, 2.35, -90, 1.0)], [(1.9, -.6, .6, "木箱上的急救盒旁"), (1.2, 1.3, .2, "散开的行李里")], [(-2.35, 1.6, "绕着四面墙往上的铁梯"), (2.8, 2.35, "通街面的铁门"), (-2.9, -1.0, "墙上的手印"), (.2, 0, "栏杆中间的井，灯一盏一盏往下，看不到底")], [], [], shaft_floor,
     "(x<-1.75&&z>-1.75)?Math.max(0,Math.min(1.4,(1.95-z)*0.4)):(z<-1.75&&x<1.75)?1.4+Math.max(0,Math.min(1.4,(x+1.75)*0.4)):(x>1.75&&z<1.75)?2.8+Math.max(0,Math.min(1.4,(z+1.75)*0.4)):x>1.75?4.2:0", dict(dust=.15, grime=.8, fade=.1), LK, "rooms_bw_sub.py")
 reg("underpass", "桥洞街", room_underpass, [((-8.7, 3.3, -3.0), (1.6, .6, .8), 26), ((8.6, 3.4, 3.2), (-2.6, .6, -.4), 26), ((-.6, 1.5, 1.2), (9.6, 1.5, .1), 26), ((3.2, 2.8, 2.6), (-7.6, .8, .6), 26)], [[-9.3, -4.3, 9.4, 4.3]],
     [("s_shaft", -9.3, -.1, 90, 1.8), ("pk_gate", 9.3, 0, -90, 2.4)], [(.4, 3.4, .35, "床垫边"), (2.6, -.6, .4, "出租车旁")], [(-4.2, -4.8, "褪色的壁画：河水养活我们"), (-3.4, 3.2, "住在桥下的人的帐篷"), (3.6, .6, "十来个人的脚印，往公园去了"), (-1.9, 2.4, "还烧着的油桶")], [(-5.0, .6), (5.6, .9), (1.0, 2.0)], ["油桶火焰（可选叠加）"], weather=dict(dust=.05, grime=.7, fade=.2), look=dict(target=.17, fog=.012, sat=.95, black=.012, warm=1.1))

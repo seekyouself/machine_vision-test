@@ -46,9 +46,38 @@ def truck_rear(x0, x1, z0, z1, y=0.0, h=2.7):
             box(Matrix(), (x + (.06 if x == x0 else -.03), -(z0 + .5 + k * .6), y), (x + (.09 if x == x0 else 0), -(z0 + .44 + k * .6), y + h), MATS["ironplate"])
     box(Matrix(), (x0, -z1, y + h), (x1, -z0, y + h + .07), MATS["mwhite"]), box(Matrix(), (x0, -z1 - .02, y - .1), (x1, -z1 + .05, y + h), MATS["mwhite"])
     box(Matrix(), (x0 + .1, -z1 + .3, y - .75), (x1 - .1, -z0 - .5, y - .12), MATS["black"])
-    for q, a in ((x0, -108), (x1, 108)):                                         # doors folded back
-        D = at(q, z0, y - .02, 180) @ RZ(a) if q == x1 else at(q, z0, y - .02, 0) @ RZ(180 + a)
-        box(D, (-w / 2 if q == x1 else 0, -.03, 0), (0 if q == x1 else w / 2, .03, h), MATS["mwhite"], .01)
+    for q, k in ((x0, -1), (x1, 1)):                                             # doors latched back along the sides
+        G = at(q + k * .05, z0 + w / 4 + .03, y - .02, 90 * k)
+        box(G, (-w / 4, -.05, 0), (w / 4, 0, h), MATS["mfoil"], .01), box(G, (-w / 4 + .06, -.056, .06), (w / 4 - .06, -.05, h - .06), MATS["mwhite"], .004)
+        for u in (-.18, .18):
+            cylinder(G @ T((u, -.075, .08)), .014, h - .16, MATS["steel"], n=10), box(G @ T((u, -.09, 1.0)), (-.02, -.02, -.02), (.16, .015, .03), MATS["steel"], .004)
+        for z in (.3, 1.3, 2.3):
+            box(G, (-.06 * k - w / 4 * k - .05, -.07, z), (-.06 * k - w / 4 * k + .12, -.05, z + .09), MATS["iron"])
+        box(at(q + k * .06, z0 - .02, y - .62), (-.16 if k > 0 else -.02, -.04, 0), (.02 if k > 0 else .16, .03, .34), MATS["black"], .01)
+        for u, m in ((.06, "enamelred"), (.17, "bulb"), (.28, "enamelred")):
+            cylinder(at(q - k * .07, z0 - .06, y - .60 + u) @ RX(90), .042, .02, MATS[m], n=14)
+    for zc in (z0 + 1.55, z0 + 2.5):                                             # rear axles
+        for x in (x0 + .02, x1 - .30):
+            M = at(x, zc, y - .58) @ RY(90)
+            cylinder(M, .42, .28, MATS["rubber"], n=32), cylinder(M @ T((0, 0, -.012)), .24, .304, MATS["ironplate"], n=24), cylinder(M @ T((0, 0, -.03)), .09, .34, MATS["rustpaint"], n=12)
+            for q in range(8):
+                a = q * math.pi / 4
+                cylinder(M @ T((.16 * math.cos(a), .16 * math.sin(a), -.02)), .014, .322, MATS["steel"], n=6)
+    for x in (x0, x1 - .04):
+        box(Matrix(), (x, -z1 + .2, y - .62), (x + .04, -z0 - 3.1, y - .52), MATS["ironplate"]), box(Matrix(), (x, -z1 + .2, y - .36), (x + .04, -z0 - 3.1, y - .26), MATS["ironplate"])
+    box(Matrix(), (x0 + .1, -z0 - .05, y - .02), (x1 - .1, -z0 + 1.35, y + .035), MATS["ironplate"], .006)       # tail lift lowered onto the dock
+    for k in range(9):
+        box(Matrix(), (x0 + .16, -z0 + .08 + k * .14, y + .035), (x1 - .16, -z0 + .10 + k * .14, y + .041), MATS["steel"])
+    box(Matrix(), (x0 + .1, -z0 + 1.24, y + .034), (x1 - .1, -z0 + 1.35, y + .043), MATS["yellowline"])
+    # cab: forward control, dark windows, roof fairing
+    c0, c1 = z1 + .12, z1 + 1.45
+    C = lambda a, b, m, r=.02: box(Matrix(), (a[0], -a[1], a[2]), (b[0], -b[1], b[2]), MATS[m], r)
+    C((x0 + .08, c1, y - .62), (x1 - .08, c0, y + 1.75), "wbB", .07), C((x0 + .2, c1 - .1, y + 1.7), (x1 - .2, c0, y + 2.55), "mwhite", .16)
+    for x, k in ((x0 + .08, -1), (x1 - .08, 1)):
+        a = sorted((x - .01 * k, x + .012 * k))
+        C((a[0], c1 - .22, y + .78), (a[1], c0 + .28, y + 1.48), "mblack", .004), C((a[0], c1 - .16, y - .30), (a[1], c1 - .15, y + 1.6), "black", 0), C((a[0], c0 + .20, y - .30), (a[1], c0 + .21, y + 1.6), "black", 0), C((a[0] - .01, c0 + .28, y + .55), (a[1] + .01, c0 + .46, y + .60), "chrome", .004)
+        cylinder(at(x - (.27 if k > 0 else .02), (c0 + c1) / 2, y - .56) @ RY(90), .44, .29, MATS["rubber"], n=32), cylinder(at(x - (.28 if k > 0 else .03), (c0 + c1) / 2, y - .56) @ RY(90), .24, .31, MATS["ironplate"], n=20)
+        tube([V3(x, y + 1.5, c1 - .14), V3(x + .22 * k, y + 1.55, c1 - .08), V3(x + .22 * k, y + .95, c1 - .08)], .012, MATS["black"]), box(at(x + .22 * k, c1 - .08, y + .95), (-.09, -.02, 0), (.09, .03, .45), MATS["black"], .02)
 
 
 def room_dock():
@@ -65,12 +94,12 @@ def room_dock():
         box(Matrix(), (x, -.75, -.75), (x + .35, -.55, -.1), MATS["rubber"], .02)
     D = at(-6, 2.8, -1.0, 90)                                                     # the side gate, chain cut
     K.door_swing(D, 1.4, 2.3, "rustpaint", ajar=14), K.chain(D @ Vector((-.2, -.10, 1.1)), D @ Vector((-.35, -.16, .1)), .02), sheet(D @ T((1.25, 0, 1.7)), "ml_dock", .8)
-    truck_rear(-3.95, -1.35, .62, 8.45)
+    truck_rear(-3.95, -1.35, .62, 6.92)
     for x, a in ((-1.28, 90), (-4.02, -90)):                                      # the carrier's name down both sides
-        G = at(x, 4.5, 0, a)
-        box(G, (-3.6, -.012, .85), (3.6, 0, 1.75), MATS["mwhite"]), box(G, (-3.6, -.016, .85), (3.6, 0, .95), MATS["wbB"]), letters(G @ T((0, -.018, 1.34)), "KRONOS PHARMA", .55, "wbB", "black", .003), letters(G @ T((0, -.012, .55)), "COLD CHAIN  -  DO NOT DELAY", .18, "mwhite", "bold", .003)
+        G = at(x + (.05 if a < 0 else -.05), 4.40, 0, a)
+        box(G, (-2.45, -.012, .85), (2.45, 0, 1.75), MATS["mwhite"]), box(G, (-2.45, -.016, .85), (2.45, 0, .95), MATS["wbB"]), letters(G @ T((0, -.018, 1.34)), "KRONOS PHARMA", .55, "wbB", "black", .003), letters(G @ T((0, -.012, .55)), "COLD CHAIN  -  DO NOT DELAY", .18, "mwhite", "bold", .003)
     # inside the trailer: what came in on September 28, what was to go out
-    for i, (x, z) in enumerate(((-3.55, 4.6), (-3.55, 5.3), (-2.9, 6.4), (-1.75, 6.0), (-2.2, 6.6), (-3.5, 6.2))):
+    for i, (x, z) in enumerate(((-3.55, 3.4), (-3.55, 4.1), (-2.9, 6.3), (-1.75, 5.4), (-2.1, 6.4), (-3.5, 5.9))):
         y = crate(x, z, 90 if i % 2 else 0)
         if i % 3 != 1:
             crate(x, z + .03, 90 if i % 2 else 4, y + .012)
@@ -79,6 +108,23 @@ def room_dock():
     box(Matrix(), (-3.0, -4.0, 2.60), (-2.3, -3.8, 2.64), MATS["mlampw"]), lamp("AREA", V3(-2.65, 2.5, 3.6), 120, COLD, .8, aim=V3(-2.6, 0, 2.6))
     # rolling door behind the cab, light under it
     shutter(W("S", -2.7) @ T((0, 0, -1.0)), 4.2, 3.6, .96), lamp("AREA", V3(-5.0, -.7, 8.3), 40, (1, .45, .15), 1.0, aim=V3(-5, -1, 3))
+    # loading doors, dock lights, sprinkler main, conduits, bumpers
+    for F, t in ((W("N", -3.3), "BAY 2"), (W("W", -4.4), "BAY 3")):
+        shutter(F @ T((0, -.03, 0)), 2.9, 3.0, 1.0, dent=.05)
+        for q in (-1.55, 1.45):
+            box(F, (q, -.10, 0), (q + .10, 0, 3.1), MATS["yellowline"], .01)
+            for k in range(6):
+                box(F, (q - .002, -.103, .15 + k * .5), (q + .102, -.02, .38 + k * .5), MATS["mblack"])
+        letters(F @ T((0, -.05, 3.72)), t, .34, "yellowline", "black", .004), box(F, (1.75, -.12, 1.25), (1.99, 0, 1.60), MATS["ironplate"], .01)
+        for k, m in enumerate(("mexit", "enamelred")):
+            cylinder(F @ T((1.87, -.12, 1.35 + .14 * k)) @ RX(90), .03, .03, MATS[m], n=14)
+        tube([F @ Vector((1.87, -.05, 1.6)), F @ Vector((1.87, -.05, 4.2))], .016, MATS["steel"])
+        box(F, (-.45, -.32, 3.32), (.45, -.05, 3.40), MATS["ironplate"], .01), box(F, (-.40, -.30, 3.30), (.40, -.08, 3.325), MATS["mlampw"]), lamp("SPOT", F @ Vector((0, -.25, 3.25)), 150, (1, .80, .55), .15, aim=F @ Vector((0, -.9, 0)), angle=115, blend=.8)
+    for x in (-4.9, .1, 4.9):
+        tube([V3(x, 4.05, -8.2), V3(x, 4.05, 8.2)], .035, MATS["enamelred"])
+        for z in range(-7, 9, 3):
+            cylinder(at(x, z, 3.93), .018, .12, MATS["brass"], n=8)
+    pipe_run([(5.86, .1, -7.9), (5.86, 4.05, -7.9)], .06, "rust"), pipe_run([(-5.86, .1, -7.0), (-5.86, 4.05, -7.0)], .05, "copper"), K.valve(W("W", 6.9, 1.4))
     # platform: cots by the hundred, a desk where nobody counted
     for i in range(4):
         for k in range(5 - i % 2):
@@ -116,7 +162,7 @@ def room_dock():
             box(at(x + (.05 if k % 2 else -.05), 1.1 + k * .147, -.998, 22 if k % 2 else -22), (-.05, -.012, 0), (.05, .012, .002), MATS["mdock"])
     for x, z, a in ((2.4, -2.6, 0), (3.6, -3.6, 8)):
         put("cardboard_box_01", (x, z, 0, a))
-    papers(-.8, -3.6, .003, 9, .6, ("doc0", "doc1", "doc3")), sheet(W("N", 2.6, 1.8), "ml_dock", 1.1), sheet(W("N", .9, 1.7), "ml_list", .5, 2), letters(W("N", -3.2, 2.6), "BAY 1", .5, "yellowline", "black", .004), lamp("SPOT", V3(-1.0, 4.2, -4.2), 260, (1, .80, .55), .08, aim=V3(-1.2, .4, -1.6), angle=80, blend=.7)
+    papers(-.8, -3.6, .003, 9, .6, ("doc0", "doc1", "doc3")), sheet(W("N", 2.6, 1.8), "ml_dock", 1.1), sheet(W("N", .9, 1.7), "ml_list", .5, 2), lamp("SPOT", V3(-1.0, 4.2, -4.2), 260, (1, .80, .55), .08, aim=V3(-1.2, .4, -1.6), angle=80, blend=.7)
     A.corpse("sit_worker", 1.35, -5.0, 60, pool=.9), A.trace(.6, -3.6, "drag0", 1.0, 30), A.trace(-1.0, -1.2, "drag1", 1.0, 150), flat(-2.4, .1, .006, 1.4, 1.0, "blood"), A.garment(2.2, .7), A.shoe(1.7, 5.4, side=True), A.shoe(-.6, -2.2), band(1.1, 4.7, "B"), band(3.6, 1.2, "W")
     put("painted_wooden_bench", (.0 + 3.0, 7.9, 0, 180)), put("Barrel_01", (1.3, 7.8)), put("plastic_crate_01", (5.3, 5.0, 0, 5)), put("plastic_crate_02", (5.3, 5.0, .33, 25))
     pipe_run([(-5.8, 4.1, -8.0), (5.8, 4.1, -8.0)], .09), pipe_run([(-.6, 4.25, -8.4), (-.6, 4.25, 8.4)], .13, "ironplate")
@@ -375,6 +421,25 @@ def room_drug():
     for k in range(46):
         P = at(rnd.gauss(-1.0, .9), rnd.gauss(2.6, .35), .03, rnd.uniform(0, 360)) @ RX(90)
         cylinder(P, rnd.uniform(.014, .03), rnd.uniform(.05, .13), MATS[f"vial{rnd.randrange(5)}"], n=10)
+    for x, z, sx, sz, n in ((-1.7, .95, 1.1, .16, 34), (.3, -.1, .30, .9, 40), (2.3, .3, .28, 1.0, 44), (-3.3, -.6, .3, 1.0, 30), (3.5, -.3, .22, 1.3, 40), (-1.4, 2.7, 1.3, .3, 60), (-.4, -1.5, 1.6, .2, 24)):
+        for k in range(n):
+            c = at(rnd.gauss(x, sx), rnd.gauss(z, sz), 0, rnd.uniform(0, 360))
+            q = rnd.random()
+            if q < .42:
+                m = rnd.choice(("mcB", "mcA", "mteal", "mpink"))
+                c = c @ T((0, 0, .029)) @ RX(rnd.choice((0, 90, -90))) @ T((0, 0, -.029))
+                box(c, (-.045, -.06, 0), (.045, .06, .058), MATS["mwhite"], .002), box(c, (-.046, -.061, .034), (.046, .061, .059), MATS[m], .002)
+            elif q < .72:
+                c = c @ T((0, 0, .03)) @ RX(90)
+                cylinder(c, .029, .11, MATS[rnd.choice(("vial0", "vial2", "mwhite"))], n=12), cylinder(c @ T((0, 0, .02)), .0298, .06, MATS["paper"], n=12), cylinder(c @ T((0, 0, .11)), .017, .03, MATS["mblack"], n=10)
+            elif q < .88:
+                c = c @ T((0, 0, .043)) @ RX(90 if k % 2 else 0) @ T((0, 0, -.043 if not k % 2 else -.03))
+                cylinder(c, .043, .064, MATS["mwhite"], n=16), cylinder(c @ T((0, 0, .064)), .045, .018, MATS[rnd.choice(("mcB", "mgold"))], n=16)
+            else:
+                [cylinder(c @ T((rnd.gauss(0, .06), rnd.gauss(0, .06), .001)), .006, .004, MATS["mwhite"], n=8) for _ in range(9)]
+    for x, z, a in ((.7, 1.9, 20), (2.4, -2.2, 100), (-3.0, .3, 60)):
+        put("cardboard_box_01", (x, z, 0, a), s=.9)
+    A.glass_bits(-.6, 2.5, 160, .6), A.glass_bits(2.3, .4, 90, .4), flat(-.5, 2.5, .004, 1.3, .9, "puddle"), A.garment(.8, .9, "linen")
     for x, n in ((-3.2, "ml_blood"), (3.6, "ml_teddy")):
         sheet(W("S", x, 1.8), n, .7)
     for s_, q, t_ in (("E", -1.4, "COUGH & COLD"), ("E", 1.2, "BATH & BABY"), ("W", -.6, "FIRST AID")):

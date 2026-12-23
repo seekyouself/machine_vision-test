@@ -1,5 +1,5 @@
 """Surface painting: every function gets the sculpt's position, normal, occlusion per texel and returns colour, roughness, tint mask, micro height."""
-import numpy as np, bpy
+import os, numpy as np, bpy
 from geo import *
 from cloth import bmesh
 N1, N2, N3 = Noise(1), Noise(2), Noise(3)
@@ -8,7 +8,7 @@ def mix(a, b, t): t = np.asarray(t); t = t[..., None] if t.ndim else t; return a
 sg = lambda n, a=.5: n - a
 
 def AO(parts, dist=.16, samples=20):
-    s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = samples; s.render.threads_mode = 'FIXED'; s.render.threads = 4
+    s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = samples; s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ.get('THREADS', 4))
     if not s.world: s.world = bpy.data.worlds.new('w')
     s.world.light_settings.distance = dist; obs = []
     for o in s.objects: o.select_set(False)

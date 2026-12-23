@@ -9,17 +9,17 @@ import paint as pt
 from paint import hexc, mix
 
 class Person:
-    def __init__(s, name, sex='m', h=1.0, w=1.0, reach=1.0, hip=1.0, head=None, torso_=None, limbs_=None, hand_=None, cell=.0045, headcell=.0013, legs=True, grow_head=1.0):
-        s.name, s.sex, s.h, s.w = name, sex, h, w; s.B = B = skeleton(h, w, reach, hip); s.legs = legs; r = max(w, 1) * 1.0; torso_ = torso_ or {}; limbs_ = limbs_ or {}
+    def __init__(s, name, sex='m', h=1.0, w=1.0, reach=1.0, hip=1.0, head=None, torso_=None, limbs_=None, hand_=None, cell=.0045, headcell=.0013, legs=True, grow_head=1.0, palm=1.0):
+        s.name, s.sex, s.h, s.w = name, sex, h, w; s.B = B = skeleton(h, w, reach, hip, palm); s.legs = legs; r = max(w, 1) * 1.0; torso_ = torso_ or {}; limbs_ = limbs_ or {}
         fat = torso_.get('fat', 0); bl = torso_.get('bulk', 1); lo = [-.42 * r - .06, -.02, -.24 * max(h, bl) - fat * .7]; hi = [.42 * r + .06, 1.55 * h, .26 * max(h, bl) + fat * 1.5]; s.fd = fd = Field(lo, hi, cell); torso(fd, B, sex, **torso_); (fat or bl > 1.2) and part_arms(fd, B, limbs_.get('arm', 1.0)); limbs(fd, B, sex, **limbs_)
         s.at = B['head'][1]; hk = dict(head or {}); s.H = H = Head(cell=headcell, **hk); s.g = g = grow_head
         if g != 1: F_ = H.field; F_.lo = F_.lo * g; F_.c *= g; F_.f = F_.f * g; F_.ax = [(a * g).astype(f32) for a in F_.ax]; H.lm = H.lm * g; H.eyes = [e * g for e in H.eyes]; H.eyeR *= g; H.k *= g; H.sc *= g; H.mouth = H.mouth and (H.mouth[0] * g, H.mouth[1] * g)
         B['jaw'] = ('head', s.at + np.array([0, .078, .0145]) * g); s.skullmove = 0
-        s.fig = Figure(name, B, dict(lo=lo, hi=hi, torso=torso_, limbs=limbs_, hand=(hand_ or {}).get('a', 1.0)), sex); s.ha = (hand_ or {}).get('a', 1.0); s.hands = {k: hand(B, k, .0012 * max(1, h), **(hand_ or {})) for k in 'LR'}; s.col = None; s.rng = np.random.default_rng(abs(hash(name)) % 9999 if False else sum(map(ord, name))); s.covers = []
+        s.fig = Figure(name, B, dict(lo=lo, hi=hi, torso=torso_, limbs=limbs_, hand=(hand_ or {}).get('a', 1.0)), sex); s.ha = (hand_ or {}).get('a', 1.0); s.hands = {k: hand(B, k, .0012 * max(1, h), **{q_: side(v_, k) for q_, v_ in (hand_ or {}).items()}) for k in 'LR'}; s.col = None; s.rng = np.random.default_rng(abs(hash(name)) % 9999 if False else sum(map(ord, name))); s.covers = []
         f = H.field; nb = int(.10 / headcell); X, Y, Z = np.meshgrid(*f.ax, indexing='ij', sparse=True); G = np.stack(np.broadcast_arrays(X, Y, Z), -1); q = G[:, :nb].reshape(-1, 3) + s.at; b = fd.at(q).reshape(G[:, :nb].shape[:3]); f.f[:, :nb] = smin(f.f[:, :nb], b, .022)
         s.fig.log('fields')
     def cut_head(s, p): q = p - s.at; return np.minimum(.094 * s.g - np.abs(q[:, 0]), q[:, 1] + .118 * s.g)
-    def cut_hand(s, p, k): B = s.B; e, w = B['fore' + k][1], B['hand' + k][1]; u = unit(w - e); t = (p - w) @ u; ax = np.linalg.norm(p - w - u * np.clip(t, -.1, .5)[:, None], axis=1); return np.where(ax < .070 * s.ha, t + .030, -1)
+    def cut_hand(s, p, k): B = s.B; e, w = B['fore' + k][1], B['hand' + k][1]; u = unit(w - e); t = (p - w) @ u; ax = np.linalg.norm(p - w - u * np.clip(t, -.1, .5)[:, None], axis=1); return np.where(ax < .070 * side(s.ha, k), t + .030, -1)
     def collider(s, n=9000):
         if s.col is None: v, f = s.fd.mesh(0, 2); s.col = decimate(smooth(v, f, 2), f, n)
         return s.col
@@ -79,7 +79,10 @@ class Person:
         s.fig.add(name, v2, f2, int(tris * 1.15), paint, rest=r2, attrs=at, dens=dens, spread=spread); s.covers.append(decimate(v2, f2, 7000)); s.fig.log(name, len(v2)); return v2, f2
     def armlen(s, v, k=None):
         """Metres before the wrist (positive = above it), and whether a point belongs to an arm."""
-        B = s.B; w = np.abs(v[:, 0]); p = np.c_[w, v[:, 1], v[:, 2]]; A, E, H = B['armL'][1], B['foreL'][1], B['handL'][1]; d = (H - p) @ unit(H - E); isarm = (w > np.interp(v[:, 1], [.85 * s.h, E[1], 1.24 * s.h, 1.30 * s.h, 1.36 * s.h], [.205 * s.w, .200 * s.w, .200 * s.w, .195 * s.w, .20 * s.w])); return d, isarm
+        B = s.B; d, isarm = np.zeros(len(v)), np.zeros(len(v), bool)
+        for q, m in (('L', 1), ('R', -1)):
+            A, E, H = B['arm' + q][1], B['fore' + q][1], B['hand' + q][1]; k_ = v[:, 0] * m >= 0; x = v[k_, 0] * m; d[k_] = (H - v[k_]) @ unit(H - E); isarm[k_] = x > np.interp(v[k_, 1], [.85 * s.h, E[1], 1.24 * s.h, 1.30 * s.h, 1.36 * s.h], np.array([.205, .200, .200, .195, .20]) * s.w)
+        return d, isarm
     def neckring(s, v, r=.088, dy=.02, front=0): c = np.array([0, 1.475 * s.h + dy, -.018]); q = v - c; return np.linalg.norm(q * [1, 1.35, 1], axis=1) - r * (1 + front * ss(.0, .06, v[:, 2]))
     def keep_top(s, hem, sleeve, neck=.086, front=0, dy=.02):
         """Shirt-like cut. sleeve = metres above the wrist where it ends; None = sleeveless."""

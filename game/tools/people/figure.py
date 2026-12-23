@@ -26,11 +26,11 @@ class Figure:
         s.parts.append(dict(name=name, v=v, f=f, tris=tris, paint=paint, dens=dens, rest=v if rest is None else rest, bone=bone, attrs=attrs or {}, lo=lo, hair=hair, spread=spread))
     # ---- weights
     def weight_fields(s):
-        from body import torso, part_arms; B = s.B; lo, hi = s.body['lo'], s.body['hi']; s.ft = Field(lo, hi, .012); torso(s.ft, B, s.sex, **s.body.get('torso', {})); s.fa = {}; t = s.body.get('torso', {}); a_ = max(1, s.body.get('limbs', {}).get('arm', 1)); l_ = s.body.get('limbs', {}).get('leg', 1); g_ = max(1, s.body.get('hand', 1))
+        from body import torso, part_arms; B = s.B; lo, hi = s.body['lo'], s.body['hi']; s.ft = Field(lo, hi, .012); torso(s.ft, B, s.sex, **s.body.get('torso', {})); s.fa = {}; t = s.body.get('torso', {}); from body import side; ar = s.body.get('limbs', {}).get('arm', 1); l_ = s.body.get('limbs', {}).get('leg', 1); g_ = 1
         if t.get('fat', 0) or t.get('bulk', 1) > 1.2: part_arms(s.ft, B, s.body.get('limbs', {}).get('arm', 1.0))
         for k in 'LR': s.ft.cap(B['thigh' + k][1], B['shin' + k][1], .075 * l_, .055 * l_, k=0)
         for m, k in ((1, 'L'), (-1, 'R')):
-            f = Field(lo, hi, .012)
+            f = Field(lo, hi, .012); a_ = max(1, side(ar, k)); g_ = max(1, side(s.body.get('hand', 1), k))
             for a, b, r in (('arm', 'fore', .045 * a_), ('fore', 'hand', .036 * a_), ('hand', 'tip', .036 * g_)):
                 if a + k in B: f.cap(B[a + k][1], B[b + k][1], r, r * .8, k=0)
             s.fa[k] = f

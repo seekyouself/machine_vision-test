@@ -8,13 +8,13 @@ import aftermath as A
 import interiors as I
 import rooms_mall as R1
 import sets as K
-from interiors import RX, RY, at, flat, lathe, papers, pipe_run, put, quad, tube, wire
+from interiors import RX, RY, S, at, flat, lathe, papers, pipe_run, put, quad, tube, wire
 from kit import MATS, RZ, T, box, cylinder, lamp, mesh, plain, rnd
 from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw, ImageFont
 from rooms_deep import bottles
 from rooms_mall import (V3, band, bear, boxes, chairs, cot, counter, crate, d_glass, d_steel, fill, flood, globe, goods, hole, letters, neon, post, pr, rack, reg, rope, sheet, sheeted, shelf, shell, table, tape, themed)
-from rooms_mall2 import COLD, GREEN, MOON, WARM, desk_lamp, glow, lockers, monitor, pegtools, scol, spot, tubes
+from rooms_mall2 import COLD, GREEN, MOON, WARM, desk_lamp, dial, glow, lockers, monitor, pegtools, scol, spot, tubes
 
 PY = "rooms_mall3.py"
 R1.PRINTS.update({
@@ -90,44 +90,160 @@ def inside(P, n):
     return out
 
 
-def city(x0, x1, z, y0, far=60, seed=4, tv=None, fires=3):
-    """Night skyline beyond a glass wall: dark blocks with a few lit windows, burning gaps, the TV mast."""
+def facades():
+    """Painted fronts for the city: six buildings with real window rows, and one long backdrop of the skyline with its smoke."""
+    from PIL import ImageChops, ImageFilter
+    names = [f"ml_front{k}" for k in range(6)]
+    for k, n in enumerate(names):
+        f = I.PRINTS / f"{n}.jpg"
+        if f.exists():
+            continue
+        r = random.Random(40 + k)
+        cols, rows = (9, 12, 7, 10, 14, 8)[k], (12, 16, 9, 14, 18, 11)[k]
+        W_, H_ = 1000, int(1000 * rows * 1.15 / cols * .9)
+        base = ((58, 34, 28), (50, 50, 54), (66, 56, 44), (46, 34, 32), (40, 44, 52), (62, 46, 34))[k]
+        im = Image.new("RGB", (W_, H_), base)
+        d = ImageDraw.Draw(im)
+        for _ in range(9000):
+            x, y, q = r.randrange(W_), r.randrange(H_), r.uniform(.75, 1.2)
+            d.rectangle([x, y, x + r.randrange(6, 26), y + 5], fill=tuple(int(c * q) for c in base))
+        cw, ch = W_ / cols, H_ / rows
+        lit_rows = {r.randrange(rows) for _ in range(3)}
+        glow_ = Image.new("RGB", (W_, H_))
+        g = ImageDraw.Draw(glow_)
+        fire = {(r.randrange(cols), r.randrange(rows)) for _ in range(3)} if k in (0, 3, 5) else set()
+        for j in range(rows):
+            y0 = j * ch
+            d.rectangle([0, y0 + ch * .93, W_, y0 + ch], fill=tuple(int(c * 1.35) for c in base)), d.line([0, y0 + ch, W_, y0 + ch], fill=(10, 9, 9), width=3)
+            for i in range(cols):
+                a, b, c, e = i * cw + cw * .22, y0 + ch * .20, i * cw + cw * .78, y0 + ch * .82
+                d.rectangle([a - 6, b - 6, c + 6, e + 9], fill=tuple(int(q * 1.45) for q in base))
+                col = (12, 14, 20)
+                if (i, j) in fire:
+                    col = (255, 150, 40)
+                    g.ellipse([a - cw * .7, b - ch * 1.6, c + cw * .7, e], fill=(255, 96, 16))
+                    d.polygon([(a, b), (c, b), (c + 14, b - ch * .9), (a - 10, b - ch * .8)], fill=(10, 8, 8))
+                elif r.random() < (.62 if j in lit_rows else .09):
+                    col = r.choice(((244, 186, 104), (232, 160, 84), (250, 208, 140), (170, 196, 214)))
+                    q = r.uniform(.45, 1)
+                    col = tuple(int(v * q) for v in col)
+                    g.rectangle([a, b, c, e], fill=tuple(int(v * .5) for v in col))
+                d.rectangle([a, b, c, e], fill=col)
+                if sum(col) > 200 and r.random() < .6:                            # blind, curtain or somebody's shelf
+                    d.rectangle([a, b, c, b + (e - b) * r.uniform(.2, .6)], fill=tuple(int(v * .55) for v in col))
+                d.line([(a + c) / 2, b, (a + c) / 2, e], fill=(20, 18, 18), width=5), d.line([a, (b + e) / 2, c, (b + e) / 2], fill=(20, 18, 18), width=4)
+        im = ImageChops.screen(im, glow_.filter(ImageFilter.GaussianBlur(26)))
+        im.save(f, quality=88)
+    f = I.PRINTS / "ml_skyline.jpg"
+    if not f.exists():
+        r = random.Random(8)
+        W_, H_ = 4000, 1100
+        im = Image.new("RGB", (W_, H_))
+        d = ImageDraw.Draw(im)
+        for y in range(H_):
+            t = (y / H_) ** 2.2
+            d.line([0, y, W_, y], fill=(int(20 + 120 * t), int(24 + 44 * t), int(40 + 6 * t)))
+        hot = [(520, 1.0), (1240, .6), (1900, 1.2), (2500, .5), (3080, 1.0), (3700, .7)]
+        g = Image.new("RGB", (W_, H_))
+        e = ImageDraw.Draw(g)
+        for x, k in hot:
+            for q in range(6):
+                z = (1 - q / 6)
+                e.ellipse([x - 420 * k * z, 900 - 380 * k * z, x + 420 * k * z, 900 + 380 * k * z], fill=(int(60 + 190 * (1 - z)), int(22 + 90 * (1 - z)), 12))
+        im = ImageChops.screen(im, g.filter(ImageFilter.GaussianBlur(70)))
+        for x, k in hot:                                                         # columns of smoke leaning with the wind, lit from below
+            sm, sh = Image.new("L", (W_, H_), 0), Image.new("RGB", (W_, H_))
+            a, b = ImageDraw.Draw(sm), ImageDraw.Draw(sh)
+            for q in range(150):
+                t = q / 150
+                u, v, w = x + 620 * t ** 1.5 + r.gauss(0, 20 + 90 * t), 900 - 1000 * t, (24 + 150 * t) * k ** .5 * r.uniform(.6, 1.1)
+                l = (1 - t) ** 2.4
+                a.ellipse([u - w, v - w * .8, u + w, v + w * .8], fill=int(235 - 90 * t)), b.ellipse([u - w, v - w * .8, u + w, v + w * .8], fill=tuple(int(p + q_ * l * r.uniform(.6, 1.1)) for p, q_ in ((17, 170), (16, 66), (20, 14))))
+            im.paste(sh.filter(ImageFilter.GaussianBlur(9)), mask=sm.filter(ImageFilter.GaussianBlur(16)))
+        d = ImageDraw.Draw(im)
+        for lo, hi, c, p in ((640, 860, (34, 26, 30), .05), (760, 960, (20, 17, 22), .09), (880, 1020, (10, 10, 14), .12)):
+            u = -30
+            while u < W_:
+                w, y = r.randrange(50, 170), r.randrange(lo, hi)
+                d.rectangle([u, y, u + w, H_], fill=c)
+                if r.random() < .3:
+                    d.rectangle([u + w * .3, y - 26, u + w * .5, y], fill=c), d.line([u + w * .7, y - 60, u + w * .7, y], fill=c, width=4)
+                for a in range(u + 8, u + w - 10, 15):
+                    for b in range(y + 10, H_, 20):
+                        if r.random() < p:
+                            d.rectangle([a, b, a + 6, b + 9], fill=r.choice(((236, 172, 90), (214, 140, 70), (150, 170, 190))))
+                u += w + r.choice((0, 0, 0, 20))
+        fl = Image.new("RGB", (W_, H_))
+        e = ImageDraw.Draw(fl)
+        for x, k in hot:
+            for _ in range(34):
+                u, h, w = x + r.gauss(0, 60 * k), r.uniform(30, 190) * k, r.uniform(7, 20)
+                e.polygon([(u - w, 960), (u + r.gauss(0, 14), 960 - h), (u + w, 960)], fill=(255, r.randrange(90, 190), 44))
+        im = ImageChops.screen(im, fl.filter(ImageFilter.GaussianBlur(5)))
+        im.filter(ImageFilter.GaussianBlur(1.2)).save(f, quality=90)
+    for n in names:
+        I.printed(n, n + ".jpg", .85, .9, emit=.85) if n not in MATS else None
+    I.printed("ml_skyline", "ml_skyline.jpg", 1, 0, emit=.95) if "ml_skyline" not in MATS else None
+
+
+def city(x0, x1, z, y0, seed=4):
+    """The burning city north of the bridge: painted skyline far off, two rows of modelled blocks with painted fronts, fires and smoke between them."""
     r = random.Random(seed)
+    facades()
     if "ctower" not in MATS:
-        plain("ctower", (.020, .026, .038), .9), plain("cwin", (1, .72, .38), .5, emit=2.2), plain("cwin2", (.6, .8, 1), .5, emit=.9), plain("cfire", (1, .30, .06), .5, emit=9), plain("cred", (1, .04, .02), .5, emit=30), plain("csky", (.10, .075, .085), 1, emit=.42), plain("csmoke", (.05, .04, .045), 1)
-    o = box(Matrix(), (x0 - 80, -(z - far - 30), y0 - 20), (x1 + 80, -(z - far - 29), 60), MATS["csky"])
+        plain("ctower", (.030, .030, .036), .9), plain("cwin", (1, .72, .38), .5, emit=2.2), plain("cfire", (1, .30, .06), .5, emit=9), plain("cred", (1, .04, .02), .5, emit=30)
+    o = quad(at((x0 + x1) / 2 - 10, z - 88, y0 + 24), 250, 69, "ml_skyline")
     o.visible_diffuse = o.visible_shadow = False
-    w = {"cwin": [], "cwin2": []}
-    for row, (d, lo, hi) in enumerate(((16, 5, 11), (30, 8, 20), (48, 12, 30))):
-        x = x0 - 30 - row * 14
-        while x < x1 + 30 + row * 14:
-            b, h, q = r.uniform(5, 11), r.uniform(lo, hi) + y0, z - d - r.uniform(0, 5)
-            if tv is None or abs(x + b / 2 - tv) > b / 2 + 5 or row == 2:
-                box(Matrix(), (x, -q, y0), (x + b, -q + 5, h), MATS["ctower"])
-                if r.random() < .5:
-                    box(Matrix(), (x + b * .3, -q + 1, h), (x + b * .5, -q + 2.5, h + r.uniform(1, 2.6)), MATS["ctower"])
-                for i in range(int(b / 1.5)):
-                    for j in range(int((h - y0) / 2.6)):
-                        if r.random() < .10:
-                            w[r.choice(("cwin", "cwin", "cwin2"))].append((x + .4 + i * 1.5, -q - .03, y0 + 1 + j * 2.6, x + 1.2 + i * 1.5, -q, y0 + 2.3 + j * 2.6))
-            x += b + r.uniform(.4, 2.5)
-    for k, v in w.items():
-        if v:
-            boxes(Matrix(), v, k)
-    for _ in range(fires):
-        x, d = r.uniform(x0 - 6, x1 + 10), r.uniform(20, 44)
-        for q in range(7):
-            lathe(at(x + r.gauss(0, 1.4), z - d, y0 + r.uniform(2, 6)), [(0, 0), (.7, .5), (.5, 1.6), (.15, 2.8), (0, 3.5)], MATS["cfire"], 8)
-        lamp("POINT", V3(x, y0 + 8, z - d + 3), 9000, (1, .36, .10), 1.5)
-    if tv is not None:
-        box(Matrix(), (tv - 6, -(z - 34), y0), (tv + 6, -(z - 42), y0 + 13), MATS["ctower"]), sheet(at(tv, z - 33.9, y0 + 11), "ml_tv", 7.5, emit=1.5)
-        for a in (-1, 1):
-            tube([V3(tv + a * 1.6, y0 + 13, z - 38), V3(tv, y0 + 31, z - 38)], .09, MATS["iron"])
-        for k in range(9):
-            q = 1.6 * (1 - k / 9)
-            tube([V3(tv - q, y0 + 13 + 2 * k, z - 38), V3(tv + q * .9, y0 + 15 + 2 * k, z - 38)], .05, MATS["iron"])
-        for h in (19, 25, 31):
-            lathe(at(tv, z - 37.8, y0 + h), [(0, -.22), (.22, 0), (0, .22)], MATS["cred"], 10)
+    k = 0
+    for d, lo, hi, xa, xb in ((17, 8, 13, x0 - 34, x1 - 3), (34, 14, 23, x0 - 48, x1 + 30)):
+        x = xa
+        while x < xb:
+            b, h, q = r.uniform(8, 13), r.uniform(lo, hi), z - d - r.uniform(0, 4)
+            box(Matrix(), (x, -q, y0), (x + b, -q + 7, y0 + h), MATS["ctower"]), box(Matrix(), (x - .25, -q - .35, y0 + h - .5), (x + b + .25, -q + .2, y0 + h + .15), MATS["concgrey"], .03)
+            quad(at(x + b / 2, q + .02, y0 + h / 2), b, h - .5, f"ml_front{k % 6}")
+            if k % 2:
+                box(Matrix(), (x + b * .2, -q + 1.5, y0 + h), (x + b * .45, -q + 4, y0 + h + 2.2), MATS["ctower"])
+            else:                                                                # water tank on legs
+                cylinder(at(x + b * .7, q - 2.5, y0 + h + 1.6), 1.1, 1.9, MATS["ctower"], n=16), cylinder(at(x + b * .7, q - 2.5, y0 + h + 3.5), 1.2, .7, MATS["ctower"], .05, 16)
+                for u in (-.8, .8):
+                    for v in (-.8, .8):
+                        box(at(x + b * .7 + u, q - 2.5 + v, y0 + h), (-.06, -.06, 0), (.06, .06, 1.7), MATS["ctower"])
+            k += 1
+            x += b + r.choice((.1, .1, 2.6, 4.0))
+    for x, d, s in ((x0 - 6, 13, 1.0), (x0 + 11, 14, 1.3), (x0 + 19, 27, 1.8)):
+        for q in range(12):
+            h = r.uniform(1.4, 3.6) * s
+            lathe(at(x + r.gauss(0, 1.3 * s), z - d + r.gauss(0, .5), y0), [(0, 0), (.42 * s, h * .12), (.34 * s, h * .4), (.12 * s, h * .75), (0, h)], MATS["cfire"], 8)
+        lamp("POINT", V3(x, y0 + 4, z - d + 2.5), 5200 * s, (1, .38, .11), 1.2)
+    for x, q in ((x0 + 3, 11), (x0 + 8.5, 12.4), (x0 + 15.5, 10.6)):
+        put("covered_car", (x, z - q, y0, r.uniform(60, 120)))
+
+
+def station_front(x, y0):
+    """West front of the TV station that the bridge runs into: lit floors, sign, and the big clock beside the bridge."""
+    facades()
+    F = at(x, 0, y0, -90)                                                         # local x runs south to north? positive is north
+    for a, b in ((-30, -1.9), (1.9, 34)):
+        box(F, (a, 0, 0), (b, 6, 21), MATS["concgrey"])
+    box(F, (-1.9, 0, 12.7), (1.9, 6, 21), MATS["concgrey"])
+    sgn = 1 if (F @ Vector((1, 0, 0))).y > 0 else -1
+    X = lambda north: north * sgn
+    for k in range(12):                                                          # piers and window bands
+        u = X(3.0 + k * 2.6)
+        box(F, (u - .22, -.35, 0), (u + .22, 0, 20.4), MATS["mcreamst"], .03)
+    for h in (4.2, 7.6, 14.6, 18.0):
+        for k in range(11):
+            u = X(4.3 + k * 2.6)
+            on = (k * 5 + int(h)) % 4 == 0 or h == 14.6 and k < 5
+            box(F, (u - .95, -.10, h), (u + .95, -.02, h + 2.0), MATS["cwin" if on else "mblack"]), box(F, (u - .03, -.14, h), (u + .03, -.09, h + 2.0), MATS["miron"]), box(F, (u - 1.05, -.24, h - .16), (u + 1.05, 0, h), MATS["mcreamst"], .02)
+    C = F @ T((X(8.2), -.55, 11.5))
+    cylinder(C @ RX(-90), 1.95, .5, MATS["ironplate"], n=48), dial(C @ S(9.5) @ T((0, .0, 0)), .165, 5, 5, "mgold"), lamp("AREA", C @ Vector((0, -1.6, -1.4)), 90, (1, .9, .7), 1.2, aim=C.translation)
+    letters(F @ T((X(18.0), -.45, 12.0)), "CHANNEL 9", 1.5, "ntube_p", "black", .08), box(F, (min(X(3), X(34)), -.9, 20.4), (max(X(3), X(34)), .3, 21.2), MATS["mcreamst"], .05)
+    lamp("AREA", F @ Vector((X(10), -7, 1.5)), 1500, (1, .52, .22), 7, aim=F @ Vector((X(10), 0, 12)))
+    for a in (-1.6, 1.6):
+        tube([F @ Vector((X(12) + a, 3, 21)), F @ Vector((X(12), 3, 40))], .09, MATS["iron"])
+    for h in (28, 34, 40):
+        lathe(F @ T((X(12), 2.8, h)), [(0, -.25), (.25, 0), (0, .25)], MATS["cred"], 10)
 
 
 # ================================================================= second floor, east
@@ -231,6 +347,18 @@ def room_staff2():
     for k, ((x, z), (u, v)) in enumerate(zip(pts, pts[1:])):
         a = math.atan2(-(v - z), u - x)
         sole(x - .09 * math.sin(a) * (1 if k % 2 else -1), z - .09 * math.cos(a) * (1 if k % 2 else -1), .007, math.degrees(a) - 90, k % 2 == 0)
+    # the queue went up here: barriers, a trolley of tubes, rolls of bands, a cold box set down half way
+    rope([(40.75, 7.3), (40.75, 8.7), (40.75, 10.1)]), chairs([(38.1, 7.1, 80), (38.1, 6.4, 95)], "SchoolChair_01")
+    G = at(38.75, 10.2, 0, 70)
+    for z in (.30, .82):
+        box(G, (-.40, -.25, z), (.40, .25, z + .03), MATS["stainless"], .008)
+    for u in (-.37, .37):
+        for v in (-.22, .22):
+            cylinder(G @ T((u, v, .06)), .014, 1.0, MATS["chrome"], n=10), cylinder(G @ T((u - .015, v, .05)) @ RY(90), .05, .03, MATS["rubber"], n=14)
+    tube_rack(G @ T((-.1, .08, .85))), band_roll(G @ T((.25, -.10, .85)), "B"), band_roll(G @ T((.06, -.13, .85)), "W"), tube_rack(G @ T((0, 0, .33)), full=.3)
+    cold_box(40.9, 6.5, -70), band_roll(at(39.9, 8.2, 0, 40), "Y")
+    for k in range(10):
+        band(39.4 + rnd.gauss(0, .5), 8.3 + rnd.gauss(0, .7), "WYB"[k % 3], .002)
     # stairwell furniture: ducts, hose, a dropped stretcher, notices, arrows painted on the wall by the escorts
     box(Matrix(), (37.3, -9.6, 6.85), (50.4, -9.0, 7.28), MATS["ironplate"], .02), [box(Matrix(), (37.3 + k * 1.3, -9.63, 6.82), (37.36 + k * 1.3, -8.97, 7.3), MATS["ironplate"]) for k in range(11)]
     G = at(41.45, 7.9, 0, -90)
@@ -245,7 +373,7 @@ def room_staff2():
         box(G, (-.35, -.006, -.05), (.18, 0, .05), MATS["wbB"]), mesh("ah", [(.18, -.007, -.14), (.42, -.007, 0), (.18, -.007, .14)], [(0, 1, 2)], G, MATS["wbB"])
     letters(at(41.0, 12.89, 2.3, 180), "BLUE BANDS THIS WAY UP", .16, "wbB", "black", .003), sheet(at(38.6, 12.89, 1.7, 180), "ml_safe", .7), sheet(at(37.0, 6.2, 1.7, 90), "ml_notice", .5, 2), sheet(at(50.49, 9.2, U + 1.7, -90), "ml_line", .8, 1), sheet(at(48.9, 5.01, U + 1.65), "ml_blood", .55, -2)
     A.garment(45.4, 6.2, "linen", y=U, s=1.5), papers(44.6, 6.3, U + .004, 6, .4), A.trace(49.4, 8.6, "drag1", .9, 0, U), A.hospital_bed(at(48.95, 9.4, U, 176), "linen", bare=True)
-    lockers(at(37.0, 8.4, 0, 90), 6, open_=(1, 4)), put("metal_trash_can", (37.5, 12.4), only="metal_trash_can_rust"), put("cardboard_box_01", (40.9, 5.6, 0, 6)), put("cardboard_box_01", (40.8, 5.7, .42, -9)), A.garment(38.6, 9.4, "linen"), put("medical_box", (40.9, 9.9, 0, 20)), papers(39.4, 9.8, .003, 7, .4), chairs([(38.0, 11.9, 120)], "SchoolChair_01"), sheet(at(40.6, 12.89, 1.6, 180), "ml_tags", .7, 2)
+    lockers(at(37.0, 8.4, 0, 90), 6, open_=(1, 4)), put("metal_trash_can", (37.5, 12.4), only="metal_trash_can_rust"), put("cardboard_box_01", (40.9, 5.55, 0, 6)), A.garment(38.6, 9.4, "linen"), put("medical_box", (40.9, 9.9, 0, 20)), papers(39.4, 9.8, .003, 7, .4), chairs([(38.0, 11.9, 120)], "SchoolChair_01"), sheet(at(40.6, 12.89, 1.6, 180), "ml_tags", .7, 2)
     A.corpse("sit_medic", 49.9, 6.0, -60, y=U, pool=.6), put("tool_cart", (50.0, 8.6, U, -90)), sheet(at(47.6, 5.01, U + 1.6), "ml_bio", .5), band(46.4, 6.6, "W", U), band(46.55, 6.4, "W", U), band(46.2, 6.5, "B", U), A.mark(at(46.4, 5.0, U + 1.4), "handdrag", .7, 4), tape((42.4, 7.12), (45.4, 7.12), U + .8)
     pipe_run([(37.3, 7.1, 12.75), (50.3, 7.1, 12.75)], .07, "rust"), pipe_run([(37.15, .1, 12.7), (37.15, 7.3, 12.7)], .05, "rust")
     fill(37, 5, 41.5, 12.9, 6.5, 1.6), fill(42, 5, 50.5, 12.9, 7.3), K.tube_light(at(39.3, 8.6, 3.2, 90), 1.2, 1, hang=0), [tube([V3(39.3, 3.25, z), V3(39.3, H, z)], .004, MATS["steel"]) for z in (8.1, 9.1)], K.tube_light(at(45.0, 12.0, H - .1), 1.2, .8), K.tube_light(at(46.2, 6.1, H - .1), 1.2, 1), K.caged_bulb(at(50.45, 10.4, U + 2.2, -90) @ RX(90), 16, True, (1, .15, .06))
@@ -372,6 +500,40 @@ def burning(x):
         im.crop((o, 0, o + 640, H_)).save(f, quality=88)
     if key not in MATS:
         I.printed(key, f"ml_{key}.jpg", .3, .5, emit=1.1)
+
+
+def tube_rack(M, n=12, full=1.0):
+    """Steel rack of blood tubes, caps sorted by band colour."""
+    box(M, (-.24, -.09, 0), (.24, .09, .03), MATS["steel"], .004), box(M, (-.24, -.09, .055), (.24, .09, .062), MATS["steel"], .002)
+    for q in (-.235, .225):
+        box(M, (q, -.09, 0), (q + .01, .09, .062), MATS["steel"])
+    for i in range(n):
+        for j in range(3):
+            if rnd.random() < full:
+                c = M @ T((-.20 + i * .4 / (n - 1), -.055 + j * .055, .02))
+                cylinder(c, .008, .09, MATS["blooddrip"], n=8), cylinder(c @ T((0, 0, .09)), .0095, .018, MATS["wb" + "WYB"[j]], n=8)
+
+
+def band_roll(M, col, r=.085):
+    """Roll of wristbands with a loose end."""
+    lathe(M, [(.03, 0), (r, 0), (r, .035), (.03, .035), (.03, 0)], MATS["wb" + col], 24), lathe(M, [(.022, -.001), (.03, -.001), (.03, .037), (.022, .037)], MATS["mcard"], 16)
+    mesh("tail", [(r * .98 + i * .035, -.01 * i, z) if 0 else (r * .7 + i * .04, -r * .7 - .004 * i * i, z) for i in range(7) for z in (.001, .034)], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(6)], M, MATS["wb" + col])
+
+
+def cold_box(x, z, rot, open_=False, y=0.0):
+    """The company's refrigerated box: steel, blue lid, red seal. Open: frost, foam and rows of ampoules."""
+    M = at(x, z, y, rot)
+    if not open_:
+        box(M, (-.33, -.24, 0), (.33, .24, .33), MATS["stainless"], .03), box(M, (-.34, -.25, .33), (.34, .25, .40), MATS["wbB"], .02), box(M, (-.05, -.262, .18), (.05, -.24, .42), MATS["enamelred"], .004)
+    else:
+        for a, b in (((-.33, -.24, 0), (.33, -.20, .33)), ((-.33, .20, 0), (.33, .24, .33)), ((-.33, -.2, 0), (-.29, .2, .33)), ((.29, -.2, 0), (.33, .2, .33))):
+            box(M, a, b, MATS["stainless"], .008)
+        box(M, (-.29, -.2, 0), (.29, .2, .22), MATS["mfrost"]), box(M @ T((0, .25, .33)) @ RX(-108), (-.34, 0, -.03), (.34, .50, .04), MATS["wbB"], .02), box(M, (-.05, -.262, .10), (.05, -.24, .24), MATS["enamelred"], .004)
+        for i in range(9):
+            for j in range(5):
+                if (i * 7 + j * 3) % 11:
+                    cylinder(M @ T((-.24 + i * .06, -.14 + j * .07, .22)), .012, .05, MATS["glassm"], n=8), cylinder(M @ T((-.24 + i * .06, -.14 + j * .07, .27)), .011, .014, MATS["wbB"], n=8)
+    box(M, (-.27, -.247, .10), (-.08, -.24, .26), MATS["paper"]), letters(M @ T((.18, -.243, .20)), "KRONOS", .06, "wbB", "black", .002)
 
 
 def drag(x, z, name, w, rot=0.0, y=0.0):
@@ -521,6 +683,22 @@ def room_blood():
     for x, z, y in ((5.3, -3.3, 0), (5.3, -3.3, .42), (4.55, -3.45, 0)):
         M = at(x, z, y, -18 + 10 * y)
         box(M, (-.33, -.24, 0), (.33, .24, .33), MATS["stainless"], .03), box(M, (-.34, -.25, .33), (.34, .25, .40), MATS["wbB"], .02), box(M, (-.05, -.262, .18), (.05, -.24, .42), MATS["enamelred"], .004), box(M, (-.24, -.246, .10), (.02 - .1, -.24, .26), MATS["paper"])
+    # queue barriers back from the door, a trolley of tubes nobody collected, rolls of bands, the open cold box
+    rope([(-.4, -1.2), (.9, -1.2), (2.2, -1.2)]), rope([(-.4, -.1), (.9, -.1)]), A.drop("SchoolChair_01", 2.0, .1, 130, (90, 0)) if 0 else None
+    G = at(3.4, .1, 0, 14)
+    for z in (.30, .82):
+        box(G, (-.45, -.28, z), (.45, .28, z + .03), MATS["stainless"], .008)
+    for u in (-.42, .42):
+        for v in (-.25, .25):
+            cylinder(G @ T((u, v, .06)), .014, 1.0, MATS["chrome"], n=10), cylinder(G @ T((u - .015, v, .05)) @ RY(90), .05, .03, MATS["rubber"], n=14)
+    tube_rack(G @ T((-.15, -.12, .85))), tube_rack(G @ T((-.12, .12, .85)) @ RZ(4), full=.7), tube_rack(G @ T((.05, 0, .33)), full=.4)
+    for k, c in enumerate("BWY"):
+        band_roll(G @ T((.30, -.17 + k * .02, .85 + .036 * k)), c)
+    cold_box(1.7, .55, 200, True), papers(1.4, 1.0, .003, 4, .25), glow((1.7, .7, .5), 5, (.6, .8, 1), .12)
+    for x, z, c in ((2.3, .8, "B"), (.2, .5, "W")):
+        band_roll(at(x, z, 0, rnd.uniform(0, 360)), c)
+    for k in range(9):
+        band(2.4 + rnd.gauss(0, .3), .7 + rnd.gauss(0, .25), "BBW"[k % 3], .002)
     spot((4.2, 2.8, -1.8), (5.1, .4, -3.3), 60, COLD, .05, 50)
     crate(5.4, 3.3, -80), crate(5.4, 3.3, -86, .39), crate(5.35, 2.55, -90), put("trashbag", (4.6, 3.5)), post(5.2, -1.2), box(W("E", 0, 2.25), (-.35, -.06, 0), (.35, 0, .22), MATS["wbY"], .01), letters(W("E", 0, 2.36) @ T((0, -.062, 0)), "ISOLATION", .10, "mblack", "black", .003), sheet(W("E", -1.2, 1.6), "ml_bio", .42), band(1.9, .3, "B"), band(-1.3, -1.2, "W")
     tubes([(-3.6, 0, H, 1), (0, 0, H, 1), (3.6, -1.0, H, .9), (2.4, 2.6, H, .1, 0, 18)]), lamp("AREA", V3(0, 2.8, 1.5), 60, COLD, 2.0, aim=V3(0, 0, 1.4))
@@ -1013,7 +1191,7 @@ def room_skywalk():
     # what the crossing left behind; crates that never got over
     crate(16.6, 1.25, 4), crate(16.6, 1.25, -5, .39), A.hospital_bed(at(19.0, -1.1, 0, 90), "linen", bare=True), A.body_bag(19.0, -1.1, 90, .47), A.corpse("sit_medic", 7.0, 1.35, 180, pool=.5), A.luggage(4.2, -.9, 40), A.trace(11.6, .1, "drag0", 1.0, 90), A.trace(17.4, .2, "steps", .7, 90), band(12.4, -.5, "B"), band(9.7, .6, "W"), papers(13.6, .5, .003, 7, .5), flat(12.4, -.9, .004, 1.8, 1.1, "puddle"), A.shoe(10.4, -1.2)
     y0 = -9.5
-    city(0, L_, 0, y0, tv=24.0 + 3, fires=4, seed=4)
+    city(0, L_, 0, y0), station_front(L_ + .4, y0)
     # south side: the street with the arcade's front doors, chained; people pressed inside
     box(Matrix(), (-30, -40, y0 - .3), (60, 40, y0), MATS["asphalt" if "asphalt" in MATS else "mdock"])
     F = at(9.5, 20.0, y0, 180)

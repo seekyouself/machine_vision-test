@@ -14,7 +14,7 @@ import sets as K
 import vehicles as V
 from interiors import RX, RY, at, debris, flat, lathe, papers, pipe_run, put, quad, tube, wall_frame
 from kit import MATS, RZ, T, box, cylinder, lamp, mesh, plain, rnd, text
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from rooms_bw_city import COLD, L, MOON, RED, SODIUM, WARM, art, font, lines, reg
 
 GEN = (1, .80, .52)
@@ -30,7 +30,7 @@ def prints():
 
 def mats():
     K.materials(), K.road_materials(), BW.outdoor(), prints()
-    plain("canvas", (.040, .045, .024), .92), plain("canvasD", (.06, .065, .042), .9), plain("khakipaint", (.085, .095, .055), .45), plain("tyre", (.012, .012, .012), .85), plain("glasspane", (.10, .16, .14), .12, alpha=.30) if "alpha" in plain.__code__.co_varnames else None
+    plain("canvas", (.040, .045, .024), .92), plain("canvasF", (.013, .018, .008), .95), plain("canvasD", (.06, .065, .042), .9), plain("khakipaint", (.085, .095, .055), .45), plain("tyre", (.012, .012, .012), .85), plain("glasspane", (.10, .16, .14), .12, alpha=.30) if "alpha" in plain.__code__.co_varnames else None
     plain("greeniron", (.20, .24, .19), .5), plain("emberhot", (1, .16, .02), .6, emit=7), plain("emberdim", (.8, .07, .01), .6, emit=1.6), plain("mudwet", (.035, .026, .018), .18), plain("aqualight", (.06, .42, .58), .4, emit=.55), plain("bandwhite", (.62, .62, .58), .4), plain("opalbig", (1, .66, .34), .4, emit=3.2), plain("floodon", (1, .86, .62), .4, emit=9)
 
 
@@ -57,23 +57,33 @@ def tent(M, w, d, eave, ridge, open_=True, mat="canvas"):
 
 
 def fallen_tent(x, z, rot, w=3.3, d=2.6, seed=1):
-    """Canvas lying over what was inside: two cots, a pole still holding one corner."""
-    M, n = at(x, z, 0, rot), 64
+    """Army ridge tent whose back pole has gone: mouth (M's -y) still up on its A-frame, ridge pole slanting down into the folds; a lantern inside."""
     import random
     r = random.Random(seed)
-    P = [(r.uniform(-.38, .38) * w, r.uniform(-.36, .36) * d, r.uniform(.35, .75), r.uniform(.25, .6)) for _ in range(7)] + [(-.30 * w, .28 * d, 1.45, .55)]
-    def h(a, b):
-        def one(p):                                                        # cloth hanging from a point: a cone with radial folds
-            q, t = math.hypot(a - p[0], b - p[1]), math.atan2(b - p[1], a - p[0])
-            return p[2] * max(0, 1 - (q / (p[3] * 2.3)) ** .62) * (1 + .16 * math.sin(t * 9 + p[0] * 7) * min(1, q * 2.5))
-        z_ = max(one(p) for p in P)
-        e = min(1, (1 - abs(a) / (w / 2)) * 5, (1 - abs(b) / (d / 2)) * 5)
-        return max(.01, z_ * max(0, e) + .05 * math.sin(a * 9 + b * 5) * max(0, e) + .04 * math.sin(b * 13 - a * 3) * max(0, e) + .07 * max(0, e))
-    v = [((i / n - .5) * w * (1 + .03 * math.sin(j)), (j / n - .5) * d * (1 + .03 * math.sin(i * 1.3)), h((i / n - .5) * w, (j / n - .5) * d)) for i in range(n + 1) for j in range(n + 1)]
-    mesh("fallen", v, [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)], M, MATS["canvas"], True)
-    tube([M @ Vector((-.30 * w, .28 * d, 0)), M @ Vector((-.27 * w, .27 * d, 1.62))], .035, MATS["bench"]), tube([M @ Vector((.45 * w, -.48 * d, .06)), M @ Vector((-.35 * w, -.56 * d, .10))], .035, MATS["bench"])
-    for a, b in ((-.7, .7), (.72, .6), (.7, -.7), (-.75, -.6)):
-        tube([M @ Vector((a * w * .7, b * d * .7, .12)), M @ Vector((a * w * .95, b * d * .95, 0))], .007, MATS["bench"])
+    M, n, m, ph = at(x, z, 0, rot), 26, 18, r.uniform(0, 6)
+    top = lambda v: 1.98 - 1.62 * v ** 1.15
+    def side(s, u, v):                                                      # u from ridge to ground, v from mouth to back
+        y, h, b = (v - .5) * d, top(v), w / 2 * (1 - .10 * v)
+        sag, fold = .13 * math.sin(math.pi * u) * (.5 + v), max(0, v - .45) * .30
+        return (s * (b * u + .02 * math.sin(v * 21)), y, max(.015, h * (1 - u) - sag * h * .5 + fold * math.sin(v * 17 + u * 6 * s + ph) * math.sin(math.pi * min(1, u + .15))))
+    for s in (-1, 1):
+        v = [side(s, i / m, j / n) for i in range(m + 1) for j in range(n + 1)]
+        mesh("tentside", v, [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(m) for j in range(n)], M, MATS["canvas"], True)
+        for j in (n // 3, 2 * n // 3):                                      # panel seams, reinforced hem
+            tube([M @ (Vector(side(s, i / m, j / n)) + Vector((s * .006, 0, .008))) for i in range(m + 1)], .009, MATS["burlap"])
+        tube([M @ (Vector(side(s, 1, j / n)) + Vector((0, 0, .02))) for j in range(n + 1)], .018, MATS["burlap"])
+        # flap folded back from the mouth, tied with a tape
+        a, b = Vector(side(s, .10, 0)), Vector(side(s, 1, 0))
+        mesh("flap", [a, b, b + Vector((s * .22, -.32, 0)), a.lerp(b, .55) + Vector((s * .10, -.30, .06))], [(0, 1, 2, 3)], M, MATS["canvas"])
+        tube([M @ Vector((s * (w / 2 + .02), -d / 2 - .03, 0)), M @ Vector((-s * .13, -d / 2 - .03, 2.16))], .035, MATS["bench"])          # A-frame, ends crossing above the ridge
+        for v_, o in ((0.0, -.35), (.33, 0), (.66, .1)):                     # guy ropes and pegs
+            p, g = Vector(side(s, .38, v_)), Vector((s * (w / 2 + .62), (v_ - .5) * d + o, 0))
+            tube([M @ p, M @ g], .010, MATS["burlap"]), tube([M @ (g + Vector((0, 0, -.02))), M @ (g + Vector((s * .05, 0, .17)))], .016, MATS["bench"])
+        tube([M @ Vector((0, -d / 2, 1.98)), M @ Vector((s * .3, -d / 2 - 1.15, 0))], .010, MATS["burlap"])
+    tube([M @ Vector((0, -d / 2 - .16, 2.03)), M @ Vector((0, d / 2 - .25, .42))], .038, MATS["bench"]), tube([M @ Vector((.25, d / 2 - .3, .05)), M @ Vector((1.35, d / 2 + .15, .06))], .035, MATS["bench"])
+    text(M @ Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))) @ T((w * .285, -d * .22, .92)) @ RZ(90) @ RX(-math.degrees(math.atan2(w / 2, 1.7))), f"{seed + 6}", .42, MATS["whitepaint"], depth=.001)
+    # inside: cot, kit bag, lantern still burning
+    box(M, (.12, -d * .42, .30), (.78, d * .22, .34), MATS["canvasD"], .02), A.garment(*(lambda p: (p.x, -p.y))(M @ Vector((.45, -d * .15, 0))), "clothC", rot, .36, 1.2), put("wooden_lantern_01", M @ T((-.45, -d * .30, 0)), s=.8), lamp("POINT", M @ Vector((-.40, -d * .22, .62)), 34, (1, .62, .28), .06), lamp("POINT", M @ Vector((-.1, d * .02, .75)), 14, (1, .62, .28), .15)
 
 
 def truck(F):
@@ -274,7 +284,7 @@ def camp(state=0):
     flat(.4, .8, .022, 7.5, 5.0, "mudwet", 20) if False else None
     for x, z, w, d, a in ((.3, 1.0, 4.4, 1.8, 40), (-2.0, -.2, 2.6, 1.2, 10), (5.6, .6, 3.0, 1.6, -20), (.6, 4.6, 2.6, 1.2, 0)):
         flat(x, z, .026, w, d, "puddle", a)
-    fallen_tent(-3.6, -2.9, 8, 3.6, 2.7, 1), fallen_tent(3.6, 3.1, -12, 3.5, 2.6, 4)
+    fallen_tent(-3.7, -2.9, 14, 3.4, 2.7, 1), fallen_tent(3.6, 3.1, 168, 3.5, 2.6, 2)
     # rows of the hospital tent spilled: cots, blankets
     for x, z, a in ((-1.55, -4.7, 80), (5.9, 4.9, 20)):
         put("old_bed_frame", (x, z, 0, a), s=.85), A.garment(x, z, "clothC", a, .42, 1.8)
@@ -374,7 +384,7 @@ def room_pk_tent():
     # four cots, none slept in; the officer in the chair with a pocket torn open; hats in a row
     for i, z in enumerate((-2.2, 1.35, 2.25)):
         box(at(-2.45, z), (-.62, -.32, .36), (.72, .32, .40), MATS["canvasD"], .02), [tube([at(-2.45 + a, z - .3, 0).translation, at(-2.45 + a, z + .3, .37).translation], .014, MATS["bench"]) for a in (-.5, .1, .6)], [tube([at(-2.45 + a, z + .3, 0).translation, at(-2.45 + a, z - .3, .37).translation], .014, MATS["bench"]) for a in (-.5, .1, .6)], A.garment(-2.35, z, "canvas", 90, .42, 1.5)
-    A.corpse("sit_cop", 2.65, .95, -90, pool=.9), A.trace(.6, .9, "drag1", .8, 110, .042, 2.2), A.casings(1.6, 1.7, 30, .5), put("old_military_crate", (2.6, 2.3, 0, -90), s=.9), put("ammo_box", (2.5, 2.2, .40, 30)), put("medical_box", (-2.6, .35, 0, 80)), put("wooden_military_crate", (-2.7, -.75, 0, 90), s=.9), put("plastic_thermos", (.3, .25, H)), put("folding_wooden_stool", (.6, -.9, .035, 40)), put("folding_wooden_stool", (-1.0, .85, .035, 5)), A.drop("folding_wooden_stool", .9, .35, 70, (88, 0), .05), papers(.5, .2, .04, 11, 1.1, ("doc0", "doc2", "doc3")), papers(-.6, -.2, H + .02, 5, .3), put("standing_chalkboard_01", (-1.0, -2.55, .035, 0), s=.8)
+    A.corpse("sit_cop", -.75, -2.6, 0, .035, pool=.9), L("SPOT", -.6, 2.3, -1.3, 60, WARM, .05, (-.75, .6, -2.5), angle=70, blend=.8), A.trace(.6, .9, "drag1", .8, 110, .042, 2.2), A.casings(1.6, 1.7, 30, .5), put("old_military_crate", (2.6, 2.3, 0, -90), s=.9), put("ammo_box", (2.5, 2.2, .40, 30)), put("medical_box", (-2.6, .35, 0, 80)), put("wooden_military_crate", (-2.7, -.75, 0, 90), s=.9), put("plastic_thermos", (.3, .25, H)), put("folding_wooden_stool", (.6, -.9, .035, 40)), put("folding_wooden_stool", (-1.0, .85, .035, 5)), A.drop("folding_wooden_stool", .9, .35, 70, (88, 0), .05), papers(.5, .2, .04, 11, 1.1, ("doc0", "doc2", "doc3")), papers(-.6, -.2, H + .02, 5, .3), put("standing_chalkboard_01", (2.55, .4, .035, -90), s=.8)
     K.caged_bulb(at(0, 2.2, r - .10) @ RX(180), 16, True), L("AREA", .1, 2.2, 3.8, 60, COLD, 1.0, (0, .3, 0)), L("AREA", 0, 2.7, 0, 16, WARM, 3.0, (0, 0, 0))
 
 
@@ -571,11 +581,41 @@ def room_quay():
     Aq = at(11.3, 0, 0, -90)
     K.slab(Aq @ T((-6.0, 0, 0)), 16, 7.5, "lwhite" if "lwhite" in MATS else "limestone" if "limestone" in MATS else "enamel", None, [(6.0, 2.6, 3.0, lambda F, w, h: (box(F, (-w / 2, 1.6, 0), (w / 2, 1.7, h), MATS["aqualight"]), [box(F, (x - .035, .0, 0), (x + .035, .08, h), MATS["steel"], .005) for x in (-1.27, -.62, .62, 1.27)], box(F, (-w / 2, 0, 2.3), (w / 2, .08, 2.37), MATS["steel"]), quad(F @ T((-.95, .04, 1.2)), .62, 2.3, "dirtyglass"), quad(F @ T((.95, .04, 1.2)), .62, 2.3, "dirtyglass")))], base=None) if False else None
     m = "limedark"
+    plain("palestone", (.30, .33, .33), .6), plain("tankbronze", (.12, .20, .17), .35, .8)
+    for x in (-6.9, -4.3, -1.75, 1.75, 4.3, 6.1, 8.7):                        # pilasters with caps, plinth, two string courses
+        box(Aq, (x - .24, -.34, 0), (x + .24, .05, 5.7), MATS["palestone"], .03), box(Aq, (x - .32, -.42, 5.62), (x + .32, .05, 5.86), MATS["palestone"], .02), box(Aq, (x - .32, -.42, 0), (x + .32, .05, .75), MATS[m], .03)
+        for k in (-.12, 0, .12):
+            box(Aq, (x + k - .018, -.352, .9), (x + k + .018, -.33, 5.5), MATS["black"])
+    box(Aq, (-7, -.30, 0), (-1.45, .05, .62), MATS[m], .03), box(Aq, (1.45, -.30, 0), (9, .05, .62), MATS[m], .03)
+    for z_, o, h_ in ((5.86, .50, .16), (6.02, .62, .12), (6.14, .40, .34)):
+        box(Aq, (-7.1, -o, z_), (9.1, .1, z_ + h_), MATS["palestone"], .02)
+    for i in range(40):                                                     # dentils under the cornice
+        box(Aq, (-7 + i * .4, -.46, 5.70), (-6.82 + i * .4, -.05, 5.86), MATS["palestone"], .01)
+    wv = [(-7.1 + i * .1, 6.48 + .34 * abs(math.sin((i * .1 - .1) * .982))) for i in range(163)]          # parapet in waves
+    mesh("waves", [(x_, -.30, 6.45) for x_, _ in wv] + [(x_, -.30, z_) for x_, z_ in wv] + [(x_, .1, z_) for x_, z_ in wv], [(i, i + 1, i + 164, i + 163) for i in range(162)] + [(i + 163, i + 164, i + 327, i + 326) for i in range(162)], Aq, MATS["palestone"])
+    V_ = Aq @ T((0, 2.6, 6.4))                                               # glass barrel roof of the main hall behind, lit from the tanks
+    for i in range(9):
+        tube([V_ @ Vector((3.4 * math.cos(a * math.pi / 16), i * .45, 2.5 * math.sin(a * math.pi / 16))) for a in range(17)], .05, MATS["steel"])
+    for a in range(1, 16, 2):
+        tube([V_ @ Vector((3.4 * math.cos(a * math.pi / 16), 0, 2.5 * math.sin(a * math.pi / 16))), V_ @ Vector((3.4 * math.cos(a * math.pi / 16), 3.6, 2.5 * math.sin(a * math.pi / 16)))], .03, MATS["steel"])
+    mesh("gablelight", [(3.3 * math.cos(a * math.pi / 16), .06, 2.42 * math.sin(a * math.pi / 16)) for a in range(17)], [tuple(range(17))], V_, MATS["aqualight"])
+    # the sign: a bronze sturgeon as long as the door is wide, swimming over the letters, light behind it
+    up = [(-1.75, .02), (-1.45, .10), (-1.05, .20), (-.55, .27), (-.05, .28), (.40, .24), (.62, .22), (.78, .44), (.98, .17), (1.35, .10), (1.62, .12), (1.98, .48), (1.86, .10), (2.02, -.16), (1.62, -.03)]
+    lo = [(1.20, -.06), (1.02, -.26), (.80, -.10), (.30, -.17), (.02, -.40), (-.18, -.20), (-.70, -.20), (-.98, -.42), (-1.12, -.17), (-1.50, -.07)]
+    Fi, pt = Aq @ T((0, -.52, 5.02)) @ RY(-4), up + lo
+    k_ = len(pt)
+    mesh("fish", [(a, -.07, b) for a, b in pt] + [(a, .05, b) for a, b in pt], [tuple(range(k_))] + [(i, (i + 1) % k_, k_ + (i + 1) % k_, k_ + i) for i in range(k_)], Fi, MATS["tankbronze"])
+    for i in range(13):                                                     # the row of bony plates, eye, barbels
+        mesh("scute", [(-1.05 + i * .19, -.09, .06), (-.97 + i * .19, -.11, .12 - .004 * i), (-.89 + i * .19, -.09, .06), (-.97 + i * .19, -.09, .0)], [(0, 1, 2, 3)], Fi, MATS["palestone"])
+    cylinder(Fi @ T((-1.38, -.07, .05)) @ RX(90), .035, .02, MATS["aqualight"], n=16), [tube([Fi @ Vector((-1.55 + .06 * i, -.05, -.04)), Fi @ Vector((-1.60 + .06 * i, -.05, -.22))], .010, MATS["tankbronze"]) for i in range(3)]
+    for s in (-1.2, 0, 1.2):
+        tube([Fi @ Vector((s, 0, 0)), Fi @ Vector((s, .5, 0))], .025, MATS["steel"])
+    lamp("AREA", Aq @ Vector((0, -.12, 4.95)), 70, (.35, .85, 1), 2.6, aim=Aq @ Vector((0, 3, 4.95))), lamp("SPOT", Aq @ Vector((0, -2.0, 3.3)), 260, (.7, .95, 1), .1, aim=Aq @ Vector((0, -.4, 5.1)), angle=70, blend=.7), lamp("SPOT", Aq @ Vector((-4.6, -2.4, .3)), 200, (.45, .85, 1), .1, aim=Aq @ Vector((-4.3, 0, 4.4)), angle=60, blend=.8), lamp("SPOT", Aq @ Vector((4.6, -2.4, .3)), 200, (.45, .85, 1), .1, aim=Aq @ Vector((4.3, 0, 4.4)), angle=60, blend=.8)
     box(Aq, (-7, 0, 0), (-1.3, 6, 6.5), MATS[m], .04), box(Aq, (1.3, 0, 0), (9, 6, 6.5), MATS[m], .04), box(Aq, (-1.3, 0, 2.9), (1.3, 6, 6.5), MATS[m], .04), box(Aq, (-1.3, 2.4, 0), (1.3, 2.5, 2.9), MATS["aqualight"]), box(Aq, (-2.4, -1.5, 3.0), (2.4, .1, 3.2), MATS["concgrey"], .03)
     for x in (-1.26, -.60, .60, 1.26):
         box(Aq, (x - .035, .05, 0), (x + .035, .13, 2.9), MATS["steel"], .005)
-    box(Aq, (-1.3, .05, 2.3), (1.3, .13, 2.37), MATS["steel"]), quad(Aq @ T((-.93, .09, 1.15)), .62, 2.3, "dirtyglass"), quad(Aq @ T((.93, .09, 1.15)), .62, 2.3, "dirtyglass"), quad(Aq @ T((0, -.06, 4.15)), 4.2, .54, "bwx_aqua")
-    for x in (-3.4, -5.2, 3.4, 5.2, 7.0):                                     # tall slots with tank light behind
+    box(Aq, (-1.3, .05, 2.3), (1.3, .13, 2.37), MATS["steel"]), quad(Aq @ T((-.93, .09, 1.15)), .62, 2.3, "dirtyglass"), quad(Aq @ T((.93, .09, 1.15)), .62, 2.3, "dirtyglass"), quad(Aq @ T((0, -.40, 3.62)), 3.0, .386, "bwx_aqua"), box(Aq, (-1.55, -.39, 3.38), (1.55, .0, 3.86), MATS["black"], .02)
+    for x in (-3.0, -5.6, 3.0, 5.2, 7.4):                                     # tall slots with tank light behind
         box(Aq, (x - .28, -.02, 1.2), (x + .28, .02, 5.2), MATS["aqualight"]), [box(Aq, (x - .30, -.05, 1.2 + j), (x + .30, .0, 1.25 + j), MATS["steel"]) for j in range(5)]
     lamp("AREA", Aq @ Vector((0, -.4, 2.6)), 300, (.35, .85, 1), 2.4, aim=Aq @ Vector((0, -5, 0))), lamp("AREA", Aq @ Vector((0, -1.0, 4.6)), 120, (.55, .9, 1), 2.0, aim=Aq @ Vector((0, -4, 0)))
     # west end: the wire the army closed (its middle panel lies cut), benches, dog lead, a pram nobody took
@@ -586,7 +626,7 @@ def room_quay():
     RL.lamp_post(-9.6, 2.5, 0, True, 700, 1), RL.lamp_post(2.6, 2.55, 0, False, 0, 1)
     for x, z, w, d in ((-6.6, -.8, 3.0, 1.4), (.4, -1.5, 3.4, .9), (9.2, -.6, 2.6, 2.0)):
         flat(x, z, .024, w, d, "puddle", rnd.uniform(-12, 12))
-    night(.16), L("SPOT", 14, 16, -20, 9000, MOON, .8, (1, 0, 0), angle=50, blend=.7), L("AREA", 0, 5, 7, 160, (.5, .64, 1), 7, (0, 0, 0))
+    night(.16), L("SPOT", 14, 16, -20, 9000, MOON, .8, (1, 0, 0), angle=50, blend=.7), L("AREA", 0, 5, 7, 280, (.5, .64, 1), 7, (0, 0, 0))
 
 
 # ---------------------------------------------------------------- registration
@@ -609,7 +649,7 @@ if _p.exists():
     _d["states"] = {"missile": dict(cams="parkb1..6", note="译电之后：只剩两盏灯亮（-6.6,-1.9 和 1.0,-5.6）"), "truckRolled": dict(cams="parkc1..6", note="手刹松开：卡车停在水塔脚下", truck=dict(before=list(TRUCK0), after=list(TRUCK2), size=[2.2, 6.0]))}
     _p.write_text(json.dumps(_d, ensure_ascii=False, indent=1))
 reg("pk_tent", "指挥帐篷（存档）", room_pk_tent, [((2.45, 2.02, 2.75), (-.8, .75, -.9), 20), ((-2.5, 2.0, -2.7), (1.5, .75, .7), 20)], [[-2.9, -2.8, 2.9, 2.9]], [("park", 0, 2.85, 180, 1.1)], [(-1.4, .55, .8, "地图桌上"), (2.5, 2.1, .6, "弹药箱上"), (-2.4, .35, .3, "急救箱旁")],
-    [(1.7, -2.1, "密码电报"), (1.0, -2.1, "野战电台"), (2.4, -2.1, "磁带录音机（存档）"), (2.6, .95, "军官：胸袋里的译码卡"), (-.7, .4, "地图：三个红圈"), (2.8, -1.0, "营地电闸：铁网"), (.05, -.2, "还是温的咖啡")], [], ["电台指示灯", "铁网闸刀（2.85, 1.28, -0.9）"], weather=dict(dust=.15, grime=.4, fade=.1), look=dict(target=.17, fog=.004, sat=.98, black=.012, warm=1.1), py="rooms_bw_park.py")
+    [(1.7, -2.1, "密码电报"), (1.0, -2.1, "野战电台"), (2.4, -2.1, "磁带录音机（存档）"), (-.75, -2.1, "军官：胸袋里的译码卡"), (-.7, .4, "地图：三个红圈"), (2.8, -1.0, "营地电闸：铁网"), (.05, -.2, "还是温的咖啡")], [], ["电台指示灯", "铁网闸刀（2.85, 1.28, -0.9）"], weather=dict(dust=.15, grime=.4, fade=.1), look=dict(target=.17, fog=.004, sat=.98, black=.012, warm=1.1), py="rooms_bw_park.py")
 reg("pk_green", "温室花房", room_pk_green, [((-6.1, 2.7, 1.7), (1.4, .7, .1), 24), ((6.1, 2.8, 2.6), (-1.0, .6, -.2), 24), ((-.5, 2.6, -3.1), (4.6, .6, 1.4), 22), ((1.7, 2.6, -3.1), (-4.6, .5, -.6), 23)], [[-6.3, -3.2, 6.3, 3.2]], [("park", 4.2, 3.2, 180, 1.3), ("pk_gate", -6.2, 0, 90, 1.3)], [(1.8, 1.6, .25, "工兵的背包里（军用剪）"), (-1.0, -1.7, .3, "倒掉的水桶旁"), (5.9, -1.4, .3, "角落里")],
     [(1.2, 1.7, "工兵的尸体和背包"), (.7, 1.0, "水池，水面上落着碎玻璃"), (5.4, -2.2, "爬满玻璃顶的根"), (.8, 0, "屋顶的破洞")], [(-3.0, 1.2), (4.9, 1.2)], ["破洞下的雨滴（可选）"], weather=dict(dust=.1, grime=.7, fade=.2), look=dict(target=.17, fog=.012, sat=.95, black=.012, warm=1.0), py="rooms_bw_park.py")
 reg("pk_shed", "园丁工具房", room_pk_shed, [((-2.55, 2.25, -1.95), (1.0, .7, 1.0), 22), ((2.55, 2.25, 1.0), (-1.0, .7, -.5), 22)], [[-2.6, -2.0, 2.6, 2.0]], [("park", 1.3, -2.05, 0, 1.0)], [(2.4, 1.2, .8, "工具柜上"), (-.9, .7, .1, "毯子旁"), (2.1, -1.2, .4, "肥料袋上")], [(2.65, .4, "钥匙板：花园钥匙"), (.2, 1.6, "莉迪亚的采访本"), (-1.8, -.5, "割草机")], [(.4, .4)], ["钥匙（2.75, 1.42, 0.4）"], weather=dict(dust=.3, grime=.7, fade=.1), look=dict(target=.17, fog=.003, sat=1.0, black=.012, warm=1.15), py="rooms_bw_park.py")
