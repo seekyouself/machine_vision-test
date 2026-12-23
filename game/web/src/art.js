@@ -1,4 +1,5 @@
 // Pre-rendered interface art: item turntables, loading doors, the status device, the title and paper.
+import { standInArt } from './standin.js';
 import knife from '../assets/items/knife.webp';
 import handgun from '../assets/items/handgun.webp';
 import shotgun from '../assets/items/shotgun.webp';
@@ -37,5 +38,6 @@ import FRAME from '../assets/ui_frame.webp'; import LOGO from '../assets/ui_logo
 import PANEL from '../assets/ui_panel.webp'; import KEY from '../assets/ui_button.webp'; import KEYON from '../assets/ui_buttonon.webp'; import DIALOG from '../assets/ui_dialog.webp';
 
 export const ART = { knife, handgun, shotgun, magnum, ammo9, shells, ammo44, herbG, herbR, herbB, herbGG, herbGR, herbGB, herbGRB, spray, ribbon, storageKey, fuse, radio, boltCutter, staffCard, parkKey, theatreKey, serum, carKey, key203, serviceKey, key301, chiefKey, recordsKey, crank, pumpKey, valveWheel };
+standInArt(ART);
 export const DOORS = { wood, metal, glass, stairs, double, lab };
 export { FRAME, LOGO, PAPER, PANEL, KEY, KEYON, DIALOG };

@@ -1,7 +1,7 @@
 // All menus. The status screen is one pre-rendered device; every pane is positioned over its windows.
 // Each modal takes named actions from Input until it resolves.
 import * as THREE from 'three';
-import { ITEMS, WEAPONS, FILES, condition } from './data.js';
+import { ITEMS, WEAPONS, FILES, BANDS, condition } from './data.js';
 import { AREAS, ROOMS } from './rooms.js';
 import { ART, DOORS, FRAME, LOGO, PAPER, PANEL, KEY, KEYON, DIALOG } from './art.js';
 import { PLATES } from './plates.js';
@@ -16,7 +16,7 @@ export class UI {
   constructor(g, root) {
     this.g = g; this.root = root; this.stack = [];
     const css = document.createElement('style'); css.textContent = Object.entries(ART).map(([k, u]) => `.art-${k}{background-image:url(${u})}`).join('') + Object.entries(DOORS).map(([k, u]) => `.door-${k}{background-image:url(${u})}`).join('') + `.kit{background-image:url(${FRAME})}.panel{background-image:url(${PANEL})}.keys .opt{background-image:url(${KEY})}.keys .opt.sel{background-image:url(${KEYON})}.msg{border-image-source:url(${DIALOG})}.logo{background-image:url(${LOGO})}.sheet{background-image:url(${PAPER})}`; document.head.append(css);
-    this.door = el('doorcut', '', root); this.fade = el('fade', '', root); this.hud = el('hud', '', root); this.hintBox = el('hint', '', root); this.promptBox = el('prompt', '', root); this.goalBox = el('goal', '', root); this.strug = el('struggle', '<b>连按任意键挣脱！</b><i></i>', root);
+    this.door = el('doorcut', '', root); this.fade = el('fade', '', root); this.hud = el('hud', '', root); this.hintBox = el('hint', '', root); this.promptBox = el('prompt', '', root); this.goalBox = el('goal', '', root); this.strug = el('struggle', '<b>连按任意键挣脱！</b><i></i>', root); this.wrist = el('wrist', '', root); this.count = el('count', '', root);
     this.warm = el('warm', Object.keys(ART).map((k) => `<i class="art art-${k}"></i>`).join('') + Object.keys(DOORS).map((k) => `<i class="door-${k}"></i>`).join('') + '<i class="kit"></i><i class="sheet"></i><i class="panel"></i><b class="keys"><i class="opt"></i><i class="opt sel"></i></b>', root);   // decode the art before it is needed
   }
   // ---- plumbing
@@ -27,7 +27,10 @@ export class UI {
   async fadeTo(a, ms = 350) { this.fade.style.transition = `opacity ${ms}ms`; this.fade.style.opacity = a; await new Promise((r) => setTimeout(r, this.g.fast ? 0 : ms)); }
   hint(t) { this.hintBox.textContent = t; this.hintBox.classList.add('on'); clearTimeout(this.ht); this.ht = setTimeout(() => this.hintBox.classList.remove('on'), 1600); }
   struggle(on) { this.strug.classList.toggle('on', on); }
+  /** The band on her wrist: one ring for every right it holds. */
+  bandHtml() { const on = BANDS.filter(([f]) => this.g.flag(f)); return on.length ? `<span class="band">${on.map(([, c], i) => `<i style="--c:${c};inset:${i * 0.42}em"></i>`).join('')}</span>` : ''; }
   updateHud() {
+    const T = this.g.s.evac > 0 ? this.g.s.evac.toFixed(1).padStart(4, '0') : '', B = ROOMS[this.g.s.room]?.area === 4 ? this.bandHtml() : ''; if (T !== this.countT) { this.count.textContent = this.countT = T; this.count.classList.toggle('low', this.g.s.evac < 10); } if (B !== this.wristT) this.wrist.innerHTML = this.wristT = B;
     const g = this.g, p = g.player, it = g.equipped(), W = it && WEAPONS[it.id]; const show = p.aimT > 0 && W; this.hud.classList.toggle('on', !!show);
     if (show) { const t = W.melee ? ITEMS[it.id].name : `${ITEMS[it.id].name}　<b>${it.mag}</b> / ${g.count(W.ammo)}${p.reload > 0 ? '　装填中…' : ''}`; if (t !== this.hudT) this.hud.innerHTML = this.hudT = t; }
     if (p.grab) this.strug.lastChild.style.width = Math.min(100, (p.grab.esc ?? 0) * 100) + '%'; else if (this.strug.classList.contains('on')) this.struggle(false);
@@ -45,7 +48,7 @@ export class UI {
     const g = this.g, n = el('kit ' + cls, `<div class="pane portrait"><canvas width="176" height="218"></canvas></div><div class="pane ecg"><canvas width="324" height="180"></canvas><b></b><em></em></div><div class="pane equip"></div><div class="pane main"></div><div class="pane text"><p></p></div><div class="pane tray"></div><nav>${['物品', '文件', '地图', '关闭'].map((t) => `<b title="${t}"><u></u></b>`).join('')}</nav>`), q = (s) => n.querySelector(s);
     const D = { n, q, main: q('.main'), text: q('.text p'), tray: q('.tray'), tabs: [...q('nav').children], spin: null };
     D.slots = g.s.inv.map(() => el('slot', '', D.tray)); D.setTab = (i) => D.tabs.forEach((b, k) => b.classList.toggle('sel', k === i)); D.setTab(tab);
-    D.status = () => { const c = condition(g.s.hp), e = g.equipped(), pz = g.s.poison; const w = q('.ecg b'); w.textContent = pz ? '中毒' : c.name; q('.ecg em').textContent = pz ? '毒素扩散' : COND[c.name]; q('.ecg').style.color = pz ? '#b77af0' : c.c; q('.equip').innerHTML = e ? `${this.art(e.id)}<span>${e.mag ?? ''}</span>` : '<s>空手</s>'; };
+    D.status = () => { const c = condition(g.s.hp), e = g.equipped(), pz = g.s.poison; const w = q('.ecg b'); w.textContent = pz ? '中毒' : c.name; q('.ecg em').textContent = pz ? '毒素扩散' : COND[c.name]; q('.ecg').style.color = pz ? '#b77af0' : c.c; q('.equip').innerHTML = e ? `${this.art(e.id)}<span>${e.mag ?? ''}</span>` : '<s>空手</s>'; if (this.bandHtml()) q('.equip').insertAdjacentHTML('beforeend', `<em>${this.bandHtml()}${BANDS.filter(([f]) => g.flag(f)).at(-1)[2]}</em>`); };
     D.fill = (sel = -1, comb = -1) => D.slots.forEach((d, i) => { d.innerHTML = this.slotHtml(g.s.inv[i]); d.className = 'slot' + (i === sel ? ' sel' : '') + (i === g.s.equip ? ' equip' : '') + (i === comb ? ' comb' : ''); });
     D.say = (t, cls = '') => { D.text.textContent = t; D.text.className = cls; };
     this.portrait(q('.portrait canvas')); D.status(); D.fill();
@@ -98,6 +101,24 @@ export class UI {
       this.open(node, (a) => { if (a === 'left') s = (s + n + 2) % (n + 3); else if (a === 'right') s = (s + 1) % (n + 3); else if (a === 'down' && s < n) s = n; else if (a === 'up' && s >= n) s = 0; else if (a === 'act') return act(); else if (['back', 'aim', 'pause'].includes(a)) { if (from >= 0) { from = -1; return draw(); } return end(false); } else return; this.snd('move'); draw(); }); draw(); });
   }
   /** "Take it?" shown on the device with the object turning in the window. Resolves true to take. */
+  /** A row of things to touch and a row of answers. act(i, end, node) decides what a touch does; without it the touch is the answer. Resolves null when she steps back. */
+  board(cls, title, cells, opts, { start = 0, act, onSel } = {}) {
+    return new Promise((r) => { const n = cells.length, N = n + opts.length; let s = start, over = false; const node = el('msg pick board ' + cls, `<p>${title}</p><div class="cells"></div><div class="opts"></div>`), [, box, row] = node.children;
+      const draw = () => { all.forEach((d, i) => d.classList.toggle('sel', i === s)); onSel?.(s, node); }, end = (v) => { if (over) return; over = true; this.close(); r(v); }, hit = () => { if (over) return; if (s >= n) { this.snd('cancel'); return end(null); } if (act) return act(s, end, node); this.snd('ok'); end(s); };
+      const all = [...cells.map((c) => el('cell', c, box)), ...opts.map((t) => el('opt', t, row))]; all.forEach((d, i) => { d.onmouseenter = () => { if (s !== i) { s = i; draw(); } }; d.onmousedown = (e) => { pt(e); s = i; hit(); }; });
+      this.open(node, (a) => { if (a === 'left') s = (s + N - 1) % N; else if (a === 'right') s = (s + 1) % N; else if (a === 'down' && s < n) s = n; else if (a === 'up' && s >= n) s = start; else if (a === 'act') return hit(); else if (['back', 'aim', 'pause'].includes(a)) { this.snd('cancel'); return end(null); } else return; this.snd('move'); draw(); }); draw(); });
+  }
+  /** The great clock: which full hour? */
+  async clock() { const R = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ'], i = await this.board('clockface', '把时针拨到几点？', R.map((t, i) => `<b style="transform:rotate(${(i + 1) * 30}deg) translateY(-6.5em) rotate(${-(i + 1) * 30}deg)">${t}</b>`), ['算了'], { start: 3, onSel: (i, n) => { n.querySelector('p').textContent = i < 12 ? `把时针拨到 ${i + 1} 点？` : '把时针拨到几点？'; if (i < 12) n.style.setProperty('--h', (i + 1) * 30 + 'deg'); } }); return i == null ? null : i + 1; }
+  /** Four coloured bars, four notes. */
+  xylo() { let v = ''; const C = [['R', '#a8352a', '红'], ['Y', '#c99a33', '黄'], ['G', '#4b8a4c', '绿'], ['B', '#3d6d9c', '蓝']]; return this.board('xylobars', '敲四下。', C.map(([, c, t], i) => `<b style="background:${c};height:${10 - i * 1.3}em"></b><span>${t}</span>`), ['算了'], { act: (i, end, node) => { if (v.length > 3) return; v += C[i][0]; this.g.audio.bar(i); const d = node.querySelectorAll('.cell')[i]; d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); node.querySelector('p').innerHTML = [...v].map((k) => `<i style="background:${C.find((q) => q[0] === k)[1]}"></i>`).join('') + '<i></i>'.repeat(4 - v.length); if (v.length === 4) setTimeout(() => end(v), this.g.fast ? 0 : 650); } }); }
+  /** One pillar of the grow hall: what burns now, and what this switch turns over. Resolves true when she throws it. */
+  async lamps(me, on, flips) { const r = await this.choiceWith(`<div class="cells beds">${on.map((v, i) => `<div class="cell${v ? ' lit' : ''}"><b></b><span>${'ABCD'[i]} 区</span><u>${flips.includes(i) ? '⇅' : ''}</u></div>`).join('')}</div>`, `${'ABCD'[me]} 区灯柱。扳下开关？`, ['扳下', '算了']); return r === 0; }
+  /** The cold-room thermostat: null or the place of the pointer (0 is where it stands). */
+  dial() { return this.board('thermo', '把恒温器拨到哪一档？', ['−20', '+4', '+30'].map((t) => `<b>${t}</b><span>℃</span>`), ['算了'], { onSel: (i, n) => { if (i < 3) n.style.setProperty('--h', [-52, 0, 52][i] + 'deg'); } }); }
+  /** The King's Beam: which weight goes on the pan? -1 for none. */
+  async scale(on, have) { const T = ['鱼', '灯', '锚'], n = on.filter(Boolean).length, i = await this.board('beam', '放哪一枚砝码？', ['weightFish', 'weightLamp', 'weightAnchor'].map((id, k) => `<div class="${on[k] ? 'on' : have[k] ? '' : 'none'}">${on[k] || have[k] ? this.art(id) : ''}</div><span>${T[k]}${on[k] ? '　已放上' : have[k] ? '' : '　还没有'}</span>`), ['算了'], { start: Math.max(0, have.findIndex(Boolean)), act: (k, end) => { if (on[k] || !have[k]) return this.snd('deny'); end(k); }, onSel: (_, d) => d.style.setProperty('--h', -9 + n * 3 + 'deg') }); return i ?? -1; }
+  choiceWith(html, q, opts) { const p = this.choice(q, opts); this.stack.at(-1).node.querySelector('p').insertAdjacentHTML('afterend', html); this.stack.at(-1).node.classList.add('board'); return p; }
   pickup(id, n) {
     return new Promise((r) => { const D = this.device('take', 0), I = ITEMS[id]; D.main.innerHTML = `<div class="big">${this.art(id)}</div><div class="side"><h3>${I.name}${n > 1 && I.type !== 'weapon' ? `<small>× ${n}</small>` : ''}</h3><p class="desc">${I.desc}</p></div>`; D.spin = id; D.text.innerHTML = `要拿走 <b>${I.name}</b> 吗？`; const box = el('yn', '', D.q('.text')); let s = 0;
       const os = ['是', '否'].map((t, i) => { const d = el('plate', t, box); d.onmouseenter = () => { s = i; draw(); }; d.onmousedown = (e) => { pt(e); end(i); }; return d; }), draw = () => os.forEach((d, i) => d.classList.toggle('sel', i === s)), end = (i) => { this.snd(i ? 'cancel' : 'ok'); this.close(); r(i === 0); };
@@ -123,32 +144,33 @@ export class UI {
   inventory(tab = 0) {
     const g = this.g; if (this.busy) return; if (tab === 2) return this.mapPage(); g.audio.play('ok');
     return new Promise((res) => {
-      const D = this.device('inv', tab), { n, main } = D; let sel = Math.max(0, g.s.inv.findIndex(Boolean)), cmds = null, ci = 0, comb = -1, fi = 0, note = '';
-      D.slots.forEach((d, i) => { d.onmouseenter = () => { if (tab === 0 && !cmds && !D.spin) { sel = i; draw(); } }; d.onmousedown = (e) => { pt(e); if (cmds || D.spin) return back(); tab = 0; sel = i; ok(); }; });
+      const D = this.device('inv', tab), { n, main } = D; let sel = Math.max(0, g.s.inv.findIndex(Boolean)), cmds = null, ci = 0, comb = -1, fi = 0, note = '', rs = -1;   // rs: place on the key ring, -1 while in the case
+      D.slots.forEach((d, i) => { d.onmouseenter = () => { if (tab === 0 && !cmds && !D.spin) { sel = i; rs = -1; draw(); } }; d.onmousedown = (e) => { pt(e); if (cmds || D.spin) return back(); tab = 0; sel = i; rs = -1; ok(); }; });
       const draw = () => {
         if (tab === 2) { this.close(); return this.mapPage().then((k) => (k === 'inv' ? this.inventory(0) : null)).then(res); }
-        D.setTab(tab); D.status(); D.fill(tab === 0 ? sel : -1, comb); n.classList.toggle('dimtray', tab !== 0);
+        D.setTab(tab); D.status(); rs = Math.min(rs, g.s.ring.length - 1); D.fill(tab === 0 && rs < 0 ? sel : -1, comb); n.classList.toggle('dimtray', tab !== 0);
         if (tab === 1) { main.innerHTML = '<div class="files"></div>'; const list = main.firstChild; fi = Math.min(fi, Math.max(0, g.s.files.length - 1)); g.s.files.forEach((id, i) => { const d = el('opt' + (i === fi ? ' sel' : ''), `<em>${String(i + 1).padStart(2, '0')}</em>${FILES[id].title}`, list); d.onmousedown = (e) => { pt(e); fi = i; ok(); }; }); list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); return D.say(g.s.files.length ? '选择要阅读的文件。' : '还没有找到文件。'); }
-        const it = g.s.inv[sel], I = it && ITEMS[it.id];
-        main.innerHTML = `<div class="big${D.spin ? ' zoom' : ''}">${it ? this.art(it.id, D.spin ? D.rot : 0) : ''}</div><div class="side"><h3>${I?.name ?? ''}</h3><div class="cmd"></div></div>`; const cmd = main.querySelector('.cmd');
+        const it = rs >= 0 ? { id: g.s.ring[rs] } : g.s.inv[sel], I = it && ITEMS[it.id];
+        main.innerHTML = `<div class="big${D.spin ? ' zoom' : ''}">${it ? this.art(it.id, D.spin ? D.rot : 0) : ''}</div><div class="side"><h3>${I?.name ?? ''}</h3><div class="cmd"></div></div>${g.s.ring.length ? '<div class="ring"><u>钥匙圈</u></div>' : ''}`; const cmd = main.querySelector('.cmd'), ring = main.querySelector('.ring');
+        if (ring) g.s.ring.forEach((id, i) => { const d = el('key' + (i === rs ? ' sel' : ''), this.art(id), ring); d.onmouseenter = () => { if (!cmds && !D.spin && comb < 0 && rs !== i) { rs = i; draw(); } }; d.onmousedown = (e) => { pt(e); if (cmds || D.spin || comb >= 0) return back(); rs = i; ok(); }; });
         cmds?.forEach(([t], i) => { const d = el('plate' + (i === ci ? ' sel' : ''), t, cmd); d.onmouseenter = () => { if (ci !== i) { ci = i; [...cmd.children].forEach((c, j) => c.classList.toggle('sel', j === ci)); } }; d.onmousedown = (ev) => { pt(ev); ci = i; ok(); }; });
         D.say(note || (comb >= 0 ? `把“${ITEMS[g.s.inv[comb].id].name}”和哪个物品组合？` : D.spin ? I.examine ?? I.desc : I?.desc ?? '')); note = '';
       };
       const ok = async () => {
         if (tab === 1) { const id = g.s.files[fi]; if (id) await this.read(id); return; } if (D.spin) return back();
-        const it = g.s.inv[sel];
+        const it = rs >= 0 ? { id: g.s.ring[rs] } : g.s.inv[sel];
         if (comb >= 0) { const r = g.combine(comb, sel); comb = -1; this.snd(r ? 'ok' : 'deny'); if (!r) note = '这两样东西没法组合。'; return draw(); }
         if (cmds) { const c = cmds[ci][1]; cmds = null; c(); return draw(); }
         if (!it) return this.snd('deny'); const I = ITEMS[it.id]; cmds = []; ci = 0; this.snd('ok');
         if (I.type === 'weapon') cmds.push([sel === g.s.equip ? '卸下' : '装备', () => { g.equip(sel === g.s.equip ? null : sel); this.snd('slot'); }]); if (I.type === 'heal') cmds.push(['使用', () => { const r = g.useHeal(sel); this.snd(r ? 'heal' : 'deny'); if (!r) note = '现在没有必要使用。'; }]); if (I.type === 'key') cmds.push(['使用', () => { note = '在对应的地方按调查键就会用上。'; this.snd('deny'); }]);
-        cmds.push(['检视', () => { D.spin = it.id; D.rot = 0; }], ['组合', () => (comb = sel)]); draw();
+        cmds.push(['检视', () => { D.spin = it.id; D.rot = 0; }]); if (rs < 0) cmds.push(['组合', () => (comb = sel)]); draw();
       };
       const back = () => { if (D.spin) { D.spin = null; draw(); } else if (cmds) { cmds = null; draw(); } else if (comb >= 0) { comb = -1; draw(); } else { this.close(); res(); } this.snd('cancel'); };
       this.open(n, (a) => {
         if (a === 'inv' || a === 'run') { if (D.spin || cmds || comb >= 0) return back(); tab = (tab + 1) % 3; this.snd('slot'); return draw(); } if (a === 'back' || a === 'aim' || a === 'pause') return back(); if (a === 'map') { tab = 2; return draw(); } if (a === 'act') return ok();
         if (D.spin) { if (a === 'left') D.rot -= 1.5; if (a === 'right') D.rot += 1.5; return; }
         const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a]; if (!d) return; this.snd('move');
-        if (tab === 1) fi = Math.max(0, Math.min(g.s.files.length - 1, fi + d[0] + d[1] * 2)); else if (cmds) ci = (ci + d[1] + cmds.length) % cmds.length; else { const x = Math.max(0, Math.min(1, (sel % 2) + d[0])), y = Math.max(0, Math.min(3, (sel >> 1) + d[1])); sel = y * 2 + x; } draw();
+        if (tab === 1) fi = Math.max(0, Math.min(g.s.files.length - 1, fi + d[0] + d[1] * 2)); else if (cmds) ci = (ci + d[1] + cmds.length) % cmds.length; else if (rs >= 0) { if (d[0] > 0 && rs === g.s.ring.length - 1) { rs = -1; sel &= 6; } else rs = Math.max(0, rs + d[0]); } else if (d[0] < 0 && !(sel % 2) && comb < 0 && g.s.ring.length) rs = g.s.ring.length - 1; else { const x = Math.max(0, Math.min(1, (sel % 2) + d[0])), y = Math.max(0, Math.min(3, (sel >> 1) + d[1])); sel = y * 2 + x; } draw();
       });
       D.tabs.forEach((b, i) => (b.onmousedown = (e) => { pt(e); if (i === 3) { D.spin = cmds = null; comb = -1; return back(); } D.spin = cmds = null; comb = -1; tab = i; this.snd('slot'); draw(); })); draw();
     });

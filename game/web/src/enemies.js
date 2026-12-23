@@ -4,6 +4,7 @@ import { Rig, poseEnemy } from './anim.js';
 import { ENEMIES, PLAYER } from './data.js';
 import { wrap } from './player.js';
 import { Grounding } from './fx.js';
+import { meshOf } from './standin.js';
 const POOL = [-4.2, -1.8, 4.2, 1.4];                                          // where the basin's tenant can swim
 
 // The same clothes in other colours, so that a room full of them is not a room of twins.
@@ -12,18 +13,27 @@ const hash = (t) => { let h = 7; for (const c of String(t)) h = (h * 31 + c.char
 
 export class Enemy {
   constructor(g, spec, saved) {
-    this.g = g; this.id = spec.id; this.spec = spec; this.setKind(saved?.kind ?? spec.kind); this.pos = new THREE.Vector3(saved?.x ?? spec.pos[0], 0, saved?.z ?? spec.pos[1]); this.yaw = saved?.yaw ?? spec.yaw ?? 0; this.hp = saved?.hp ?? spec.hp ?? this.def.hp;
+    this.g = g; this.id = spec.id; this.spec = spec; this.broken = !!saved?.broken; this.setKind(saved?.kind ?? spec.kind); this.pos = new THREE.Vector3(saved?.x ?? spec.pos[0], 0, saved?.z ?? spec.pos[1]); this.yaw = saved?.yaw ?? spec.yaw ?? 0; this.hp = saved?.hp ?? spec.hp ?? this.def.hp;
     this.dead = !!saved?.dead; this.mode = this.dead ? 'dead' : saved?.awake ? 'chase' : spec.mode ?? 'idle'; this.awake = !!saved?.awake; this.t = this.dead ? 1 : Math.random() * 3; this.dir = saved?.dir ?? 1; this.speed = 0; this.cool = 0.6; this.stagAcc = 0; this.pathT = 0; this.voiceT = 1 + Math.random() * 5; this.chargeT = 4; this.leapT = 1.5; this.calm = 9; this.kx = this.kz = 0; this.stagLen = 1; this.recLen = 1; this.flinch = 0; this.regen = this.def.regen ?? 0;
     if (this.def.pool) { this.mode = this.dead ? 'dead' : 'under'; this.under = true; this.t = this.dead ? 9 : 0; } if (this.def.blind && !this.dead) this.heard = { x: this.pos.x, z: this.pos.z }; this.pos.y = g.world.floorY(this.pos.x, this.pos.z); g.world.scene.add(this.rig.root); for (let i = 0; i < (this.dead ? 40 : 6); i++) this.pose(0.05);
     if (this.dead) g.fx.pool(this.pos.x, this.pos.y, this.pos.z, 1.1 + this.def.radius, '#2a0302', false);
   }
-  setKind(k) { this.rig?.root.removeFromParent(); this.kind = k; this.def = ENEMIES[k]; this.rig = new Rig(character(k, TINT[k]?.[hash(this.id ?? '') % TINT[k].length])); this.under = false; if (this.def.pool) this.rig.root.scale.setScalar(1.5); this.ground = this.def.pool ? null : new Grounding(this.rig, k === 'dog' ? ['hips', 'chest', 'handL', 'handR', 'footL', 'footR'] : k === 'crawler' ? ['chest', 'hips', 'handL', 'handR'] : ['footL', 'footR', 'hips', 'chest'], (k === 'dog' ? 0.26 : 0.30) * Math.max(1, this.rig.h)); }
+  setKind(k) { this.rig?.root.removeFromParent(); this.kind = k; this.def = ENEMIES[k]; this.look = meshOf(k); this.shield = null; this.rig = new Rig(character(this.look, TINT[k]?.[hash(this.id ?? '') % TINT[k].length])); this.under = false; if (this.def.pool) this.rig.root.scale.setScalar(1.5); if (this.def.shield && !this.broken) this.raise(); this.ground = this.def.pool ? null : new Grounding(this.rig, k === 'dog' ? ['hips', 'chest', 'handL', 'handR', 'footL', 'footR'] : k === 'crawler' ? ['chest', 'hips', 'handL', 'handR'] : ['footL', 'footR', 'hips', 'chest'], (k === 'dog' ? 0.26 : 0.30) * Math.max(1, this.rig.h)); }
+  /** The riot shield: a scratched clear sheet on the left arm. */
+  raise() { const m = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.92, 0.025), new THREE.MeshStandardMaterial({ color: '#5f7078', transparent: true, opacity: 0.62, roughness: 0.35, metalness: 0.2 })), s = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.09, 0.03), new THREE.MeshStandardMaterial({ color: '#cfd4d0', roughness: 0.7 })); s.position.set(0, 0.2, 0.004); m.add(s); m.castShadow = true; m.position.set(0.06, -0.08, 0.42); this.rig.b.chest.add(m); this.shield = m; }
+  /** What a shield or a horse makes of a blow; null when nothing gets through. */
+  guard(n, h) {
+    const g = this.g; if (this.def.mounted) { const up = g.player.pos.y - this.pos.y > 0.9; if (h.weapon === 'blast') return n; if (up || h.zone !== 'head') { h.poise = 0; h.zone = 'body'; return n * (up ? 0.25 : 0.6); } return n; }
+    if (!this.def.shield || this.broken || h.weapon === 'blast' || h.zone === 'legs' || this.mode === 'down' || Math.sin(this.yaw) * h.dir.x + Math.cos(this.yaw) * h.dir.z > -0.25) return n;
+    this.wake(); const at = new THREE.Vector3(this.pos.x - h.dir.x * 0.4, this.pos.y + 1.2, this.pos.z - h.dir.z * 0.4); g.fx.spark(at);
+    if (h.weapon === 'shotgun' || h.weapon === 'magnum' || g.cheat.kill) { this.broken = true; this.shield?.removeFromParent(); g.audio.play('ice'); this.stagger(1.3); return n * 0.5; } g.audio.play('deny'); return null;
+  }
   isLow() { return !!this.def.low || this.mode === 'down'; }
-  save() { return { kind: this.kind, x: this.pos.x, z: this.pos.z, yaw: this.yaw, hp: this.hp, dead: this.dead, dir: this.dir, awake: this.awake, mode: this.def.pool || this.def.blind ? this.mode : undefined }; }
+  save() { return { kind: this.kind, x: this.pos.x, z: this.pos.z, yaw: this.yaw, hp: this.hp, dead: this.dead, dir: this.dir, awake: this.awake, broken: this.broken, mode: this.def.pool || this.def.blind ? this.mode : undefined }; }
   set(m) { this.mode = m; this.t = 0; this.did = false; }
   wake(at) { if (this.def.blind && !this.dead) { const p = at ?? this.g.player.pos; this.heard = { x: p.x, z: p.z }; if (this.mode === 'listen') this.set('chase'); } if (this.dead || this.awake) return; this.awake = true; this.g.audio.play(this.def.voice); if (['idle', 'eat', 'wander'].includes(this.mode)) this.set('chase'); }
   hurt(n, h) {
-    if (this.dead || this.under) return; const g = this.g; if (g.cheat.kill) n = 1e5; this.hp -= n; this.calm = 0; const y = this.isLow() ? 0.25 : this.def.short ? 0.5 : h.zone === 'head' ? 1.6 : h.zone === 'legs' ? 0.6 : 1.25, at = new THREE.Vector3(this.pos.x - h.dir.x * 0.15, this.pos.y + y, this.pos.z - h.dir.z * 0.15);
+    if (this.dead || this.under) return; const g = this.g; if (this.def.shield || this.def.mounted) { n = this.guard(n, h); if (n == null) return; } if (g.cheat.kill) n = 1e5; this.hp -= n; this.calm = 0; const y = this.isLow() ? 0.25 : this.def.short ? 0.5 : h.zone === 'head' ? 1.6 : h.zone === 'legs' ? 0.6 : 1.25, at = new THREE.Vector3(this.pos.x - h.dir.x * 0.15, this.pos.y + y, this.pos.z - h.dir.z * 0.15);
     g.fx.blood(at, h.dir, h.weapon === 'handgun' || h.weapon === 'knife' ? 9 : 18, this.def.gas ? '#5a5a14' : '#4a0503'); g.audio.play('hit'); this.wake(); this.awake = true; if (this.def.pool) { this.stagAcc += h.poise; if (this.hp <= 0) this.kill(h, true); else if (this.mode !== 'stun' && this.stagAcc > this.def.poise) { this.stagAcc = 0; g.audio.play('roar'); this.set('sink'); } return; }
     if (Math.random() < 0.6) g.fx.pool(this.pos.x + h.dir.x * 0.4 + (Math.random() - 0.5) * 0.4, this.pos.y, this.pos.z + h.dir.z * 0.4, 0.25 + Math.random() * 0.25, '#2a0302', false);
     this.flinch = 1; const heavy = h.weapon === 'shotgun' || h.weapon === 'magnum' || h.weapon === 'blast', give = this.def.boss ? 0.25 : heavy ? 3.0 : 0.8; this.kx += h.dir.x * give; this.kz += h.dir.z * give; g.freeze = Math.max(g.freeze ?? 0, heavy ? 0.075 : h.weapon === 'knife' ? 0.05 : 0.028);
@@ -106,7 +116,7 @@ export class Enemy {
       case 'vomit': if (this.t < 0.5) turnTo(ang); if (!this.did && this.t > 0.62) { this.did = true; g.audio.play('spit'); g.spit(this, p.pos); } if (this.t > 1.25) { this.cool = 3.8; this.set('chase'); } break;
       case 'ready': turnTo(ang); if (this.t > (this.kind === 'dog' ? 0.38 : D.boss ? 0.6 : 0.22)) { this.set('leap'); this.air = true; g.audio.play(this.kind === 'dog' ? 'bark' : 'scream'); this.leapV = Math.min(D.boss ? 8.5 : 6.5, (dist + (D.boss ? -0.6 : 0.7)) / 0.46); } break;
       case 'leap': sp = this.leapV; this.pos.y = g.world.floorY(this.pos.x, this.pos.z) + Math.sin(Math.min(1, this.t / 0.46) * Math.PI) * 0.45; if (!this.did && dist < (D.boss ? 1.3 : 0.72)) { this.did = true; if ((this.hit = p.damage(D.leapDmg, { boss: D.boss }))) g.audio.play('bite'); } if (this.t > 0.46) { this.air = false; if (D.boss) { g.audio.play('slam'); g.shake(0.6); } this.leapT = (D.boss ? 6 : 4) + Math.random() * 2; this.spent(this.did && this.hit); } break;
-      case 'charge': if (this.t < 0.7) turnTo(ang, 1.3); else { turnTo(ang, 0.25); sp = D.charge; if (!this.did && dist < 1.25 && Math.abs(off) < 0.9) { this.did = true; if (p.damage(D.swipe)) { g.audio.play('slam'); p.pos.x += Math.sin(this.yaw) * 0.7; p.pos.z += Math.cos(this.yaw) * 0.7; } } const wall = g.world.ray(this.pos.x, this.pos.z, Math.sin(this.yaw), Math.cos(this.yaw), 0.3); if (wall < 0.6) { g.audio.play('slam'); g.shake(0.35); this.chargeT = 7; this.dir = 1; this.stagger(1.6, 0.6); break; } } if (this.t > 2.1) { this.chargeT = 7; this.recover(0.8, 0, 0.3); } break;
+      case 'charge': if (this.t < 0.7) turnTo(ang, 1.3); else { turnTo(ang, 0.25); sp = D.charge; if (!this.did && dist < 1.25 && Math.abs(off) < 0.9) { this.did = true; if (p.damage(D.swipe)) { g.audio.play('slam'); p.pos.x += Math.sin(this.yaw) * 0.7; p.pos.z += Math.cos(this.yaw) * 0.7; } } const wall = g.world.ray(this.pos.x, this.pos.z, Math.sin(this.yaw), Math.cos(this.yaw), 0.3); if (wall < (D.mounted ? 1.0 : 0.6)) { g.audio.play('slam'); g.shake(0.35); this.chargeT = 7; this.dir = 1; this.stagger(D.stun ?? 1.6, 0.6); break; } } if (this.t > 2.1) { this.chargeT = 7; this.recover(0.8, 0, 0.3); } break;
       case 'stagger': if (this.t > this.stagLen) this.set('chase'); break;
       case 'down': if (this.t > 2.8) { this.cool = 2.6; this.set('rise'); } break;
       case 'rise': if (this.t > 1.4) this.set('chase'); break;
@@ -149,6 +159,6 @@ export class Enemy {
   pose(dt) {
     if (this.def.pool) { if (this.dead) this.rise = -2.0 - Math.min(2.8, this.t * 0.5); this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; const T = { lash: 1.25, spit: 1.3 }[this.mode] ?? 1; return poseEnemy(this.rig, dt, { mode: this.mode, t: this.t / T, rise: this.rise ?? -4.7 }, this.kind); }
     const m = { wander: 'idle', retreat: 'chase', charge: 'chase' }[this.mode] ?? this.mode, len = { swipe: this.def.swipeTime, vomit: 1.25, leap: 0.46, stagger: this.stagLen, recover: this.recLen, lunge: 0.8, rise: 1.4 }[this.mode] ?? 1;
-    this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; poseEnemy(this.rig, dt, { mode: m, speed: this.speed, t: this.mode === 'dead' || this.mode === 'down' ? this.t : this.t / len, len, dir: this.dir, flinch: this.flinch, miss: !this.recBack, dist: this.g.player ? Math.hypot(this.g.player.pos.x - this.pos.x, this.g.player.pos.z - this.pos.z) : 9, look: this.gaze() }, this.kind); this.ground?.update(this.g.world.floorY(this.pos.x, this.pos.z));
+    this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; poseEnemy(this.rig, dt, { mode: m, speed: this.speed, t: this.mode === 'dead' || this.mode === 'down' ? this.t : this.t / len, len, dir: this.dir, flinch: this.flinch, miss: !this.recBack, dist: this.g.player ? Math.hypot(this.g.player.pos.x - this.pos.x, this.g.player.pos.z - this.pos.z) : 9, look: this.gaze() }, this.look); this.ground?.update(this.g.world.floorY(this.pos.x, this.pos.z));
   }
 }

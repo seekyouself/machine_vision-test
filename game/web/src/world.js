@@ -46,10 +46,12 @@ const spark = (map, color, k = 1) => { const m = new THREE.Sprite(overlay(new TH
 
 const plateVert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const plateMat = () => new THREE.ShaderMaterial({
-  uniforms: { map: { value: null }, depth: { value: null }, zn: { value: 0.5 }, near: { value: NEAR }, far: { value: FAR }, gain: { value: 1 } }, vertexShader: plateVert, depthFunc: THREE.AlwaysDepth,
-  fragmentShader: `uniform sampler2D map, depth; uniform float zn, near, far, gain; varying vec2 vUv;
+  uniforms: { map: { value: null }, depth: { value: null }, zn: { value: 0.5 }, near: { value: NEAR }, far: { value: FAR }, gain: { value: 1 }, eye: { value: new THREE.Vector3() }, rx: { value: new THREE.Vector3() }, ry: { value: new THREE.Vector3() }, rz: { value: new THREE.Vector3() }, bed: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, lit: { value: new THREE.Vector4() } }, vertexShader: plateVert, depthFunc: THREE.AlwaysDepth,
+  fragmentShader: `uniform sampler2D map, depth; uniform float zn, near, far, gain; uniform vec3 eye, rx, ry, rz; uniform vec2 bed[4]; uniform vec4 lit; varying vec2 vUv;
     void main(){ vec2 d = texture2D(depth, vUv).rg; float inv = max((d.r * 255.0 * 256.0 + d.g * 255.0) / 65535.0 / zn, 1.0 / far);
-      gl_FragDepth = (inv - 1.0 / near) / (1.0 / far - 1.0 / near); gl_FragColor = vec4(texture2D(map, vUv).rgb * gain, 0.0); }`,
+      gl_FragDepth = (inv - 1.0 / near) / (1.0 / far - 1.0 / near); vec3 c = texture2D(map, vUv).rgb * gain; vec2 q = vUv * 2.0 - 1.0;
+      if (dot(lit, lit) > 0.0) { float z = (eye + (rz + rx * q.x + ry * q.y) / inv).z, k = 0.0; for (int i = 0; i < 4; i++) k += lit[i] * smoothstep(bed[i].x - 0.35, bed[i].x + 0.35, z) * (1.0 - smoothstep(bed[i].y - 0.35, bed[i].y + 0.35, z)); c *= mix(vec3(1.0), vec3(3.0, 2.5, 3.5), k); }   // grow lights, laid over a picture taken in the dark
+      gl_FragColor = vec4(c, 0.0); }`,
 });
 const toThree = new THREE.Matrix4().makeRotationX(-Math.PI / 2);       // Blender z-up to three y-up
 
@@ -66,16 +68,24 @@ export class World {
     (async () => { for (const r of next) for (const k of of(r)) { if (this.id !== id && this.id !== undefined && !this.hold) { await new Promise((q) => setTimeout(q, 60)); } await this.fetch(k); } })();
   }
   load(id, state) {
-    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null; this.camAge = 9; this.guide = null;
+    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null; this.camAge = 9; this.guide = null; this.pin = null;
     const k = (this.kit = new Kit(this, this.scene)); this.def.build(k, state);
     const q = (this.plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), plateMat())); q.frustumCulled = false; q.renderOrder = -1000; this.scene.add(q);
-    for (const [x0, z0, x1, z1, y] of this.def.catchers) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
+    if (!this.def.catchers) this.floorCatcher(...this.def.bounds); for (const [x0, z0, x1, z1, y] of this.def.catchers ?? []) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
     const [x0, z0, x1, z1] = this.def.bounds, t = 1;                 // outer limits
     for (const [x, z, w, d] of [[x0 - t / 2, (z0 + z1) / 2, t, z1 - z0 + 2], [x1 + t / 2, (z0 + z1) / 2, t, z1 - z0 + 2], [(x0 + x1) / 2, z0 - t / 2, x1 - x0 + 2, t], [(x0 + x1) / 2, z1 + t / 2, x1 - x0 + 2, t]]) k.solid(x, z, w, d);
     this.fill = new THREE.DirectionalLight('#c8d4e0', (this.def.fill ?? 0.55) * 1.7); this.scene.add(this.fill, this.fill.target);   // keeps figures readable from the camera side
     this.props = {}; for (const p of this.def.props ?? []) if (!state?.rooms?.[id]?.props?.[p.id]) this.addProp(p);
     this.buildNav();
   }
+  /** Shadows on a floor with steps and slopes: a fine sheet laid over floorY. */
+  floorCatcher(x0, z0, x1, z1) {
+    const n = Math.ceil((x1 - x0) / 0.2), m = Math.ceil((z1 - z0) / 0.2), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, m); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.floorY(p.getX(i), p.getZ(i)) + 0.02); g.computeVertexNormals();
+    const s = new THREE.Mesh(g, overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.receiveShadow = true; this.scene.add(s);
+  }
+  /** Dim or restore the picture; light parts of it by depth (four strips along z). */
+  gain(v) { this.plate.material.uniforms.gain.value = v; }
+  beds(at, lit) { const u = this.plate.material.uniforms; at.forEach((b, i) => u.bed.value[i].set(...b)); u.lit.value.set(...lit); }
   addProp(p) { const m = propModel(p.kind), y = this.floorY(...p.pos); m.position.set(p.pos[0], y, p.pos[1]); m.rotation.y = p.pos[0] * 3; this.scene.add(m, contact(p.pos[0], y, p.pos[1], 0.42)); const col = { x: p.pos[0], z: p.pos[1], hw: 0.13, hd: 0.13, h: 1.2, c: 1, s: 0 }; this.cols.push(col); this.props[p.id] = { ...p, m, col, r: p.kind === 'gas' ? 0.20 : 0.15 }; }
   removeProp(id) { const p = this.props[id]; if (!p) return; p.m.removeFromParent(); this.cols.splice(this.cols.indexOf(p.col), 1); delete this.props[id]; this.buildNav(); }
   addItem(it) { const m = itemModel(it.file ? 'file' : it.item); const g = new THREE.Group(); g.add(m); g.position.set(...it.pos); g.rotation.y = it.ry ?? 0; if (it.lay) m.rotation.z = Math.PI / 2; const s = it.scale ?? 1.25; m.scale.setScalar(s); this.scene.add(g); if (!it.lay) { const c = contact(0, 0.004, 0, 0.22 * s / 1.25 * (it.file ? 1.1 : 1), 0.5); g.add(c); }
@@ -150,7 +160,8 @@ export class World {
    *  camera is meant to be used, and a bonus for the one already running so that the picture does not flicker between two. */
   camScore(c, p, at) { const v = VIS[this.id]?.[c.plate], z = c.zone, home = z && p.x >= z[0] && p.z >= z[1] && p.x <= z[2] && p.z <= z[3]; return (v ? +v[at] || 0 : home ? 8 : 0) + (home ? 3 : 0) + (c === this.cam ? 2.5 : 0); }
   updateCamera(p, force, dt = 0) {
-    this.camAge += dt; const [i, j] = this.cell(p), at = j * this.nav.w + i, cams = this.def.cams, now = this.cam ? this.camScore(this.cam, p, at) : -1; let c = null, best = -1;
+    if (this.pin) { const c = this.def.cams.find((q) => q.plate === this.pin); return this.cam !== c && this.setCam(c); }   // a scene, or the second half of a fight, holds the camera
+    this.camAge += dt; const [i, j] = this.cell(p), at = j * this.nav.w + i, cams = this.def.cams.filter((c) => !c.cine), now = this.cam ? this.camScore(this.cam, p, at) : -1; let c = null, best = -1;
     for (const q of cams) { const s = this.camScore(q, p, at); if (s > best + 1e-6) { best = s; c = q; } }
     if (!force && this.cam && (c === this.cam || (this.camAge < 0.5 && now > 5))) return false;
     return this.setCam(c ?? cams[0]);
@@ -165,7 +176,9 @@ export class World {
   aim(j) {
     this.camera.fov = 2 * Math.atan(Math.tan((j.fovX * Math.PI) / 360) / ASPECT) * 180 / Math.PI;
     new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
-    this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true); this.fill.position.copy(this.camera.position); this.camera.getWorldDirection(this.fill.target.position).add(this.camera.position);
+    this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true);
+    const u = this.plate?.material.uniforms; if (u) { const t = Math.tan(this.camera.fov * Math.PI / 360); this.camera.matrixWorld.extractBasis(u.rx.value, u.ry.value, u.rz.value); u.rx.value.multiplyScalar(t * ASPECT); u.ry.value.multiplyScalar(t); u.rz.value.negate(); u.eye.value.copy(this.camera.position); }
+    this.fill.position.copy(this.camera.position); this.camera.getWorldDirection(this.fill.target.position).add(this.camera.position);
   }
   tick(dt, t) { this.glints(dt); for (const f of this.flicker) { f.t -= dt; if (f.t < 0) { f.t = Math.random() < 0.85 ? 0.05 + Math.random() * 0.1 : 1 + Math.random() * 3; f.l.intensity = f.base * (f.t > 0.5 ? 1 : 0.25 + Math.random() * 0.8); } } this.def.tick?.(this, dt, t); }
 }

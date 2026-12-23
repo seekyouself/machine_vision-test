@@ -5,7 +5,7 @@ const b = await launch(), { page, errors } = await game(b, { w: 160, h: 90, star
 const bad = await page.evaluate(() => {
   const g = __g, W = g.world, bad = []; W.hold = true; W.fetch = () => new Promise(() => {}); W.need = async () => {};
   for (const [id, R] of Object.entries(g.rooms)) {
-    W.load(id, { rooms: {}, flags: {} }); const { w, h, g: G, x0, z0, s } = W.nav, say = (t) => bad.push(id + ': ' + t);
+    W.load(id, { rooms: {}, flags: { ring: 1 } }); const { w, h, g: G, x0, z0, s } = W.nav, say = (t) => bad.push(id + ': ' + t);
     const inn = Object.entries(g.rooms).flatMap(([from, Q]) => Q.doors.filter((d) => d.to?.room === id).map((d) => [from, d.to.pos])); if (id === 'office') inn.push(['start', [0.4, 0.9]]);
     let first = null; for (const [from, q] of inn) { const [i, j] = W.cell({ x: q[0], z: q[1] }); if (G[j * w + i]) say(`arrival from ${from} is inside something`); const [a, c] = W.nearestOpen(i, j), reach = new Uint8Array(w * h), Q = [[a, c]]; reach[c * w + a] = 1; while (Q.length) { const [i, j] = Q.pop(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + c, m = y * w + x; if (x < 0 || y < 0 || x >= w || y >= h || G[m] || reach[m]) continue; reach[m] = 1; Q.push([x, y]); } }
       const near = (at, r) => { let d = 9; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (reach[j * w + i]) d = Math.min(d, Math.hypot(x0 + (i + 0.5) * s - at[0], z0 + (j + 0.5) * s - at[1])); return d; };

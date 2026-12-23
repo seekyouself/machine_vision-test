@@ -1,10 +1,6 @@
 // The places off the main road that have to be searched: where the keys are. Pictures: tools/rooms_side.py; colliders measured off the
 // same sets by tools/cover.py.
-import { PI, H, D, look, type, chest, tube } from './kitroom.js';
-import SOLIDS from './solids.json';
-
-const box = (k, id) => SOLIDS[id].forEach((c) => k.solid(...c));
-const cam = (plate, ...zone) => (zone.length ? { plate, zone } : { plate });
+import { PI, H, D, box, cam, look, type, chest, tube } from './kitroom.js';
 
 export const SIDE = {
   // ------------------------------------------------------------ Cannery Street
@@ -16,7 +12,7 @@ export const SIDE = {
     },
     doors: [{ id: 'di1', at: [-4.75, 1.5], style: 'glass', to: { room: 'street', pos: [4.85, -5.4], yaw: -H } }, { id: 'di2', at: [3.9, -3.25], to: { room: 'kitchen', pos: [2.5, 2.35], yaw: PI } }],
     items: [{ id: 'd_key', item: 'carKey', pos: [3.0, 0.004, 0.75], at: [2.9, 0.7], ry: 0.8, scale: 1.6 }, { id: 'd_ammo', item: 'ammo9', n: 12, pos: [2.32, 0.75, 2.62], at: [2.32, 2.1] }, { id: 'd_herb', item: 'herbG', pos: [-4.5, 0, -0.55], at: [-4.3, -0.4] }, { id: 'd_note', file: 'order', pos: [0.75, 1.06, -1.42], at: [0.8, -0.8], ry: 0.3 }],
-    spots: [look('cop', 3.75, 0.0, 0.6, '一名巡警，脸朝下趴着。胸牌上写着：“布兰特”。', '墙上那一排弹孔和人差不多高。他打中了，可是它们没有停。'), look('juke', 4.2, 2.4, 0.95, '点唱机还亮着，放完一首就自己换下一首。', '今晚点得最多的是《带我回港湾》。'), look('counter', -1.4, -0.75, 0.5, '柜台上摆着六只盘子。鸡蛋已经干了。', '没有人付账。'), look('till', 1.4, -0.9, 0.4, '收银机的抽屉弹开着。钱一张都没少。'), look('booth', -2.7, 2.1, 0.5, '卡座里的牛奶杯底下压着一张字条：', '“我去打个电话。别乱跑。——爸爸”'), look('mirror', -2.4, -2.3, 0.5, '酒架后面的镜子碎了。', '每一块碎片里都有一个你。'), look('side', 4.7, -2.0, 0.5, '侧门通往隔壁。门缝里塞着湿毛巾。', '有人想把烟挡在外面，或者把声音挡在里面。'), look('dead', -1.7, 0.2, 0.45, '他手里还攥着餐刀，刀尖弯了。')],
+    spots: [look('cop', 3.75, 0.0, 0.6, '一名巡警，脸朝下趴着。胸牌上写着：“布兰特”。', '墙上那一排弹孔和人差不多高。他打中了，可是它们没有停。'), look('juke', 4.2, 2.4, 0.95, '点唱机还亮着，放完一首就自己换下一首。', '今晚点得最多的是《带我回港湾》。你车上的电台，每个星期二都放这一首。'), look('counter', -1.4, -0.75, 0.5, '柜台上摆着六只盘子。鸡蛋已经干了。', '没有人付账。'), look('till', 1.4, -0.9, 0.4, '收银机的抽屉弹开着。钱一张都没少。'), look('booth', -2.7, 2.1, 0.5, '卡座里的牛奶杯底下压着一张字条：', '“我去打个电话。别乱跑。——爸爸”'), look('mirror', -2.4, -2.3, 0.5, '酒架后面的镜子碎了。', '每一块碎片里都有一个你。'), look('side', 4.7, -2.0, 0.5, '侧门通往隔壁。门缝里塞着湿毛巾。', '有人想把烟挡在外面，或者把声音挡在里面。'), look('dead', -1.7, 0.2, 0.45, '他手里还攥着餐刀，刀尖弯了。')],
     enemies: [{ id: 'e1', kind: 'shambler', pos: [-2.2, -0.1], yaw: H }, { id: 'e2', kind: 'worker', pos: [3.9, -2.7], yaw: 0, hidden: true }],
     onTake: async (g, it) => { if (it.id !== 'd_key' || g.flag('dinerWoke')) return; g.setFlag('dinerWoke'); g.audio.play('slam'); g.shake(0.3); await g.ui.say(['厨房的弹簧门自己开了。']); g.audio.play('groan'); g.spawn('e2'); },
   },
@@ -72,26 +68,26 @@ export const SIDE = {
   },
   // ------------------------------------------------------------ Customs Avenue
   flat: {
-    name: '301 室', area: 1, amb: 'inside', surface: 'wood', map: [0.4, 0.3, 3.2, 2.2], bounds: [-3.4, -2.7, 3.4, 2.7],
+    name: '301 室', area: 1, amb: 'inside', surface: 'wood', map: [0, 8.1, 2.2, 1.7], bounds: [-3.4, -2.7, 3.4, 2.7],
     cams: [cam('flat1', -0.6, -2.7, 3.4, 2.7), cam('flat2', -3.4, -2.7, 0.4, 2.7)], catchers: [[-3.4, -2.7, 3.4, 2.7, 0.006]],
     build(k) { box(k, 'flat'); k.ambient('#7a7056', '#33261a', 0.74); k.lamp(0.75, 2.0, 0.35, '#ffc080', 20, { shadow: true, spot: [0.75, 0, 0.35], angle: 1.4, dist: 8 }); k.lamp(-2.3, 2.0, 0.4, '#ffc080', 9, { dist: 5 }); k.lamp(-1.3, 2.1, 1.4, '#ffc080', 9, { dist: 6 }); k.lamp(-1.7, 1.8, -2.4, '#86a4ff', 8, { dist: 5 }); },
     doors: [{ id: 'fl1', at: [3.15, 1.6], to: { room: 'astair', pos: [-2.4, 1.9], yaw: H } }],
-    items: [{ id: 'fl_key', item: 'chiefKey', pos: [-2.72, 0.765, 0.42], at: [-2.4, 0.85], ry: 0.7, scale: 1.5 }, { id: 'fl_note', file: 'captain', pos: [-2.72, 0.765, -0.35], at: [-2.3, -0.75], ry: 1.4 }, { id: 'fl_44', item: 'ammo44', n: 6, pos: [2.85, 0.004, -1.35], at: [2.6, -1.4] }, { id: 'fl_green', item: 'herbG', pos: [-3.0, 0, 1.35], at: [-2.8, 1.3] }],
+    items: [{ id: 'fl_key', item: 'chiefKey', pos: [-2.72, 0.765, 0.42], at: [-2.4, 0.85], ry: 0.7, scale: 1.5 }, { id: 'fl_note', file: 'captain', pos: [-2.72, 0.765, -0.35], at: [-2.3, -0.75], ry: 1.4 }, { id: 'fl_44', item: 'ammo44', n: 3, pos: [2.85, 0.004, -1.35], at: [2.6, -1.4] }, { id: 'fl_green', item: 'herbG', pos: [-3.0, 0, 1.35], at: [-2.8, 1.3] }],
     spots: [look('wall', -2.9, -0.95, 0.8, '一整面墙都是照片和红线。中间是一张城市地图。', '所有的线都穿过同一个地方：三号渠。'), look('table', 0.75, 1.05, 0.52, '桌上摆着两副餐具。只有一副用过。'), look('photo', 2.45, -0.7, 0.5, '照片上，局长搂着一个穿病号服的小女孩。', '背面写着：“第 5 号。她叫小满。”'), look('bowl', 2.3, 2.2, 0.5, '狗食盆。上面写着“中士”。', '盆是空的，舔得很干净。'), look('tape', -0.7, 0.75, 0.5, '录音带：“……我签了字。每个星期二我都签字。他们说那只是运药的车……”'), look('uniform', 0.75, -0.95, 0.4, '制服叠在椅子上。肩章被剪了下来。'), look('north', 2.2, -2.35, 0.5, '卧室门锁着。床单从门缝里拖出来一角。'), look('win', -1.7, -2.3, 0.5, '窗户钉死了。从木板缝里能看见分局大厅的灯。')],
     enemies: [{ id: 'd1', kind: 'dog', pos: [1.8, -1.6], yaw: 0.6 }],
   },
   chief: {
-    name: '局长办公室', area: 1, amb: 'inside', surface: 'wood', map: [16.6, 0.2, 2.9, 2.1], bounds: [-3.7, -2.9, 3.7, 2.9],
+    name: '局长办公室', area: 1, amb: 'inside', surface: 'wood', map: [10.8, 1.4, 2.3, 1.9], bounds: [-3.7, -2.9, 3.7, 2.9],
     cams: [cam('chief1', -0.8, -2.9, 3.7, 2.9), cam('chief2', -3.7, -2.9, 0.6, 2.9)], catchers: [[-3.7, -2.9, 3.7, 2.9, 0.010]],
     build(k) { box(k, 'chief'); k.ambient('#76785e', '#33241a', 0.76); k.lamp(0.6, 2.7, 1.0, '#ffc080', 26, { shadow: true, spot: [0.6, 0, 0.8], angle: 1.4, dist: 9 }); k.lamp(-2.4, 2.5, 0.4, '#ffc080', 13, { shadow: true, spot: [-2.4, 0, 0.4], angle: 1.35, dist: 8 }); k.lamp(0.2, 1.6, -1.0, '#ffd8a0', 5, { dist: 4 }); k.lamp(1.7, 2.0, -2.5, '#9ab4ff', 9, { dist: 6 }); k.lamp(-1.7, 2.0, -2.5, '#9ab4ff', 9, { dist: 6 }); },
-    doors: [{ id: 'cf1', at: [-3.45, 1.4], to: { room: 'police', pos: [6.2, -1.6], yaw: -H } }],
-    items: [{ id: 'ch_memo', file: 'evidence', pos: [0.38, 0.815, -0.78], at: [0.38, -0.25], ry: 0.3 }, { id: 'ch_44', item: 'ammo44', n: 6, pos: [1.0, 0.012, -2.3], at: [1.2, -2.1] }, { id: 'ch_spray', item: 'spray', pos: [2.9, 0.006, 1.25], at: [2.7, 1.2] }, { id: 'ch_shell', item: 'shells', n: 8, pos: [-3.3, 0.006, -0.9], at: [-3.0, -0.8] }],
-    spots: [look('captain', -1.7, -0.75, 0.55, '局长。门是从里面反锁的。', '他把最后一颗子弹留到了最后，可是没有用上。'), look('desk', -0.4, -0.35, 0.5, '桌上铺着辖区地图。圣艾格尼丝医院被他反复涂黑，纸都磨破了。'), look('radio', 1.05, -0.35, 0.4, '电台调在州警察局的频道。', '对面有人在说话，每一句都是：“请等待指示。”'), look('clock', 2.85, 2.05, 0.5, '落地钟。这一座还在走。', '大厅那座要是也走着，现在大概没有人能进侦探室。'), look('door', -3.0, 0.6, 0.45, '门的内侧全是抓痕。', '敲门的声音，原来是从这里传出来的。'), look('shelf', 3.0, 0.1, 0.45, '年度最佳分局。连续九年。', '最后一座奖杯是绿道制药捐的。'), look('board', -2.3, 2.3, 0.5, '黑板上写着：“周二 23:00 三号渠 —— 别派人去”。', '签名是他自己的。')],
+    doors: [{ id: 'cf1', at: [-3.45, 1.4], r: 0.8, style: 'wood', to: { room: 'police', pos: [7.4, 1.5], yaw: -H } }],
+    items: [{ id: 'ch_wind', item: 'clockKey', pos: [0.9, 0.40, 1.2], at: [0.1, 1.3], ry: 0.5, scale: 1.5 }, { id: 'ch_memo', file: 'evidence', pos: [0.38, 0.815, -0.78], at: [0.38, -0.25], ry: 0.3 }, { id: 'ch_44', item: 'ammo44', n: 3, pos: [1.0, 0.012, -2.3], at: [1.2, -2.1] }, { id: 'ch_spray', item: 'spray', pos: [2.9, 0.006, 1.25], at: [2.7, 1.2] }, { id: 'ch_shell', item: 'shells', n: 4, pos: [-3.3, 0.006, -0.9], at: [-3.0, -0.8] }],
+    spots: [look('captain', -1.7, -0.75, 0.55, '局长。门是从里面反锁的。', '他把最后一颗子弹留到了最后，可是没有用上。'), look('desk', -0.4, -0.35, 0.5, '桌上铺着辖区地图。圣艾格尼丝医院被他反复涂黑，纸都磨破了。'), look('radio', 1.05, -0.35, 0.4, '电台调在州警察局的频道。', '对面有人在说话，每一句都是：“请等待指示。”'), look('clock', 2.85, 2.05, 0.5, '落地钟。这一座还在走。', '大厅那座要是也走着，现在大概没有人能进侦探室。'), look('door', -3, 0.6, 0.45, '门的内侧全是抓痕。', '三下两下的那种敲法，这里没有。这里只有抓。'), look('shelf', 3.0, 0.1, 0.45, '年度最佳分局。连续九年。', '最后一座奖杯是绿道制药捐的。'), look('board', -2.3, 2.3, 0.5, '黑板上写着：“周二 23:00 三号渠 —— 别派人去”。', '签名是他自己的。')],
     enemies: [{ id: 'e1', kind: 'cop', pos: [2.3, 0.1], yaw: -H }],
   },
   // ------------------------------------------------------------ St. Agnes
   records: {
-    name: '病案室', area: 2, amb: 'inside', surface: 'stone', map: [2.6, 1.0, 3.6, 2.35], bounds: [-4, -3, 4, 3],
+    name: '病案室', area: 2, amb: 'inside', surface: 'stone', map: [2.2, 2.3, 2.2, 1.7], bounds: [-4, -3, 4, 3],
     cams: [cam('records1', 0.2, -3, 4, 3), cam('records2', -4, -0.3, 0.6, 3), cam('records3', -4, -3, 0.6, -0.1)], catchers: [[-4, -3, 4, 3, 0.006]],
     build(k) { box(k, 'records'); k.ambient('#7a8a78', '#2a2c28', 0.72); tube(k, -1.9, 0.5, 2.6, 22); tube(k, 1.7, 0.7, 2.6, 15); k.lamp(-2.85, 2.4, -1.2, '#dff4d8', 8, { dist: 5 }); k.lamp(-1.0, 2.4, -1.2, '#dff4d8', 6, { dist: 5, flicker: true }); k.lamp(2.7, 1.3, -0.6, '#60ffb0', 4, { dist: 4 }); },
     doors: [{ id: 'rc1', at: [3.75, 1.5], style: 'metal', to: { room: 'hospital', pos: [-1.38, -2.4], yaw: 0 } }],
@@ -101,21 +97,12 @@ export const SIDE = {
   },
   // ------------------------------------------------------------ below
   pump: {
-    name: '泵房', area: 3, amb: 'inside', surface: 'wet', map: [16.4, -2.0, 3.4, 1.9], bounds: [-3.8, -2.8, 3.8, 2.8],
+    name: '泵房', area: 3, amb: 'inside', surface: 'wet', map: [8.2, 7.3, 2.2, 1.4], bounds: [-3.8, -2.8, 3.8, 2.8],
     cams: [cam('pump1', -3.8, -2.8, 0.8, 2.8), cam('pump2', 0, -2.8, 3.8, 2.8)], catchers: [[-3.8, -2.8, 3.8, 2.8, 0.006]],
     build(k) { box(k, 'pump'); k.ambient('#66746c', '#28241a', 0.72); k.lamp(-0.9, 3.0, 0.2, '#ffc070', 26, { shadow: true, spot: [-0.9, 0, 0.2], angle: 1.4, dist: 9 }); k.lamp(2.2, 3.0, 0.2, '#ffc070', 20, { shadow: true, spot: [2.2, 0, 0.2], angle: 1.4, dist: 9 }); k.lamp(0.2, 2.2, -2.5, '#ff2c1c', 5, { dist: 5 }); k.lamp(-3.2, 2.6, 2.2, '#88a8ff', 7, { dist: 6 }); },
-    doors: [{ id: 'pu1', at: [-2.3, -2.5], style: 'metal', to: { room: 'tunnel', pos: [-1.0, 0.85], yaw: PI } }, { id: 'pu2', at: [3.5, -1.3], style: 'metal', bolt: 'hatch', boltMsg: ['门闩锈死了。你用肩膀顶了三下，它才让开。', '门那边是停尸间。以后可以从这里抄近路。'], to: { room: 'morgue', pos: [2.9, 0.8], yaw: -H } }],
-    items: [{ id: 'pu_wheel', item: 'valveWheel', pos: [-0.75, 0.02, 1.95], at: [-0.75, 1.75], ry: 0.4, scale: 1.1 }, { id: 'pu_44', item: 'ammo44', n: 6, pos: [3.3, 0.004, 1.1], at: [3.0, 1.0] }, { id: 'pu_green', item: 'herbG', pos: [-3.4, 0, -2.3], at: [-3.2, -2.1] }, { id: 'pu_shell', item: 'shells', n: 8, pos: [0.8, 0.004, -2.55], at: [0.8, -2.45] }],
+    doors: [{ id: 'pu1', at: [-2.3, -2.5], style: 'metal', to: { room: 'tunnel', pos: [-1.0, 0.85], yaw: PI } }, { id: 'pu2', at: [3.5, -1.3], style: 'stairs', bolt: 'hatch', boltMsg: ['铁梯通到一个井口。门闩锈死了，你用肩膀顶了三下，它才让开。', '上面是旅馆底下的旧街。以后可以从这里抄近路。'], to: { room: 'under', pos: [4.7, 4.3], yaw: PI } }],
+    items: [{ id: 'pu_wheel', item: 'valveWheel', pos: [-0.75, 0.02, 1.95], at: [-0.75, 1.75], ry: 0.4, scale: 1.1 }, { id: 'pu_44', item: 'ammo44', n: 3, pos: [3.3, 0.004, 1.1], at: [3.0, 1.0] }, { id: 'pu_green', item: 'herbG', pos: [-3.4, 0, -2.3], at: [-3.2, -2.1] }, { id: 'pu_shell', item: 'shells', n: 6, pos: [0.8, 0.004, -2.55], at: [0.8, -2.45] }],
     spots: [look('bench', -3.0, 1.3, 0.55, '墙上有三个挂手轮的钩子。红色和白色的还在。', '中间那只空着，下面写着“黄——借给三号渠，记得还！”'), look('board', 2.1, -2.1, 0.55, '控制板。三只压力表，三种说法。', '红灯旁边写着：“池子满了。它也饱了。”'), look('hazmat', 0.4, 1.1, 0.45, '绿道的防护服。他是从水沟里爬上来的。', '手套上有黄色的漆。'), look('worker', 3.0, 0.35, 0.45, '维修工坐着睡着了。', '……不是睡着了。'), look('water', 1.55, 0.3, 0.4, '格栅下面的水在往上顶。一下，一下，像心跳。'), look('down', 3.4, -0.4, 0.4, '墙上写着：“它在下面”，箭头朝着地板。')],
     enemies: [{ id: 'e1', kind: 'worker', pos: [2.4, 0.6], yaw: -H }, { id: 'e2', kind: 'crawler', pos: [-2.9, 0.2], yaw: 0 }],
-  },
-  voss: {
-    name: '沃斯的办公室', safe: true, area: 3, amb: 'inside', surface: 'stone', map: [3.9, 6.3, 2.6, 1.5], bounds: [-3, -2.4, 3, 2.4],
-    cams: [cam('voss1', -3, -2.4, 0.9, 2.4), cam('voss2', 0, -2.4, 3, 2.4)], catchers: [[-3, -2.4, 3, 2.4, 0.006]],
-    build(k) { box(k, 'voss'); k.ambient('#78887f', '#2a2a28', 0.74); tube(k, -0.6, 0.3, 2.6, 22); k.lamp(1.9, 2.4, 0.3, '#dff4e8', 9, { dist: 6 }); k.lamp(-0.6, 1.3, -1.1, '#60ffb0', 5, { dist: 4 }); k.lamp(-2.0, 2.0, 1.9, '#ff2418', 5, { dist: 5 }); },
-    doors: [{ id: 'vo1', at: [-0.9, 2.15], style: 'metal', to: { room: 'lab', pos: [-1.0, 4.4], yaw: PI } }],
-    items: [{ id: 'vo_note', file: 'vossPass', pos: [-0.15, 0.765, -1.35], at: [-0.15, -0.8], ry: 0.2 }, { id: 'vo_44', item: 'ammo44', n: 6, pos: [-2.4, 0.004, 0.55], at: [-2.2, 0.5] }, { id: 'vo_spray', item: 'spray', pos: [1.5, 0.004, -2.0], at: [1.3, -1.8] }, { id: 'vo_red', item: 'herbR', pos: [2.6, 0, 1.5], at: [2.4, 1.4] }, { id: 'vo_green', item: 'herbG', pos: [2.2, 0, 1.6], at: [2.1, 1.5] }],
-    spots: [look('kids', 2.35, 0.15, 0.65, '床头贴着四张蜡笔画。', '最上面那张写着：“10 月 4 日，我 17 岁了！姐姐给我做了蛋糕。”', '画上的两个人都在笑。'), look('bed', 1.7, -0.8, 0.5, '实验室里摆着一张病床，铺着卡通床单。', '他在这里住了三个星期。'), look('term', -0.7, -0.9, 0.6, '屏幕上反复跳出同一行字：“撤销同意书：权限不足。”'), look('board', -2.6, -0.2, 0.5, '软木板上是渡轮时刻表，和两张撕下来的码头地图。', '她早就想带他走。'), look('medic', 1.0, 1.5, 0.45, '一个研究员靠在墙边。胸口别着的卡片写着：“04 号项目 负责人”。', '有人朝他开了一枪，只开了一枪。'), look('writ', -1.9, 1.9, 0.5, '墙上写着：“沃斯知道”。', '下面是另一个人的字：“我知道。”')],
-    enemies: [],
   },
 };

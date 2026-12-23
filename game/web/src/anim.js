@@ -241,7 +241,7 @@ export function posePlayer(r, dt, st) {
 
 // ---------------------------------------------------------------- humanoid undead
 /** st: {mode, speed, t (0..1 through the action, seconds when falling), len (seconds the action takes), dir (-1: hit from the front), flinch, miss, dist} */
-const BIG = new Set(['brute', 'tyrant']);
+const BIG = new Set(['brute', 'knocker']);
 export function poseZombie(r, dt, st, kind) {
   r.begin(); r.time += dt; const t = r.time, sd = r.seed, run = kind === 'runner', brute = BIG.has(kind), fat = kind === 'bloater', mat = kind === 'matron';
   const n1 = sin(t * 0.9 + sd) * 0.5 + sin(t * 1.7 + sd * 2) * 0.5, n2 = sin(t * 1.3 + sd * 3), tw = Math.pow(max(0, sin(t * 2.3 + sd * 5)), 24), m = st.mode, u = st.t ?? 0, len = st.len ?? 1;
@@ -262,7 +262,7 @@ export function poseZombie(r, dt, st, kind) {
   const hunt = m === 'chase' || m === 'swipe' || m === 'grab' || m === 'lunge'; r.curl.L = hunt ? 0.42 + n1 * 0.18 : 0.30 + n2 * 0.10; r.curl.R = hunt ? 0.36 - n1 * 0.18 : 0.22 - n2 * 0.10; r.lookAt = m === 'grab' || m === 'stagger' ? 0 : (st.look ?? 0) * (hunt ? 0.8 : 1);
   r.jaw = m === 'grab' ? 0.16 + 0.24 * sin(t * 13) : m === 'swipe' ? 0.32 : m === 'lunge' ? 0.4 : m === 'vomit' ? 0.5 : m === 'stagger' ? 0.25 : m === 'chase' ? 0.12 + 0.12 * max(0, sin(t * 2.1 + sd)) + tw * 0.1 : -0.04 + 0.05 * sin(t * 1.1 + sd) + tw * 0.2;
   const v = abs(st.speed), moving = v > 0.05 && m !== 'swipe' && m !== 'stagger', limp = run || brute || mat ? 0 : 0.55 + 0.4 * abs(sin(sd * 11)); let s = 0, co = 0;
-  if (moving) { const a = r.gait(dt, v, { run: v > 2.4 && (run || brute || kind === 'tyrant'), back: st.speed < 0, limp, lift: run ? 0.24 : brute ? 0.09 : mat ? 0.03 : 0.035, wide: fat ? 0.05 : brute ? 0.04 : 0.012, sway: fat ? 0.05 : brute ? 0.03 : 0.02, short: mat ? 0.7 : 1 }); s = sin(a); co = cos(a); }
+  if (moving) { const a = r.gait(dt, v, { run: v > 2.4 && (run || brute || kind === 'knocker'), back: st.speed < 0, limp, lift: run ? 0.24 : brute ? 0.09 : mat ? 0.03 : 0.035, wide: fat ? 0.05 : brute ? 0.04 : 0.012, sway: fat ? 0.05 : brute ? 0.03 : 0.02, short: mat ? 0.7 : 1 }); s = sin(a); co = cos(a); }
   else { r.stand(t * 1.3, { l: 0.10, r: -0.07, k: 2.2 }); }
   r.rot('hips', run ? 0.22 : 0.05, -co * (brute ? 0.16 : 0.12), s * (fat ? 0.12 : 0.06) + n1 * 0.03);
   r.rot('spine', (run ? 0.28 : brute ? 0.18 : fat ? -0.05 : 0.16) + n2 * 0.03, co * 0.14 + n1 * 0.06, n1 * 0.07 - s * 0.07);

@@ -4,10 +4,12 @@ import { PI, H, D, solids, look, type, chest, tube, outdoors } from './kitroom.j
 const ROW = ['A 排（上层）', 'B 排（中层）', 'C 排（下层）'];
 /** The basin's water, for whatever lives in it: x0, z0, x1, z1. */
 export const POOL = [-4.8, -2.4, 4.8, 2.0];
+import { CUTS } from './story.js';
+import { ACTS } from './acts.js';
 
 export const DEEP = {
   ward: {
-    name: 'C 隔离病区', calm: (g) => (g.flag('matron') ? 'inside' : 'lullaby'), area: 2, amb: 'inside', surface: 'stone', map: [11.4, 3.6, 6.4, 2.7], bounds: [-6.8, -3.4, 6.8, 3.4],
+    name: 'C 隔离病区', calm: (g) => (g.flag('matron') ? 'inside' : 'lullaby'), area: 2, amb: 'inside', surface: 'stone', map: [9.4, 2, 3.8, 1.6], bounds: [-6.8, -3.4, 6.8, 3.4],
     cams: [{ plate: 'ward1', zone: [-6.8, -3.4, 0.7, 3.4] }, { plate: 'ward2', zone: [-0.6, -3.4, 6.8, 3.4] }, { plate: 'ward3' }], catchers: [[-6.8, -3.4, 6.8, 3.4, 0.006]],
     build(k) {
       const bed = (x, z) => k.solid(x, z, 0.98, 2.05, 0.7); for (const x of [-5.4, -3.3, -1.5, 3.0, 4.9]) bed(x, -2.2); bed(-4.6, 2.25); bed(-2.3, 2.25);
@@ -16,11 +18,11 @@ export const DEEP = {
     },
     doors: [{ id: 'wa1', at: [-6.55, 0], style: 'metal', to: { room: 'hstair', pos: [-1.0, 1.4], yaw: 0.6 } }, { id: 'wa2', at: [6.55, 1.2], style: 'metal', to: { room: 'pharm', pos: [-2.4, 1.3], yaw: H } }, { id: 'wa3', at: [0.8, -3.15], r: 0.8, style: 'metal', key: 'theatreKey', lockMsg: '手术室。门锁着。里面有人在哼摇篮曲。', useMsg: '用手术室的钥匙打开了门锁。', to: { room: 'theatre', pos: [0, 3.9], yaw: PI } }],
     items: [{ id: 'wa_key', item: 'recordsKey', pos: [3.5, 1.085, 2.1], at: [3.5, 1.55], ry: 0.3, scale: 1.5 }, { id: 'wa_red', item: 'herbR', pos: [-6.4, 0, -3.0], at: [-6.2, -2.4] }, { id: 'wa_shell', item: 'shells', n: 8, pos: [-3.3, 0.49, -1.6], at: [-3.3, -0.9] }, { id: 'wa_ribbon', item: 'ribbon', n: 1, pos: [5.3, 1.08, 2.3], at: [5.3, 1.6], scale: 1.6 }],
-    spots: [look('tape', 4.5, 1.55, 0.4, '录音机里的带子还在转。', '一个女人在哼摇篮曲。哼到第三句，总是停下来，像在听有没有人哭。'), look('mon', 4.0, 1.6, 0.35, '监护仪上还有心跳。', '可是导线另一头，什么也没有连。'), look('bed1', -5.4, -0.95, 0.5, '病人的手腕绑在床栏上。床头卡写着：“已转院”。', '转院日期是下个星期二。'), look('wall', -3.2, 0.6, 0.5, '墙上刻着计数的道子。每五道一组，一共四十一组。'), look('bed3', 3.0, -0.95, 0.5, '她蜷在床上，脸朝着墙。', '后颈上有一排整齐的针孔。'), look('hazmat', -2.3, 1.0, 0.5, '穿防护服的人躺在病床上，也系着束缚带。', '他们连自己人也留下了。'), look('quiet', -0.4, -2.7, 0.5, '门边写着：“安静。她在听。”', '手术室的门缝里透出光来。'), look('sit', 2.4, 1.9, 0.4, '值班护士把所有的门卡都剪碎了，除了一张。', '那一张在护士长手里。'), look('cart', 1.6, 0.1, 0.4, '镇静剂的空瓶滚了一地。剂量够放倒一匹马。'), look('nurse', -5.35, 1.2, 0.4, '白大褂的口袋里有一双儿童手套。')],
+    spots: [look('tape', 4.5, 1.55, 0.4, '录音机里的带子还在转。一个女人在哼摇篮曲。', '第三句听着耳熟，像是把第一句倒过来唱。'), look('mon', 4.0, 1.6, 0.35, '监护仪上还有心跳。', '可是导线另一头，什么也没有连。'), look('bed1', -5.4, -0.95, 0.5, '病人的手腕绑在床栏上。床头卡写着：“已转院”。', '转院日期是下个星期二。'), look('wall', -3.2, 0.6, 0.5, '墙上刻着计数的道子。每五道一组，一共四十一组。'), look('bed3', 3.0, -0.95, 0.5, '她蜷在床上，脸朝着墙。', '后颈上有一排整齐的针孔。'), look('hazmat', -2.3, 1.0, 0.5, '穿防护服的人躺在病床上，也系着束缚带。', '他们连自己人也留下了。'), look('quiet', -0.4, -2.7, 0.5, '门边写着：“安静。她在听。”', '手术室的门缝里透出光来。'), look('sit', 2.4, 1.9, 0.4, '值班护士把所有的门卡都剪碎了，除了一张。', '那一张在护士长手里。'), look('cart', 1.6, 0.1, 0.4, '镇静剂的空瓶滚了一地。剂量够放倒一匹马。'), look('nurse', -5.35, 1.2, 0.4, '白大褂的口袋里有一双儿童手套。')],
     enemies: [{ id: 'e1', kind: 'patient', pos: [-0.5, 0.7], yaw: -H }, { id: 'e2', kind: 'nurse', pos: [3.4, 0.5], yaw: -H }, { id: 'e3', kind: 'crawler', pos: [-3.9, 0.4], yaw: H }],
   },
   pharm: {
-    name: '配药室', safe: true, area: 2, amb: 'inside', surface: 'stone', map: [18.1, 3.8, 3.4, 2.4], bounds: [-3.1, -2.6, 3.1, 2.6],
+    name: '配药室', safe: true, area: 2, amb: 'inside', surface: 'stone', map: [13.4, 2.1, 1.7, 1.4], bounds: [-3.1, -2.6, 3.1, 2.6],
     cams: [{ plate: 'pharm1', zone: [-3.1, -2.6, 3.1, 2.6] }, { plate: 'pharm2' }], catchers: [[-3.1, -2.6, 3.1, 2.6, 0.006]],
     build(k) {
       k.trunk(-2.55, -0.55, Math.PI / 2 - 0.08);
@@ -36,24 +38,24 @@ export const DEEP = {
     enemies: [],
   },
   morgue: {
-    name: '停尸间', area: 2, amb: 'inside', surface: 'stone', map: [7.0, 0.4, 4.2, 2.6], bounds: [-3.8, -3.1, 3.8, 3.1],
+    name: '停尸间', area: 2, amb: 'inside', surface: 'stone', map: [-2.6, 4.4, 2.4, 1.6], bounds: [-3.8, -3.1, 3.8, 3.1],
     cams: [{ plate: 'morgue1', zone: [-3.8, -3.1, 3.8, 3.1] }, { plate: 'morgue2' }], catchers: [[-3.8, -3.1, 3.8, 3.1, 0.006]],
     build(k) {
       solids(k, [[-1.3, 0.1, 0.9, 2.12, 0.95, 4 * D], [1.5, 0.1, 0.9, 2.12, 0.95, -3 * D], [1.43, -2.25, 0.78, 1.85, 0.35], [-1.39, -2.85, 0.78, 0.6, 1.2], [0.35, -1.2, 0.3, 0.3, 1.6], [3.35, -0.75, 0.6, 0.8, 0.8], [3.35, -1.9, 0.7, 1.35, 0.75], [-2.45, 2.5, 1.95, 0.95, 0.4], [-0.4, 2.7, 1.9, 0.5, 0.3], [1.7, 2.75, 1.9, 0.5, 0.3], [3.4, 2.4, 0.6, 0.6, 0.8]]);
       k.ambient('#7c8a80', '#262a28', 0.74); tube(k, -1.3, 0.1, 2.7, 26); tube(k, 1.5, 0.1, 2.7, 14); k.lamp(-3.5, 2.4, 1.5, '#ffd890', 8, { dist: 5 }); k.lamp(3.2, 2.5, 2.6, '#88a8ff', 8, { dist: 6 }); k.lamp(0.6, 0.6, -2.0, '#b0d8ff', 4, { dist: 4 });
     },
-    doors: [{ id: 'mo1', at: [-3.55, 1.5], style: 'stairs', to: { room: 'hstair', pos: [1.2, 1.2], yaw: -H } }, { id: 'mo2', at: [3.5, 0.8], style: 'metal', flag: 'hatch', lockMsg: ['铁门上写着“泵房”。', '门闩在另一边。'], to: { room: 'pump', pos: [3.0, -1.3], yaw: -H } }],
+    doors: [{ id: 'mo1', at: [-3.55, 1.5], style: 'stairs', to: { room: 'hstair', pos: [1.2, 1.2], yaw: -H } }, { id: 'mo2', at: [3.5, 0.8], style: 'metal', flag: 'never', lockMsg: ['铁门焊死了。', '焊缝还是新的。'] }],
     items: [{ id: 'mo_note', file: 'autopsy', pos: [3.3, 0.70, -2.1], at: [2.7, -2.0], ry: 0.3 }, { id: 'mo_44', item: 'ammo44', n: 6, pos: [3.3, 0.70, -1.55], at: [2.7, -1.5] }, { id: 'mo_green', item: 'herbG', pos: [-3.45, 0, -0.6], at: [-3.2, -0.6] }],
     spots: [{ id: 'drawer', at: [-0.2, -2.3], r: 0.85, run: async (g) => {
       await g.ui.say(['三排六列的冷柜。标签从 A1 排到 C6，大多数都写着“无名氏”。']); if (!g.flag('crank')) { if (!g.has('crank')) return g.ui.say(['柜门没有把手，只有一排六角形的孔。', '墙上写着：“摇把已收回病案室。拉手都拆了，免得它们自己出来。”']); g.take('crank'); g.setFlag('crank'); g.audio.play('unlock'); await g.ui.say(['摇把插进去，正好。']); } if (await g.ui.choice('拉开一个冷柜？', ['拉开', '算了']) !== 0) return; const r = await g.ui.choice('哪一排？', [...ROW, '算了']); if (r > 2) return; const c = await g.ui.choice(`${'ABC'[r]} 排，第几格？`, ['1', '2', '3', '4', '5', '6', '算了']); if (c > 5) return; const id = 'ABC'[r] + (c + 1); g.audio.play('door');
       if (['B2', 'C5', 'A6'].includes(id)) return g.ui.say([`${id} 本来就是开着的。里面空了。`, '柜门内侧全是抓痕。']);
-      if (id === 'B4') { if (g.flag('drawer')) return g.ui.say(['她安静地躺着。你把柜门推了回去。']); await g.ui.say(['一位年长的护士。标签上写着：“护士长 M·霍尔特 随身物品”。', '白布下面没有人。只有一套叠好的制服，和口袋里的一把钥匙。']); if (!(await g.ui.pickup('theatreKey', 1)) || !(await g.give('theatreKey', 1))) return; g.setFlag('drawer'); g.audio.play('slam'); await g.ui.say(['身后的裹尸袋动了一下。']); g.audio.play('groan'); g.spawn('b1'); return; }
+      if (id === 'B4') { if (g.flag('drawer')) return g.ui.say(['她安静地躺着。你把柜门推了回去。']); await g.ui.say(['一位年长的护士。标签上写着：“护士长 M·霍尔特 随身物品”。', '白布下面没有人。只有一套叠好的制服，和口袋里一把挂着奶嘴的钥匙。']); if (!(await g.ui.pickup('liftKey', 1)) || !(await g.give('liftKey', 1))) return; g.setFlag('drawer'); g.audio.play('slam'); await g.ui.say(['身后的裹尸袋动了一下。']); g.audio.play('groan'); g.spawn('b1'); return; }
       if (!g.flag('d_' + id) && !g.flag('morgueWoke')) { g.setFlag('morgueWoke'); await g.ui.say([`${id}。白布下面的脚趾动了一下。`]); g.audio.play('scream'); g.spawn('b2'); return; } g.setFlag('d_' + id); return g.ui.say([[`${id}。空的。标签上写着：“已转院”。`, `${id}。一个很瘦的男人。胸口缝着一排黑线。`, `${id}。白布下面是另外几个人的一部分。你把它推了回去。`][(r * 6 + c) % 3]]); } },
       look('slab', -1.3, 1.5, 0.5, '台上的人盖着白布。白布贴着脸的地方，正在一起一伏。', '……没有。看错了。'), look('slab2', 1.5, 1.5, 0.5, '这一张台子是空的。血一直拖到门口。'), look('drawerC5', 1.9, -1.2, 0.5, 'C5 拉得很长。上面的人侧躺着，像在睡觉。'), look('wall', -1.0, 2.1, 0.4, '墙上写着：“他们不睡觉”。'), look('drain', 0.1, 0.9, 0.35, '排水口堵住了。堵住它的是头发。')],
     enemies: [{ id: 'e1', kind: 'patient', pos: [0.2, 1.8], yaw: PI }, { id: 'b1', kind: 'shambler', pos: [1.7, 1.9], yaw: PI, hidden: true }, { id: 'b2', kind: 'runner', pos: [-0.1, -1.9], yaw: 0, hidden: true }],
   },
   theatre: {
-    name: '手术室', area: 2, amb: 'inside', surface: 'stone', map: [12.2, 0.2, 5, 3.1], bounds: [-5.6, -4.6, 5.6, 4.6],
+    name: '手术室', area: 2, amb: 'inside', surface: 'stone', map: [9.9, 0, 2.8, 1.8], bounds: [-5.6, -4.6, 5.6, 4.6],
     cams: [{ plate: 'theatre1', zone: [-5.6, -4.6, 0.5, 4.6] }, { plate: 'theatre2', zone: [-0.5, -4.6, 5.6, 4.6] }], catchers: [[-5.6, -4.6, 5.6, 4.6, 0.006]],
     build(k) {
       solids(k, [[0, -0.6, 0.85, 2.0, 0.95, 12 * D], [-4.95, -1.2, 0.62, 1.9, 0.95], [4.98, -0.9, 0.62, 1.9, 0.95], [-1.5, -2.6, 0.7, 0.6, 0.9], [2.0, 1.9, 0.9, 0.7, 0.5], [3.9, -3.9, 1.0, 0.7, 1], [1.4, -2.45, 0.5, 0.5, 1.3], [5.2, 0.9, 0.6, 0.6, 0.8]]);
@@ -67,10 +69,10 @@ export const DEEP = {
     enemies: [{ id: 'boss', kind: 'matron', pos: [-3.6, -3.4], yaw: 0.7, hidden: true }],
     calm: (g) => (g.flag('matron') ? 'inside' : 'lullaby'),
     onEnter: async (g) => { if (!g.flag('matron') && !g.flag('matronUp')) { g.audio.play('unlock'); await g.ui.say(['门在身后自己锁上了。', '手术灯下面有人在哼歌。']); } },
-    onKill: async (g, e) => { if (e.id !== 'boss') return; g.audio.ambience('inside'); await g.wait(2.2); g.setFlag('matron'); g.audio.play('unlock'); await g.ui.say(['歌声停了。这一次没有再响起来。', '她的手里攥着一张门禁卡。']); await g.ui.pickup('staffCard', 1); if (!(await g.give('staffCard', 1))) { g.s.box.push({ id: 'staffCard', n: 1 }); await g.ui.say(['身上放不下了。你把卡放进了道具箱里。']); } await g.ui.say(['绿道制药，B4。', '门锁弹开了。']); },
+    onKill: async (g, e) => { if (e.id !== 'boss') return; g.audio.ambience('inside'); await g.wait(2.2); g.setFlag('matron'); g.audio.play('unlock'); await g.ui.say(CUTS.matron_end); await g.ui.pickup('staffCard', 1); if (!(await g.give('staffCard', 1))) { g.s.box.push({ id: 'staffCard', n: 1 }); await g.ui.say(['身上放不下了。你把卡放进了道具箱里。']); } await g.ui.say(['绿道制药，B4。', '门锁弹开了。']); },
   },
   tunnel: {
-    name: '检修隧道', area: 3, amb: 'inside', surface: 'wet', map: [15.1, 0.5, 8.2, 1.2], bounds: [-8.5, -1.7, 5.9, 1.5],
+    name: '检修隧道', area: 3, amb: 'inside', surface: 'wet', map: [6.8, 6.1, 4.4, 0.9], bounds: [-8.5, -1.7, 5.9, 1.5],
     cams: [{ plate: 'tunnel1', zone: [-8.5, -1.7, 7.4, 1.5] }, { plate: 'tunnel2' }], catchers: [[-8.5, -1.7, 7.4, 1.5, 0.006]],
     build(k) {
       k.trunk(3.35, 1.14, Math.PI + 0.06);
@@ -83,7 +85,7 @@ export const DEEP = {
     enemies: [{ id: 'e1', kind: 'worker', pos: [-0.8, 0.0], yaw: -H }, { id: 'e2', kind: 'crawler', pos: [3.0, 0.2], yaw: -H }],
   },
   basin: {
-    name: '沉淀池', area: 3, amb: 'inside', surface: 'wet', map: [8.6, 2.3, 7.2, 2.7], bounds: [-8.6, -5.6, 8.6, 5.6],
+    name: '沉淀池', area: 3, amb: 'inside', surface: 'wet', map: [11.5, 3.1, 3.7, 2], bounds: [-8.6, -5.6, 8.6, 5.6],
     cams: [{ plate: 'basin1', zone: [-8.6, -5.6, 0.7, 5.6] }, { plate: 'basin2', zone: [-0.7, -5.6, 8.6, 5.6] }], catchers: [[-8.6, 2.0, 8.6, 5.6, 0.006], [-8.6, -5.6, 8.6, -2.4, 0.006], [-8.6, -2.4, -4.8, 2.0, 0.006], [4.8, -2.4, 8.6, 2.0, 0.006]],
     build(k) {
       k.solid(0, -0.2, 9.75, 4.55, 0.3); for (const x of [-5.6, 0, 5.6]) { k.solid(x, 5.35, 0.66, 0.5, 4); if (x) k.solid(x, -5.35, 0.66, 0.5, 4); }
@@ -91,8 +93,8 @@ export const DEEP = {
       k.ambient('#5e7068', '#262a1c', 0.78); for (const [x, z, i] of [[-6, -5.2, 18], [4.6, -5.2, 17], [-3.2, 5.2, 16], [-8.2, 1, 12], [8.2, -0.6, 13]]) k.lamp(x, 3.0, z, '#ffc070', i, { dist: 10 }); k.lamp(0, 5.8, 0, '#a8d0d8', 40, { shadow: true, spot: [0, 0, 0], angle: 1.3, dist: 16 }); k.lamp(0, 0.2, -0.2, '#60ff50', 5, { dist: 7 }); k.lamp(-3.4, 3.4, 3.2, '#ffdcae', 34, { dist: 11 }); k.lamp(3.6, 3.2, 3.4, '#cfe4dc', 34, { dist: 11 }); k.lamp(0, 3.6, -4.2, '#9fc4d8', 18, { dist: 9 }); k.lamp(8.3, 2.7, 2, '#ff2418', 8, { dist: 6 }); this.arc = k.lamp(0, 0.4, -0.2, '#9ad8ff', 0, { dist: 14 });
     },
     tick(w, dt, t) { this.arc.intensity = w.live > 0 ? 40 + Math.random() * 90 : 0; if (w.live > 0) w.live -= dt; },
-    doors: [{ id: 'ba1', at: [8.35, 2.0], r: 0.8, style: 'metal', to: { room: 'sewer', pos: [-4.9, -4.5], yaw: 0 } }, { id: 'ba2', at: [-6.0, -5.35], r: 0.8, style: 'metal', flag: 'leech', lockMsg: '货运电梯。面板上写着：“检测到池内有活动物体，电梯锁定。”', key: 'staffCard', keyMsg: '货运电梯。读卡器要求刷绿道的职员卡。', useMsg: '刷了艾琳·沃斯的职员卡。绿灯亮了：“B4”。', to: { room: 'lab', pos: [-6.5, 1.8], yaw: H } }],
-    items: [{ id: 'ba_note', file: 'basin', pos: [6.3, 0.012, 3.0], at: [6.2, 3.0], ry: 0.4 }, { id: 'ba_44', item: 'ammo44', n: 6, pos: [4.0, 0, 4.7], at: [3.8, 4.4] }, { id: 'ba_shell', item: 'shells', n: 10, pos: [-6.9, 0, 3.9], at: [-6.7, 3.9] }, { id: 'ba_green', item: 'herbG', pos: [2.4, 0, -5.0], at: [2.4, -4.7] }, { id: 'ba_red', item: 'herbR', pos: [-7.9, 0, -3.8], at: [-7.7, -3.8] }, { id: 'ba_spray', item: 'spray', pos: [-1.2, 0, 4.9], at: [-1.2, 4.6] }],
+    doors: [{ id: 'ba1', at: [8.35, 2.0], r: 0.8, style: 'metal', to: { room: 'sewer', pos: [-4.9, -4.5], yaw: 0 } }, { id: 'ba2', at: [-6, -5.35], r: 0.8, style: 'metal', flag: 'leech', key: 'staffCard', lockMsg: ['货运电梯。面板上写着：“检测到池内有活动物体，电梯锁定。”'], keyMsg: '货运电梯。读卡器要求刷绿道的职员卡。', useMsg: '刷了艾琳·沃斯的职员卡。绿灯亮了：“B4”。', to: { room: 'intake', pos: [0, 7.9], yaw: PI } }],
+    items: [{ id: 'ba_note', file: 'basin', pos: [6.3, 0.012, 3.0], at: [6.2, 3.0], ry: 0.4 }, { id: 'ba_44', item: 'ammo44', n: 4, pos: [4.0, 0, 4.7], at: [3.8, 4.4] }, { id: 'ba_shell', item: 'shells', n: 8, pos: [-6.9, 0, 3.9], at: [-6.7, 3.9] }, { id: 'ba_green', item: 'herbG', pos: [2.4, 0, -5.0], at: [2.4, -4.7] }, { id: 'ba_red', item: 'herbR', pos: [-7.9, 0, -3.8], at: [-7.7, -3.8] }, { id: 'ba_spray', item: 'spray', pos: [-1.2, 0, 4.9], at: [-1.2, 4.6] }],
     spots: [{ id: 'lever', at: [1.2, -4.7], r: 0.7, run: async (g) => {
       if (g.flag('leech')) return g.ui.say(['总闸已经跳了。水面上漂着一层白沫。']); const e = g.enemies.find((q) => q.id === 'boss'); if (!e) return g.ui.say(['配电柜的总闸。几根粗电缆从柜子里一直垂进水里。', '指示灯是绿的。随时可以合闸。', '……水里好像有什么东西翻了个身。']);
       if ((g.volt ?? 0) > 0) { g.audio.play('deny'); return g.ui.hint('电容还没有充满'); } g.volt = 16; g.world.live = 1.4; g.audio.play('power'); g.audio.play('zap'); g.shake(0.8); e.shock(); } },
@@ -102,7 +104,7 @@ export const DEEP = {
     onKill: async (g, e) => { if (e.id !== 'boss') return; g.audio.ambience('inside'); await g.wait(2.4); g.setFlag('leech'); g.audio.play('unlock'); await g.ui.say(['它慢慢沉了下去。', '池水冒了一会儿泡，然后平静了。', '“货运电梯：已解锁。”']); },
   },
   pier: {
-    name: '三号码头', area: 3, amb: 'street', surface: 'stone', map: [9.2, 5.3, 10, 2.1], bounds: [-10.8, -3.25, 9.6, 4.2],
+    name: '三号码头', area: 4, amb: 'street', surface: 'stone', map: [12.2, 3.4, 5, 1.7], bounds: [-10.8, -3.25, 9.6, 4.2],
     cams: [{ plate: 'pier2', zone: [0.3, -3.3, 9.7, 4.3] }, { plate: 'pier1', zone: [-10.9, -3.3, 1.4, 4.3] }], catchers: [[-11, -1.0, 10, 4.5, 0.006], [-11, -3.5, 10, -1.0, 0.062]],
     floorY: (x, z) => (z < -1.0 ? 0.058 : 0),
     build(k) {
@@ -111,14 +113,10 @@ export const DEEP = {
     },
     tick(w, dt) { this.sky(w, dt); },
     props: [{ id: 'gs1', kind: 'gas', pos: [6.6, -1.4] }, { id: 'gs2', kind: 'gas', pos: [-6.0, -0.2] }, { id: 'gs3', kind: 'gas', pos: [4.2, -2.4] }, { id: 'gs4', kind: 'gas', pos: [-3.9, -2.3] }, { id: 'gs5', kind: 'gas', pos: [0.4, 3.4] }],
-    doors: [{ id: 'pi1', at: [-10.5, -1], r: 0.8, style: 'metal', flag: 'never', lockMsg: '电梯停在下面，不动了。', to: { room: 'lab', pos: [6.4, 1.75], yaw: -H } }, { id: 'pi2', at: [-0.42, -2.95], r: 0.8, style: 'metal', flag: 'free', lockMsg: '跳板。渡轮的汽笛响了一声。', end: true }],
+    doors: [{ id: 'pi1', at: [-10.5, -1], r: 0.8, style: 'metal', flag: 'never', lockMsg: ['升降机停在下面，不动了。'], to: { room: 'shaft', pos: [7.2, 0], yaw: -H } }, { id: 'pi2', at: [-0.42, -2.95], r: 0.8, style: 'metal', flag: 'free', lockMsg: '跳板。渡轮的汽笛响了一声。', end: true }],
     items: [{ id: 'pi_note', file: 'voss', pos: [-8.0, 0.012, 0.6], at: [-8.0, 0.5], ry: 0.6 }, { id: 'pi_44', item: 'ammo44', n: 12, pos: [-7.3, 0.06, -1.7], at: [-7.2, -1.7] }, { id: 'pi_shell', item: 'shells', n: 10, pos: [8.3, 0.06, -2.4], at: [8.1, -2.3] }, { id: 'pi_spray', item: 'spray', pos: [-9.4, 0.0, 2.6], at: [-9.2, 2.5] }, { id: 'pi_ammo', item: 'ammo9', n: 24, pos: [6.0, 0, 3.4], at: [5.9, 3.3] }, { id: 'pi_green', item: 'herbG', pos: [-0.8, 0, 3.9], at: [-0.8, 3.6] }, { id: 'pi_red', item: 'herbR', pos: [8.9, 0, 3.2], at: [8.7, 3.0] }],
     spots: [look('sign', -6.9, -2.1, 0.65, '“三号码头 霍林湾渡轮公司”。', '时刻表上最后一班是：天亮。'), look('evac', 7.6, -2.1, 0.5, '“撤离点。妇女和儿童先上船。每人一件行李。”', '“被咬者不得登船。没有例外。”'), look('queue', -2.0, 1.4, 0.6, '行李排成一条长队，从仓库一直排到跳板前。', '人不在了。队还在。'), look('godleft', -10.2, -3.0, 0.7, '墙上写着：“上帝坐渡轮走了”。'), look('dawn', -10.2, 2.4, 0.6, '粉笔写的字：“天亮开船”。', '下面有几十个人的签名。'), look('line', 3.0, 3.3, 0.5, '有人在地上画了一条线，写着“活人站这边”。', '线的两边都躺着人。'), look('wheel', 1.7, 2.1, 0.4, '轮椅上放着一张船票和一双毛线袜。'), look('water', 8.2, -3.0, 0.4, '水面在烧。漂着的油顺着潮水往城里流。')],
-    enemies: [{ id: 'z1', kind: 'shambler', pos: [4.6, 0.4], yaw: -H }, { id: 'z2', kind: 'cop', pos: [2.2, -1.2], yaw: -H }, { id: 'boss', kind: 'tyrant', pos: [3.2, -0.4], yaw: -H, hidden: true }, { id: 'r1', kind: 'runner', pos: [9.0, 2.6], yaw: -H, hidden: true }, { id: 'r2', kind: 'runner', pos: [8.6, -0.6], yaw: -H, hidden: true }],
-    onStep: async (g) => {
-      if (g.flag('final') || g.player.pos.x < -4.6) return; g.setFlag('final'); g.lock++; try { g.audio.play('radio'); await g.ui.say(['“看见你了！快上船，我们马上解缆！”', '仓库的屋顶塌了下来。']); g.audio.play('roar'); g.audio.play('slam'); g.shake(1); await g.ui.say(['它又长大了。', '04 号。艾琳·沃斯的弟弟。']); } finally { g.lock--; }
-      g.spawn('boss'); g.audio.ambience('boss'); const e = g.enemies.find((q) => q.id === 'boss'); if (g.has('serum') && (await g.ui.choice('把血清装进左轮，打进它的身体？', ['打进去', '算了'])) === 0) { g.take('serum'); g.setFlag('dosed'); e.hp *= 0.62; e.regen = 0; e.set('stagger'); g.audio.shot('magnum'); g.audio.play('roar'); g.ui.hint('它的伤口不再愈合了'); }
-    },
-    onKill: async (g, e) => { if (e.id !== 'boss') return; for (const q of g.enemies) if (!q.dead) q.kill({ dir: { x: 0, z: 1 } }); g.audio.ambience('street'); await g.wait(2.6); g.setFlag('free'); g.audio.play('radio'); await g.ui.say(['它跪了下去，伸出那只还像人的手。', '然后不动了。', '“快！上跳板！”']); },
+    enemies: [{ id: 'z1', kind: 'shambler', pos: [4.6, 0.4], yaw: -H }, { id: 'z2', kind: 'cop', pos: [2.2, -1.2], yaw: -H }, { id: 'boss', kind: 'knocker', pos: [3.2, -0.4], yaw: -H, hidden: true }, { id: 'r1', kind: 'runner', pos: [9.0, 2.6], yaw: -H, hidden: true }, { id: 'r2', kind: 'runner', pos: [8.6, -0.6], yaw: -H, hidden: true }],
+    ...ACTS.pier,
   },
 };

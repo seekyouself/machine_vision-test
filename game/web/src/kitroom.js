@@ -1,9 +1,14 @@
 // Small vocabulary shared by the room files.
 import * as THREE from 'three';
 import { overlay } from './fx.js';
+import SOLIDS from './solids.json';
 export const PI = Math.PI, H = PI / 2, D = PI / 180;
 /** Furniture as [x, z, w, d, h, ry]. */
 export const solids = (k, list) => list.forEach((c) => k.solid(...c));
+/** Colliders measured off the sets by tools/cover.py. */
+export const box = (k, id) => SOLIDS[id].forEach((c) => k.solid(...c));
+/** A fixed camera and the part of the floor it is meant for. */
+export const cam = (plate, ...zone) => (zone.length ? { plate, zone } : { plate });
 export const say = (...t) => async (g) => g.ui.say(t);
 /** A plain thing to look at: id, place, reach, and what it says. */
 export const look = (id, x, z, r, ...t) => ({ id, at: [x, z], r, run: say(...t) });

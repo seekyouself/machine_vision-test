@@ -2,11 +2,16 @@
 // colliders and the lights that stand in for the baked ones on moving things.
 import * as THREE from 'three';
 import { CITY } from './rooms_city.js';
-
+import { LOWER } from './rooms_lower.js';
+import { PALACE } from './rooms_palace.js';
+import { UPPER } from './rooms_upper.js';
+import { LAB_A } from './rooms_lab_a.js';
+import { LAB_B } from './rooms_lab_b.js';
+import { CUTS } from './story.js';
 import { PI, H, solids, say, look } from './kitroom.js';
 
 export const START = { room: 'office', pos: [0.4, 0.9], yaw: PI };
-export const AREAS = ['坎纳里街', '海关大街', '圣艾格尼丝医院', '地下'];
+export const AREAS = ['坎纳里街', '下城', '上城', '三号渠', '绿道'];
 export const ROOMS = {
   office: {
     name: '管理员室', safe: true, amb: 'safe', surface: 'wood', map: [0, 5, 3, 2.5], bounds: [-3, -2.5, 3, 2.5],
@@ -21,7 +26,7 @@ export const ROOMS = {
     items: [{ id: 'o_herb', item: 'herbG', pos: [2.52, 0.80, 1.86], at: [2.2, 1.45] }, { id: 'o_ammo', item: 'ammo9', n: 12, pos: [2.24, 0.80, 1.86], at: [2.0, 1.45] }, { id: 'o_note', file: 'janitor', pos: [-0.62, 0.80, -1.70], ry: 0.3, at: [-0.70, -1.25] }],
     spots: [
       { id: 'type', at: [-1.35, -1.5], r: 0.75, run: (g) => g.typewriter() }, { id: 'box', at: [2.0, -1.65], r: 0.8, run: (g) => g.itemBox() },
-      { id: 'sofa', at: [-1.3, 0.6], r: 0.6, run: say('皮沙发上还留着一点温度。', '桌上的报纸是三天前的，头版写着“港口封闭”。') }, { id: 'shelf', at: [0.5, -1.8], r: 0.58, run: say('账本、灯泡、捕鼠夹。没什么用得上的。') }, { id: 'keys', at: [2.9, -0.55], r: 0.5, run: say('钥匙架。标着“仓库”的那个钩子是空的。') }, look('radio', -2.0, 1.9, 0.5, '收音机里只剩下一个频道。', '“……三号码头……最后一班……天亮……”', '然后又从头开始。'), look('cal', 0.9, 1.88, 0.5, '日历停在十月十二日。旁边写着：“交房租！”，划了三道线。')],
+      { id: 'sofa', at: [-1.3, 0.6], r: 0.6, run: say('皮沙发上还留着一点温度。', '桌上的报纸是三天前的，头版写着“港口封闭”。') }, { id: 'shelf', at: [0.5, -1.8], r: 0.58, run: say('账本、灯泡、捕鼠夹。没什么用得上的。') }, { id: 'keys', at: [2.9, -0.55], r: 0.5, run: say('钥匙架。标着“仓库”的那个钩子是空的。') }, look('radio', -2.0, 1.9, 0.5, '收音机里只剩下一个频道。', '“……三号码头……最后一班……天亮……”', '然后又从头开始。'), look('cal', 0.9, 1.88, 0.5, '日历停在十月十二日。旁边写着：“交房租！”，划了三道线。', '今天是十三号，星期二。你本来今晚要上班。')],
   },
   hall: {
     name: '公寓走廊', amb: 'inside', surface: 'wood', map: [3.3, 5, 7, 1.2], bounds: [-7, -7, 7, 1.1],
@@ -85,7 +90,7 @@ export const ROOMS = {
       { id: 't2', at: [6.3, -13.9], style: 'glass', flag: 'power', lockMsg: '奥尔德旅馆的电子门锁没有通电。', to: { room: 'hotel', pos: [-3, 3.8], yaw: PI } },
       { id: 't3', at: [5.95, -5.35], r: 1.25, style: 'glass', to: { room: 'diner', pos: [-4.2, 1.5], yaw: H } }, { id: 't4', at: [-6.25, -11.13], r: 0.85, style: 'glass', flag: 'power', lockMsg: ['科尔文药店。自动门没有通电。', '绿色的十字灯牌一闪一闪的，靠的是蓄电池。'], to: { room: 'drug', pos: [3.2, 1.6], yaw: -H } }],
     items: [{ id: 't_herbB', item: 'herbB', pos: [-8.6, 0.10, -15.2], at: [-8.6, -14.9] }, { id: 't_ribbon', item: 'ribbon', n: 2, pos: [-15.9, 0.10, -13.0], at: [-15.9, -13.1], scale: 2 }, { id: 't_ammo', item: 'ammo9', n: 14, pos: [5.4, 0.15, -9.2], at: [5.4, -9.2] }, { id: 't_red', item: 'herbR', pos: [-5.9, 0.15, -16.8], at: [-5.7, -16.8] }],
-    spots: [
+    spots: [look('sign', 5, -7.6, 0.6, '霓虹灯上还是你父亲的姓。店卖掉六年了，新老板一直没有换招牌。'), 
       { id: 'trunk', at: [0.0, -13.4], r: 0.95, run: async (g) => { if (g.flag('trunk')) return g.ui.say(['后备箱已经空了。']); g.setFlag('sawTrunk'); if (!g.has('carKey')) { g.audio.play('locked'); return g.ui.say(['17 号警车。后备箱锁着。', '方向盘上贴着一张便签：“去马洛餐馆看看还有没有人。马上回来。——布兰特”', '餐馆就在前面街角，霓虹灯还亮着。']); } await g.ui.say(['17 号警车。']); if (await g.ui.choice('用车钥匙打开后备箱？', ['打开', '算了']) !== 0) return; g.audio.play('unlock'); if (!(await g.give('storageKey', 1))) return; g.setFlag('trunk'); g.take('carKey'); await g.readFile('policeLog'); g.addFile('policeLog'); await g.ui.say(['身后传来玻璃碎裂的声音……']); g.audio.play('scream'); g.spawn('t_runner'); } },
       { id: 'fuse', at: [5.75, -12.4], r: 0.75, run: async (g) => { if (g.flag('power')) return g.ui.say(['配电箱嗡嗡作响，运转正常。']); if (!g.has('fuse')) return g.ui.say(['街道配电箱。', '保险丝烧断了，插槽是空的。需要一个 60A 的工业保险丝。']); if (await g.ui.choice('装上工业保险丝？', ['装上', '算了']) !== 0) return; g.take('fuse'); g.setFlag('power'); g.audio.play('power'); await g.ui.say(['配电箱重新启动了。', '旅馆的门锁“咔哒”响了一声。', '街对面，药店的灯也亮了。']); } },
       { id: 'tan', at: [-4.0, -16.4], r: 0.7, run: say('车门开着，钥匙还插在上面。发动机已经凉透了。') }, { id: 'fire', at: [1.4, -18.2], r: 0.7, run: say('火势很猛，不能再靠近了。') }, { id: 'tape', at: [-2.2, -11.6], r: 0.7, run: say('警戒线。拉线的人已经不在了。') },
@@ -104,11 +109,11 @@ export const ROOMS = {
         [-1.55, -4.22, 0.70, 0.48, 2.3], [-2.50, -4.18, 1.16, 0.56, 1.2], [-5.05, 3.95, 0.5, 0.5, 1.3], [4.9, -4.0, 0.75, 0.75, 1.0], [2.35, 4.05, 0.5, 0.5, 1.3], [-1.62, 3.95, 0.5, 0.35, 0.5], [-1.05, 3.62, 0.6, 0.45, 0.2], [4.75, -2.95, 0.8, 0.9, 1.0], [0.15, 0.95, 1.0, 1.0, 0.4], [-2.98, -2.95, 0.9, 1.4, 0.3], [-2.85, -0.75, 0.8, 0.8, 0.3], [-1.30, -1.75, 0.42, 0.42, 1.4], [3.85, -1.55, 0.6, 0.5, 0.5]]);
       k.ambient('#7d6a58', '#3a2216', 0.80); k.lamp(0, 2.9, 0.8, '#ffb870', 40, { shadow: true, spot: [0, 0, 0.8], angle: 1.4, dist: 13 }); k.lamp(0, 2.5, 0.8, '#ffb870', 11, { dist: 11 }); for (const [x, y, z, c, i] of [[-0.75, 2.1, -4.1, '#ffa050', 4], [3.65, 2.1, -4.1, '#ffa050', 4], [-5.1, 2.1, 0.75, '#ffa050', 4], [5.1, 2.1, -0.1, '#ffa050', 4], [0.15, 1.5, -2.7, '#ffb060', 3], [-3, 2.0, 3.9, '#ff3a30', 6], [-4.6, 2.2, 2.0, '#86a4ff', 5]]) k.lamp(x, y, z, c, i, { dist: 6 });
     },
-    doors: [{ id: 'l1', at: [-3, 4.3], style: 'glass', to: { room: 'street', pos: [5.4, -13.9], yaw: -H } }, { id: 'l2', at: [5.25, -1.2], style: 'metal', flag: 'side', key: 'serviceKey', lockMsg: '侧门从另一边顶住了，能听见沉重的呼吸声。', keyMsg: ['门被撞歪了。后面还有一道铁栅栏，锁孔上刻着“员工通道”。', '旁边的牌子：“钥匙由 206 室经理保管”。'], useMsg: '用员工通道钥匙打开了铁栅栏。', to: { room: 'garage', pos: [-7.1, -1.2], yaw: H } }, { id: 'l3', at: [5.25, 0.55], style: 'metal', to: { room: 'upper', pos: [-5.2, 0], yaw: H } }],
+    doors: [{ id: 'l1', at: [-3, 4.3], style: 'glass', to: { room: 'street', pos: [5.4, -13.9], yaw: -H } }, { id: 'l2', at: [5.25, -1.2], style: 'metal', flag: 'side', key: 'serviceKey', lockMsg: '侧门从另一边顶住了，能听见沉重的呼吸声。', keyMsg: ['门被撞歪了。后面还有一道铁栅栏，锁孔上刻着“员工通道”。', '旁边的牌子：“钥匙由 206 室经理保管”。'], useMsg: '用员工通道钥匙打开了铁栅栏。', to: { room: 'under', pos: [-7.0, 0], yaw: H } }, { id: 'l3', at: [5.25, 0.55], style: 'metal', to: { room: 'upper', pos: [-5.2, 0], yaw: H } }],
     items: [{ id: 'l_mag', item: 'magnum', n: 6, pos: [2.45, 1.1, -2.5], ry: 1.2, at: [2.5, -3.2] }, { id: 'l_44', item: 'ammo44', n: 6, pos: [3.1, 1.1, -2.6], at: [3.1, -3.2] }, { id: 'l_shell', item: 'shells', n: 10, pos: [0.45, 0.45, 3.25], at: [0.4, 2.8] }, { id: 'l_spray', item: 'spray', pos: [-4.9, 0.012, 2.6], at: [-4.7, 2.6] }, { id: 'l_memo', file: 'hotelMemo', pos: [0.55, 1.105, -2.35], at: [0.55, -1.9], ry: 0.4 }],
-    spots: [{ id: 'radio', at: [1.4, -3.2], r: 0.6, run: async (g) => { if (g.flag('radio')) return g.ui.say(['空的充电座。']); await g.ui.say(['一部警用对讲机插在充电座上。']); g.setFlag('radio'); g.audio.play('radio'); await g.ui.say(['“……这里是渡轮圣艾尔摩号……还有人吗……”', '有什么东西撞在侧门上。', '又撞了一下。']); g.audio.play('slam'); g.shake(0.5); g.spawn('boss'); g.audio.ambience('boss'); } }, { id: 'stairs', at: [-4.4, -1.6], r: 0.7, run: say('楼梯被家具堵死了。看来是从上面堵的。') }, look('book', 0.2, -1.8, 0.4, '登记簿。最后一位客人签的名字是“04”。', '字写得很大，很用力，像刚学会写字的孩子。'), look('piano', 3.9, 2.4, 0.5, '沙发缝里夹着一本护照和三张渡轮票。', '船名：“圣艾尔摩号”。'), look('clock', -1.5, -3.5, 0.4, '座钟还在走。只是走得很慢。'), look('hurt', -2.4, -2.0, 0.4, '行李员推着他的行李车倒下了。', '车上的箱子里在滴水。……不是水。'), look('fire', 0.2, 2.7, 0.5, '茶几上的咖啡还没凉透。', '有人几分钟前还坐在这里。')],
+    spots: [{ id: 'radio', at: [1.4, -3.2], r: 0.6, run: async (g) => { if (g.flag('radio')) return g.ui.say(['空的充电座。']); await g.ui.say(['一部警用对讲机插在充电座上。']); g.setFlag('radio'); g.audio.play('radio'); await g.ui.say(CUTS.radio); g.audio.play('slam'); g.shake(0.5); g.spawn('boss'); g.audio.ambience('boss'); } }, { id: 'stairs', at: [-4.4, -1.6], r: 0.7, run: say('楼梯被家具堵死了。看来是从上面堵的。') }, look('book', 0.2, -1.8, 0.4, '登记簿。最后一位客人签的名字是“04”。', '字写得很大，很用力，像刚学会写字的孩子。'), look('piano', 3.9, 2.4, 0.5, '沙发缝里夹着一本护照和三张渡轮票。', '船名：“圣艾尔摩号”。'), look('clock', -1.5, -3.5, 0.4, '座钟还在走。只是走得很慢。'), look('hurt', -2.4, -2.0, 0.4, '行李员推着他的行李车倒下了。', '车上的箱子里在滴水。……不是水。'), look('fire', 0.2, 2.7, 0.5, '茶几上的咖啡还没凉透。', '有人几分钟前还坐在这里。')],
     enemies: [{ id: 'b1', kind: 'bloater', pos: [2.9, -0.2], yaw: PI }, { id: 'z1', kind: 'shambler', pos: [-1.2, -3.6], yaw: 0.6 }, { id: 'boss', kind: 'brute', pos: [4.7, -1.2], yaw: -H, hidden: true }],
-    onKill: async (g, e) => { if (e.id !== 'boss') return; g.audio.ambience('inside'); await g.wait(2.2); g.setFlag('side'); g.audio.play('radio'); await g.ui.say(['“……听到了！我们在三号码头，最多等到天亮！”', '“别走街上，桥已经断了。绿道有一部货运电梯直通码头，在污水厂下面！”', '侧门被它撞歪了。门后还有一道上了锁的铁栅栏。']); },
+    onKill: async (g, e) => { if (e.id !== 'boss') return; g.audio.ambience('inside'); await g.wait(2.2); g.setFlag('side'); g.audio.play('radio'); await g.ui.say(CUTS.hunter); },
   },
-  ...CITY,
+  ...CITY, ...LOWER, ...PALACE, ...UPPER, ...LAB_A, ...LAB_B,
 };

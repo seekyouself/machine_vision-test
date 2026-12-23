@@ -16,6 +16,7 @@ function stock(g, id) {
     const i = g.s.inv.findIndex((s) => !s), gun = { id, n: 1, ...(W.mag ? { mag: W.mag } : {}) }; if (i < 0) { g.s.box.push(gun); return `身上满了，${name}放进了道具箱。`; }
     g.s.inv[i] = gun; return `拿到了${name}。`;
   }
+  if (I.ring) { if (g.has(id)) return `${name}已经挂在钥匙圈上了。`; g.give(id); return `${name}挂上了钥匙圈。`; }
   const n = I.type === 'ammo' ? I.stack : id === 'ribbon' ? 3 : 1, left = g.put(g.s.inv, id, n, 0, true); if (left) g.put(g.s.box, id, left, 0, false);
   return left ? `身上放不下，${name}放进了道具箱。` : `拿到了${name}${n > 1 ? ` × ${n}` : ''}。`;
 }
@@ -40,7 +41,7 @@ async function travel(g) {
 }
 
 /** What each room remembers besides its things and its dead: cleared on a reset, so that its boss or trick can be played again. */
-const STORY = { street: ['trunk', 'power'], diner: ['dinerWoke'], upper: ['upWoke'], r206a: ['safe'], hotel: ['radio', 'side'], apartment: ['mom'], hospital: ['ward'], police: ['shutter'], squad: ['locker'], pharm: ['serum'], morgue: ['drawer', 'morgueWoke', 'crank'], theatre: ['matronUp', 'matron'], sewer: ['drain', 'valves', 'wheel'], basin: ['leechUp', 'leech'], lab: ['called', 'lift'], pier: ['final', 'dosed', 'free'] };
+const STORY = { street: ['trunk', 'power'], diner: ['dinerWoke'], upper: ['upWoke'], r206a: ['safe'], hotel: ['radio', 'side'], apartment: ['mom'], hospital: ['ward'], tramhill: ['sawTram'], police: ['shutter', 'scale', 'w_fish', 'w_lamp', 'w_anchor', 'sawBronze'], squad: ['locker'], clockroom: ['bell', 'wound'], pyard: ['rider', 'riderUp', 'got_weightAnchor'], chapel: ['busWoke'], atrium: ['sawAtrium'], kids: ['xylo'], viaduct: ['sawViaduct'], intake: ['band'], shaft: ['ring', 'irene'], lounge: ['subject'], cold: ['thaw', 'warm'], grow: ['lights'], control: ['login', 'warden', 'irene2'], lab: ['revoked'], testroom: ['testUp', 'evac', 'spec'], pharm: ['serum'], morgue: ['drawer', 'morgueWoke', 'crank'], theatre: ['matronUp', 'matron'], sewer: ['drain', 'valves', 'wheel'], basin: ['leechUp', 'leech'], pier: ['final', 'dosed', 'free', 'answered'] };
 
 /** Resolves true when the game should go straight on (after moving to another room). */
 export async function testMenu(g) {
@@ -55,6 +56,6 @@ export async function testMenu(g) {
     if (s === 5) await pick(g, '获取钥匙和剧情道具', ofType('key'));
     if (s === 6 && await travel(g)) return true;
     if (s === 7) { const n = g.enemies.filter((e) => !e.dead); for (const e of n) { e.under = false; if (g.player.grab === e) { g.player.grab = null; g.ui.struggle(false); } e.kill({ dir: { x: 0, z: 1 }, zone: 'body', weapon: 'handgun' }, true); } note = n.length ? `清除了 ${n.length} 个敌人。` : '这里没有活着的敌人。'; }
-    if (s === 8) { const P = g.player, pos = [P.pos.x, P.pos.z], yaw = P.yaw, id = g.s.room; delete g.s.rooms[id]; for (const f of STORY[id] ?? []) delete g.s.flags[f]; await go(g, id, pos, yaw); return true; }
+    if (s === 8) { const P = g.player, pos = [P.pos.x, P.pos.z], yaw = P.yaw, id = g.s.room; delete g.s.rooms[id]; for (const f of STORY[id] ?? []) delete g.s.flags[f]; if (id === 'grow') delete g.s.grow; if (id === 'testroom') g.s.evac = 0; await go(g, id, pos, yaw); return true; }
   }
 }

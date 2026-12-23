@@ -4,15 +4,15 @@ import { figure, built, paint } from './people.js';
 export { built, paint };
 
 /** Everything that walks, in the order the loading bar warms them up. */
-export const CHARACTER_KINDS = ['player', 'shambler', 'worker', 'runner', 'bloater', 'crawler', 'cop', 'nurse', 'patient', 'matron', 'leech', 'brute', 'tyrant', 'dog'];
-const GLOW = { brute: '#ff2a10', runner: '#d02010', dog: '#e07a18', tyrant: '#ff2a10', leech: '#c8c030' };
+export const CHARACTER_KINDS = ['player', 'shambler', 'worker', 'runner', 'bloater', 'crawler', 'cop', 'nurse', 'patient', 'matron', 'leech', 'brute', 'knocker', 'dog'];
+const GLOW = { brute: '#ff2a10', runner: '#d02010', dog: '#e07a18', knocker: '#ff2a10', leech: '#c8c030' };
 
 /** A figure from the workshop (tools/people), plus the parts that shine by themselves. */
 export function character(kind, tint) {
   const c = figure(kind, tint), { eyes = [], eye = 0.012 } = c.meta;
   if (GLOW[kind]) for (const [x, y, z] of eyes) { const e = new THREE.Mesh(new THREE.SphereGeometry(eye * 0.55, 10, 8), new THREE.MeshStandardMaterial({ color: '#1a0804', emissive: GLOW[kind], emissiveIntensity: 1.1, roughness: 0.2 })); e.position.set(x + (kind === 'dog' ? Math.sign(x) * eye * 0.35 : 0), y, z + eye * 0.5); c.b.head.add(e); }
   if (kind !== 'dog') { const k = eye / 0.0121, m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), M('#160405', 0.7)); m.scale.set(0.034 * k, 0.034 * k, 0.026 * k); m.position.set(0, 0.026 * k, 0.026 * k); c.b.head.add(m); }     // the back of the throat
-  if (kind === 'tyrant') coreOf(c);
+  if (kind === 'knocker') coreOf(c);
   return c;
 }
 /** The exposed heart in the last one's chest: its weak spot, animated by enemies.js. */

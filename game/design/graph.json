@@ -593,7 +593,7 @@
    "rank": 18
   },
   "viaduct": {
-   "name": "高架桥下",
+   "name": "跨线桥检查站",
    "region": "S",
    "floor": "街面 +1.8→0 m",
    "status": "new",
@@ -748,6 +748,34 @@
    "floor": "-",
    "status": "drop",
    "cams": 3
+  },
+  "under": {
+   "name": "旧城地下街",
+   "region": "A",
+   "floor": "地下",
+   "status": "new",
+   "area": 0,
+   "cams": 2,
+   "map": [
+    24.3,
+    2.7,
+    5.2,
+    2.2
+   ]
+  },
+  "underpass": {
+   "name": "桥洞街",
+   "region": "C",
+   "floor": "坡上",
+   "status": "new",
+   "area": 2,
+   "cams": 2,
+   "map": [
+    -0.8,
+    9.9,
+    2.2,
+    4.0
+   ]
   }
  },
  "doors": [
@@ -848,25 +876,6 @@
    ],
    "lock": {
     "flag": "power"
-   }
-  },
-  {
-   "from": "hotel",
-   "to": "garage",
-   "kind": "metal",
-   "door_from": "l2",
-   "door_to": "g1",
-   "at_from": [
-    5.25,
-    -1.2
-   ],
-   "at_to": [
-    -7.7,
-    -1.2
-   ],
-   "lock": {
-    "key": "serviceKey",
-    "flag": "side"
    }
   },
   {
@@ -1065,7 +1074,7 @@
    "from": "hospital",
    "to": "records",
    "kind": "metal",
-   "door_from": "h3",
+   "door_from": "ho3",
    "door_to": "rc1",
    "at_from": [
     -1.38,
@@ -1104,7 +1113,7 @@
    "from": "hospital",
    "to": "atrium",
    "kind": "metal",
-   "door_from": "h1",
+   "door_from": "ho1",
    "door_to": "at2",
    "at_from": [
     -4,
@@ -1200,25 +1209,6 @@
    },
    "lock_back": {
     "flag": "matron"
-   }
-  },
-  {
-   "from": "morgue",
-   "to": "pump",
-   "kind": "metal",
-   "door_from": "mo2",
-   "door_to": "pu2",
-   "at_from": [
-    3.5,
-    0.8
-   ],
-   "at_to": [
-    3.5,
-    -1.3
-   ],
-   "lock": {
-    "bolt": "hatch",
-    "side": "pump"
    }
   },
   {
@@ -1423,25 +1413,6 @@
     -8.65,
     0
    ],
-   "changed": true
-  },
-  {
-   "from": "police",
-   "to": "chapel",
-   "kind": "double",
-   "door_from": "po4",
-   "door_to": "ch1",
-   "at_from": [
-    0,
-    -6.65
-   ],
-   "at_to": [
-    -9,
-    9.65
-   ],
-   "lock": {
-    "flag": "scale"
-   },
    "changed": true
   },
   {
@@ -1862,6 +1833,117 @@
     "flag": "revoked"
    },
    "changed": true
+  },
+  {
+   "from": "hotel",
+   "to": "under",
+   "kind": "metal",
+   "door_from": "l2",
+   "door_to": "un1",
+   "at_from": [
+    5.25,
+    -1.2
+   ],
+   "at_to": [
+    -7.7,
+    0
+   ],
+   "lock": {
+    "key": "serviceKey",
+    "flag": "side"
+   },
+   "changed": true
+  },
+  {
+   "from": "under",
+   "to": "garage",
+   "kind": "metal",
+   "door_from": "un2",
+   "door_to": "g1",
+   "at_from": [
+    7.7,
+    -0.4
+   ],
+   "at_to": [
+    -7.7,
+    -1.2
+   ],
+   "changed": true
+  },
+  {
+   "from": "under",
+   "to": "pump",
+   "kind": "stairs",
+   "door_from": "un3",
+   "door_to": "pu2",
+   "at_from": [
+    4.7,
+    5
+   ],
+   "at_to": [
+    3.5,
+    -1.3
+   ],
+   "lock": {
+    "bolt": "hatch",
+    "side": "pump"
+   },
+   "changed": true
+  },
+  {
+   "from": "police",
+   "to": "underpass",
+   "kind": "double",
+   "door_from": "po4",
+   "door_to": "ud1",
+   "at_from": [
+    0,
+    -6.65
+   ],
+   "at_to": [
+    0,
+    12.2
+   ],
+   "lock": {
+    "flag": "scale"
+   },
+   "changed": true
+  },
+  {
+   "from": "underpass",
+   "to": "chapel",
+   "kind": "walk",
+   "door_from": "ud2",
+   "door_to": "ch1",
+   "at_from": [
+    0,
+    -13.6
+   ],
+   "at_to": [
+    -9,
+    9.65
+   ],
+   "changed": true
+  },
+  {
+   "from": "park",
+   "to": "plaza",
+   "kind": "metal",
+   "door_from": "p3",
+   "door_to": "pl3",
+   "at_from": [
+    -0.9,
+    4.15
+   ],
+   "at_to": [
+    12.65,
+    1
+   ],
+   "lock": {
+    "bolt": "parkgate",
+    "side": "park"
+   },
+   "changed": true
   }
  ],
  "inner": [
@@ -2271,6 +2353,10 @@
    "needs": [
     "free"
    ]
+  },
+  "parkgate": {
+   "set_in": "park",
+   "needs": []
   }
  },
  "steps": [
@@ -2444,6 +2530,7 @@
     "r206a",
     "upper",
     "hotel",
+    "under",
     "garage",
     "astair",
     "apartment"
@@ -2713,6 +2800,7 @@
    "room": "hospital",
    "route": [
     "police",
+    "underpass",
     "chapel",
     "forecourt",
     "atrium",
