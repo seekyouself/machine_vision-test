@@ -9,6 +9,7 @@ import { UI } from './ui.js';
 import { Fx } from './fx.js';
 import { ITEMS, WEAPONS, COMBINE, combineKey, condition, FILES, PLAYER } from './data.js';
 import { built, paint, character, CHARACTER_KINDS, M } from './models.js';
+import { testMenu } from './testmenu.js';
 import { FIRST_WORDS, LAST_WORDS } from './story.js';
 
 const KEY = 'hollinbay.', clone = (o) => JSON.parse(JSON.stringify(o));
@@ -19,7 +20,7 @@ class Game {
   constructor(root) {
     this.root = root; const r = (this.r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(r.domElement);
     this.opt = { vol: 0.7, bright: 1, q: 1, ...store.get('opt') }; this.input = new Input(root); this.audio = new Audio(); this.input.onFirst = () => this.audio.start(); this.ui = new UI(this, root); this.fx = new Fx(); this.post = new Post(r); this.world = new World(r);
-    this.enemies = []; this.hazards = []; this.shots = []; this.s = fresh(); this.hurtFx = 0; this.shakeV = 0; this.state = 'boot'; this.lock = 0; this.waits = []; this.t = 0; addEventListener('resize', () => this.resize());
+    this.enemies = []; this.hazards = []; this.shots = []; this.s = fresh(); this.hurtFx = 0; this.shakeV = 0; this.state = 'boot'; this.cheat = {}; this.lock = 0; this.waits = []; this.t = 0; addEventListener('resize', () => this.resize());
   }
   applyOptions() { this.audio.setVolume(this.opt.vol); this.post.mat.uniforms.bright.value = this.opt.bright; store.set('opt', this.opt); this.resize(); }
   resize() { const W = innerWidth, H = innerHeight, w = Math.min(W, H * 16 / 9) | 0, h = (w * 9 / 16) | 0; Object.assign(this.root.style, { width: w + 'px', height: h + 'px', fontSize: h / 45 + 'px' }); const k = [0.6, 1, Math.min(2, devicePixelRatio || 1)][this.opt.q]; this.r.setSize(w, h, false); this.r.domElement.style.width = '100%'; this.post.size(Math.max(2, w * k) | 0, Math.max(2, h * k) | 0); }
@@ -111,7 +112,7 @@ class Game {
   spit(e, to) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M('#8a9a30', 0.2, 0, '#2c3408')), a = e.pos.clone().setY(e.pos.y + 1.45), T = 0.62; m.position.copy(a); this.world.scene.add(m); this.shots.push({ m, t: 0, T, v: new THREE.Vector3((to.x - a.x) / T, (to.y + 0.9 - a.y) / T + 4.9 * T, (to.z - a.z) / T) }); }
   async gameOver() { this.lock++; await this.wait(2.6); await this.ui.fadeTo(1, 1400); for (;;) { const c = await this.ui.dead(); if (c === 0) { const s = await this.pickSave(); if (!s) continue; this.lock--; return this.begin(s); } this.lock--; return this.title(); } }
   async ending() { this.lock++; this.audio.play('unlock'); await this.ui.say(LAST_WORDS(this)); await this.ui.fadeTo(1, 1200); const s = this.s; await this.ui.ended(`用时 ${this.clock(s.time)}　　击倒 ${s.kills}　　命中率 ${s.shots ? Math.round(Math.min(1, s.hits / s.shots) * 100) : 0}%　　记录 ${s.saves} 次`); this.lock--; this.title(); }
-  async pauseMenu() { for (;;) { const c = await this.ui.pause(); if (c <= 0) return; if (c === 1) await this.ui.controls(); if (c === 2) await this.ui.settings(); if (c === 3) { this.lock++; await this.ui.fadeTo(1, 400); this.lock--; return this.title(); } } }
+  async pauseMenu() { for (;;) { const c = await this.ui.pause(); if (c <= 0) return; if (c === 1) await this.ui.controls(); if (c === 2) await this.ui.settings(); if (c === 3) { if (await testMenu(this)) return; continue; } if (c === 4) { this.lock++; await this.ui.fadeTo(1, 400); this.lock--; return this.title(); } } }
 
   // ---- frame
   update(dt) {
@@ -119,7 +120,7 @@ class Game {
     if (this.cut) { this.cut.t += dt; this.ui.doorFrame(this.cut.style, (this.cut.t - 0.25) / 1.7); }
     if (run) {
       const P = this.player, idle = this.lock > 0;
-      if (!idle) { this.s.time += dt; if (!P.deadT && !P.grab) { if (this.input.pressed('inv')) this.ui.inventory(0); else if (this.input.pressed('map')) this.ui.inventory(2); else if (this.input.pressed('pause')) this.pauseMenu(); } if (this.input.pressed('debug')) this.debug(); }
+      if (!idle) { this.s.time += dt; if (!P.deadT && !P.grab) { if (this.input.pressed('inv')) this.ui.inventory(0); else if (this.input.pressed('map')) this.ui.inventory(2); else if (this.input.pressed('pause')) this.pauseMenu(); } if (this.input.pressed('debug')) testMenu(this); }
       if (!this.ui.busy) {
         if (!idle || P.deadT || P.pick) P.update(dt, this.input); else P.pose(dt, {}); if (!idle || P.deadT) for (const e of [...this.enemies]) e.update(dt);
         this.hazards = this.hazards.filter((h) => { h.t -= dt; if (Math.hypot(h.x - P.pos.x, h.z - P.pos.z) < h.r && !idle) { h.k = (h.k ?? 0) + dt; if (h.k > 0.5) { h.k = 0; P.damage(h.dps * 0.5, { dot: true, poison: h.poison }); } } return h.t > 0; });

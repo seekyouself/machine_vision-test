@@ -23,6 +23,7 @@ export class Player {
   }
   damage(n, src = {}) {
     if (this.deadT || this.inv > 0 && !src.dot) return false;
+    if (this.g.cheat.god) { n = 0; src = { ...src, poison: false }; this.g.s.poison = false; }
     this.hp = Math.max(0, this.hp - n); this.g.hurtFx = Math.min(1, this.g.hurtFx + n / 25);
     if (!src.dot) { this.hurtT = src.light ? 0.25 : 0.5; this.reload = 0; this.g.audio.play('hurt'); this.g.shake(0.2); if (!src.grab) this.inv = src.boss ? 1.7 : 1.35; }
     if (src.poison) this.g.s.poison = true;
@@ -103,8 +104,9 @@ export class Player {
   }
   fire(it, W) {
     const g = this.g;
+    if (this.g.cheat.ammo && it.mag <= 0) it.mag = W.mag;
     if (it.mag <= 0) { if (g.count(W.ammo)) return this.startReload(it, W); g.audio.play('empty'); this.cool = 0.25; return g.ui.hint('没有弹药'); }
-    it.mag--; this.cool = W.rate; this.recoil = W.recoil; g.audio.shot(it.id); this.rig.root.updateMatrixWorld(true); const mz = this.muzzle(); g.fx.flash(mz); g.shake(W.recoil * 0.17); g.noise(this.pos, W.noise); g.s.shots++;
+    if (!this.g.cheat.ammo) it.mag--; this.cool = W.rate; this.recoil = W.recoil; g.audio.shot(it.id); this.rig.root.updateMatrixWorld(true); const mz = this.muzzle(); g.fx.flash(mz); g.shake(W.recoil * 0.17); g.noise(this.pos, W.noise); g.s.shots++;
     const sum = new Map(), pellets = W.pellets ?? 1;
     for (let i = 0; i < pellets; i++) {
       const a = this.yaw + (W.spread ? (i / (pellets - 1) - 0.5) * 2 * W.spread + (Math.random() - 0.5) * 0.05 : (Math.random() - 0.5) * 0.02), d = dirOf(a), wall = g.world.ray(this.pos.x, this.pos.z, d.x, d.z, this.pitch < 0 ? 0.7 : 1.25), hits = [];
