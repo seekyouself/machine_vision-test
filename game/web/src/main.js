@@ -70,7 +70,7 @@ class Game {
   /** Whatever can be touched from here, best first: [distance, kind, thing]. */
   reach() {
     const p = this.player, f = { x: p.pos.x + Math.sin(p.yaw) * 0.5, z: p.pos.z + Math.cos(p.yaw) * 0.5 }, D = this.world.def, R = this.s.rooms[this.s.room], near = (a, r) => { const d = Math.min(Math.hypot(a[0] - f.x, a[1] - f.z), Math.hypot(a[0] - p.pos.x, a[1] - p.pos.z) + 0.1); return d < r ? d : Infinity; };
-    const fits = (i) => i.file || !this.put(clone(this.s.inv), i.item, ITEMS[i.item].type === 'weapon' ? 1 : i.n ?? 1, 0, true), first = (c) => (c[1] === 'item' && fits(c[2]) ? 1 : 0);   // what does not fit must not stand in the way of a door or a valve
+    const fits = (i) => i.file || !this.put(clone(this.s.inv), i.item, ITEMS[i.item].type === 'weapon' ? 1 : i.n ?? 1, 0, true), first = (c) => (c[1] !== 'item' ? 1 : fits(c[2]) ? 2 : 0);   // what does not fit must not stand in the way of a door or a valve
     return [...(D.items ?? []).filter((i) => !R.taken[i.id]).map((i) => [near(i.at ?? [i.pos[0], i.pos[2]], 0.62), 'item', i]), ...D.doors.map((d) => [near(d.at, d.r ?? 0.75), 'door', d]), ...(D.spots ?? []).map((s) => [near(s.at, s.r), 'spot', s])].filter((c) => c[0] < Infinity).sort((a, b) => first(b) - first(a) || a[0] - b[0]);
   }
   async interact() {
