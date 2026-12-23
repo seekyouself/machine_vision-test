@@ -1,0 +1,5 @@
+// node snap.mjs out.png room[:door] ... : one sheet with a picture of every room named.
+import { launch, game } from './lib.mjs';
+const [, , out, ...list] = process.argv, b = await launch(), { page, errors } = await game(b, { w: 640, h: 360 });
+const im = []; for (const t of list) { const [id, door] = t.split(':'); await page.evaluate(async ([id, door]) => { const g = window.__g; await g.world.need(id); g.enter(id, door ?? g.rooms[id].doors[0].id); g.lock = 0; for (let i = 0; i < 12; i++) g.update(1 / 30); g.frame(1 / 30); }, [id, door]); im.push((await page.screenshot({ type: 'jpeg', quality: 85 })).toString('base64')); }
+const p = await b.newPage(); const c = Math.min(3, list.length); await p.setViewportSize({ width: 640 * c, height: 360 * Math.ceil(list.length / c) }); await p.setContent(`<body style="margin:0;font-size:0">${im.map((i) => `<img width=640 height=360 src="data:image/jpeg;base64,${i}">`).join('')}`); await p.screenshot({ path: out }); console.log(errors.slice(0, 5).join('\n')); await b.close();

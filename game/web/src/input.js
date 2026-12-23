@@ -1,10 +1,10 @@
 // Keyboard, mouse and gamepad mapped to named actions. Menus take presses before the game does.
 const KEYS = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  ShiftLeft: 'run', ShiftRight: 'run', KeyK: 'aim', Space: 'aim', KeyJ: 'act', Enter: 'act', KeyE: 'act', KeyQ: 'quick', KeyR: 'reload',
+  ShiftLeft: 'run', ShiftRight: 'run', KeyK: 'aim', Space: 'aim', KeyJ: 'act', Enter: 'act', KeyE: 'act', KeyQ: 'quick', KeyR: 'reload', KeyF: 'flash',
   Tab: 'inv', KeyI: 'inv', KeyM: 'map', Escape: 'pause', Backspace: 'back', F1: 'debug',
 };
-const PAD = { 0: 'act', 1: 'back', 2: 'run', 3: 'inv', 4: 'quick', 5: 'reload', 6: 'run', 7: 'aim', 8: 'map', 9: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const PAD = { 0: 'act', 1: 'back', 2: 'run', 3: 'inv', 4: 'quick', 5: 'reload', 6: 'run', 7: 'aim', 8: 'map', 9: 'pause', 11: 'flash', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 
 export class Input {
   constructor(el) {

@@ -19,7 +19,7 @@ export class Player {
   /** Put the equipped weapon in the right hand. */
   equipModel() {
     this.held?.removeFromParent(); const it = this.g.equipped(); if (!it) { this.held = null; return; }
-    const m = (this.weapons[it.id] ??= itemModel(it.id)); hold(this.rig.b.handR, m, it.id); this.held = m;
+    const as = WEAPONS[it.id].as ?? it.id, m = (this.weapons[it.id] ??= itemModel(as)); hold(this.rig.b.handR, m, as); this.held = m;
   }
   damage(n, src = {}) {
     if (this.deadT || this.inv > 0 && !src.dot) return false;
@@ -30,7 +30,7 @@ export class Player {
     if (this.hp <= 0) this.die();
     return true;
   }
-  die() { if (this.deadT) return; this.deadT = 0.001; this.grab?.release?.(true); this.grab = null; this.g.audio.play('die'); this.g.gameOver(); }
+  die() { if (this.deadT) return; if (this.g.world.def.onDown?.(this.g)) { this.hp = 1; return; } this.deadT = 0.001; this.grab?.release?.(true); this.grab = null; this.g.audio.play('die'); this.g.gameOver(); }
 
   update(dt, input) {
     const g = this.g, w = g.world, it = g.equipped(), W = it && WEAPONS[it.id], cond = condition(this.hp);
@@ -38,7 +38,7 @@ export class Player {
     if (this.deadT) { this.deadT += dt; return this.pose(dt, {}); }
     if (g.s.poison) { this.poisonT = (this.poisonT ?? 0) + dt; if (this.poisonT > 1.6) { this.poisonT = 0; if (this.hp > 1) this.damage(1, { dot: true }); } }
     if (this.pick) { this.pick += dt * (this.pickLow ? 1.5 : 1.25); if (this.pick >= 1) this.pick = 0; return this.pose(dt, { pickup: this.pick || 0.999, low: this.pickLow }); }
-    if (this.grab) { if (input.queue.size) this.grab.struggle(input.queue.size); return this.pose(dt, { grabbed: true }); }
+    if (this.grab) { if (g.count('flash') && this.grab.t > 0.3) { g.useFlash(); g.ui.hint('强光弹替你挡了一下'); return this.pose(dt, { shove: 0.2 }); } if (input.queue.size) this.grab.struggle(input.queue.size); return this.pose(dt, { grabbed: true }); }
     if (this.shove > 0) return this.pose(dt, { shove: 1 - this.shove / 0.5 });
     if (this.hurtT > 0) return this.pose(dt, { hurt: Math.min(1, this.hurtT * 3) });
     if (this.quick > 0) { const s = Math.min(dt, this.quick); this.quick -= s; this.yaw = wrap(this.yaw + (Math.PI * s) / 0.32); return this.pose(dt, { turn: 1 }); }
@@ -56,7 +56,7 @@ export class Player {
       this.pitch = input.held('up') ? 1 : input.held('down') ? -1 : near ? -1 : 0;
       if (this.reload > 0) { this.reload -= dt / W.reload; if (this.reload <= 0) { this.reload = 0; g.finishReload(it); } }
       else if (input.pressed('reload')) this.startReload(it, W);
-      else if (input.pressed('act') && this.cool <= 0 && this.aimT > 0.18) W.melee ? this.swing(W) : this.fire(it, W);
+      else if ((input.pressed('act') || (W.auto && input.held('act'))) && this.cool <= 0 && this.aimT > 0.18) W.melee ? this.swing(W) : this.fire(it, W);
       if (this.reload > 0 && !input.held('aim') && false) aim = false;
     } else {
       this.aimT = 0; this.pitch = 0;
@@ -71,7 +71,7 @@ export class Player {
         const moved = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.stepD += moved; speed = Math.sign(speed) * Math.max(moved / dt, Math.abs(speed) * 0.35);
         const foot = Math.floor(this.rig.phase * 2 - 0.14); if (foot !== this.footWas && this.stepD > 0.25) { this.footWas = foot; this.stepD = 0; g.audio.step(w.def.surface, this.move === 'run'); }
       }
-      if (input.pressed('act')) g.interact();
+      if (input.pressed('act')) g.interact(); else if (input.pressed('flash') && !g.useFlash()) g.ui.hint('没有强光弹');
     }
     this.collide(); this.turnV = turn; this.speed = Math.abs(speed);
     this.pose(dt, { aim, move: this.move, speed: Math.abs(speed), turn: this.move ? 0 : turn, slash: this.slash, reload: this.reload });
@@ -89,7 +89,7 @@ export class Player {
   }
   pose(dt, st) {
     const c = condition(this.hp); st = { look: this.glance(), ...st }; this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw;
-    posePlayer(this.rig, dt, { move: null, speed: 0, turn: 0, slash: 0, hurt: 0, reload: 0, ...st, pitch: this.pitch, recoil: this.recoil, shot: this.shot, weapon: this.g.equipped()?.id ?? null, dead: this.deadT, danger: c.k }); const U = this.held?.userData; if (U?.pump) U.pump.position.z = (U.pumpZ ??= U.pump.position.z) - this.rig.pump * U.stroke; this.ground.update(this.g.world.floorY(this.pos.x, this.pos.z));
+    posePlayer(this.rig, dt, { move: null, speed: 0, turn: 0, slash: 0, hurt: 0, reload: 0, ...st, pitch: this.pitch, recoil: this.recoil, shot: this.shot, weapon: ((w) => WEAPONS[w]?.as ?? w)(this.g.equipped()?.id) ?? null, dead: this.deadT, danger: c.k }); const U = this.held?.userData; if (U?.pump) U.pump.position.z = (U.pumpZ ??= U.pump.position.z) - this.rig.pump * U.stroke; this.ground.update(this.g.world.floorY(this.pos.x, this.pos.z));
   }
   target() { let best = null, bd = 9; const near = (q) => this.g.enemies.some((e) => e.awake && !e.dead && !e.under && Math.hypot(e.pos.x - q.pos[0], e.pos.z - q.pos[1]) < 1.9), bait = Object.values(this.g.world.props ?? {}).filter((q) => near(q) && Math.hypot(q.pos[0] - this.pos.x, q.pos[1] - this.pos.z) > 2.6).map((q) => ({ pos: { x: q.pos[0], z: q.pos[1] }, isLow: () => false, prize: 3 })); for (const e of [...this.g.enemies, ...bait]) { if (e.dead || e.under) continue; const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - (e.prize ?? 0), a = Math.abs(wrap(Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - this.yaw)), s = d + a * 1.1; if (s < bd && this.g.world.sees(this.pos, e.pos)) { bd = s; best = e; } } return best; }
   startReload(it, W) { if (W.melee || this.reload || it.mag >= W.mag) return; if (!this.g.count(W.ammo)) { this.g.audio.play('empty'); return this.g.ui.hint('没有备用弹药了'); } this.reload = 1; this.g.audio.play('reload'); }
@@ -106,7 +106,7 @@ export class Player {
     const g = this.g;
     if (this.g.cheat.ammo && it.mag <= 0) it.mag = W.mag;
     if (it.mag <= 0) { if (g.count(W.ammo)) return this.startReload(it, W); g.audio.play('empty'); this.cool = 0.25; return g.ui.hint('没有弹药'); }
-    if (!this.g.cheat.ammo) it.mag--; this.cool = W.rate; this.recoil = W.recoil; this.shot = 0; g.audio.shot(it.id); this.rig.root.updateMatrixWorld(true); const mz = this.muzzle(); g.fx.flash(mz); g.shake(W.recoil * 0.17); g.noise(this.pos, W.noise); g.s.shots++;
+    if (!this.g.cheat.ammo) it.mag--; this.cool = W.rate; this.recoil = W.recoil; this.shot = 0; g.audio.shot(it.id === 'smg' ? 'handgun' : W.silent ? 'knife' : it.id); this.rig.root.updateMatrixWorld(true); const mz = this.muzzle(); if (!W.silent) g.fx.flash(mz); g.shake(W.recoil * 0.17); g.noise(this.pos, W.noise); g.s.shots++;
     const sum = new Map(), pellets = W.pellets ?? 1;
     for (let i = 0; i < pellets; i++) {
       const a = this.yaw + (W.spread ? (i / (pellets - 1) - 0.5) * 2 * W.spread + (Math.random() - 0.5) * 0.05 : (Math.random() - 0.5) * 0.02), d = dirOf(a), wall = g.world.ray(this.pos.x, this.pos.z, d.x, d.z, this.pitch < 0 ? 0.7 : 1.25), hits = [];
@@ -117,6 +117,7 @@ export class Player {
       if (!hits.length && this.pitch === 0 && wall < W.range) g.fx.spark(new THREE.Vector3(this.pos.x + d.x * wall, this.pos.y + 1.35 + (Math.random() - 0.5) * 0.2, this.pos.z + d.z * wall));
       for (const [t, e, zn] of W.pierce ? hits : hits.slice(0, 1)) { const s = sum.get(e) ?? { n: 0, dmg: 0, zn, t, d }; s.n++; s.dmg += W.dmg * (W.falloff && t > W.falloff ? Math.max(0.35, 1 - (t - W.falloff) * 0.14) : 1); sum.set(e, s); }
     }
+    if (W.silent && sum.size && Math.random() < 0.5) { const c = [...sum.keys()][0]; g.setTimer(0.8, () => { if (!g.put(g.s.inv, 'spears', 1, 0, true)) g.ui.hint('鱼叉还能用，收回来了'); }); if (c.def.boss) c.stagAcc += 20; }
     for (const [e, s] of sum) { const head = s.zn === 'head'; e.hurt(s.dmg * (head ? (it.id === 'shotgun' ? 2.4 : 2.0) : s.zn === 'legs' ? 0.85 : 1) * (0.88 + Math.random() * 0.24), { zone: s.zn, dir: s.d, weapon: it.id, poise: W.poise * s.n, dist: s.t }); g.s.hits++; }
   }
   swing(W) { this.slash = 0.001; this.cool = W.rate; this.g.audio.shot('knife'); }

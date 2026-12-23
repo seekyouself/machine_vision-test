@@ -1,12 +1,13 @@
 // Room loading, collision, navigation, fixed cameras, pre-rendered plates and the final post pass.
 import * as THREE from 'three';
-import { ROOMS } from './rooms.js';
+import { ROOMS, settle } from './rooms.js';
 import { itemModel, propModel, trunkModel } from './models.js';
 import { contact, overlay } from './fx.js';
 import { ITEMS } from './data.js';
 export { overlay };
 import { PLATES } from './plates.js';
 import VIS from './vis.json';
+import { FLOW } from './campaign.js';
 
 export const ASPECT = 16 / 9, NEAR = 0.1, FAR = 90;
 const gv = new THREE.Vector3(), loader = new THREE.TextureLoader();
@@ -62,8 +63,8 @@ export class World {
   fetch(k) { const p = this.plates[k]; return (p.job ??= Promise.all([loadTex(PLATES[k][0]), loadTex(PLATES[k][1], true)]).then(([c, d]) => { p.c = c; p.d = d; return p; })); }
   /** The backgrounds of a room. The rooms next door follow in the background, and whatever is further off is let go. */
   async need(id) {
-    const of = (r) => [...new Set(ROOMS[r].cams.map((c) => c.plate))], next = ROOMS[id].doors.filter((d) => d.to).map((d) => d.to.room), keep = new Set([id, ...next].flatMap(of));
-    for (const [k, p] of Object.entries(this.plates)) if (p.c && !keep.has(k) && !this.hold && p !== this.plates[this.cam?.plate]) { p.c.dispose(); p.d.dispose(); p.amb?.tex.dispose(); p.c = p.d = p.job = p.amb = null; }
+    const of = (r) => [...new Set(ROOMS[r].cams.map((c) => c.plate))].filter((k) => PLATES[k]), next = ROOMS[id].doors.filter((d) => d.to).map((d) => d.to.room), keep = new Set([id, ...next].flatMap(of));
+    const now = ROOMS[this.id]?.cams.map((c) => c.plate) ?? []; for (const [k, p] of Object.entries(this.plates)) if (p.c && !keep.has(k) && !this.hold && !now.includes(k)) { p.c.dispose(); p.d.dispose(); p.amb?.tex.dispose(); p.c = p.d = p.job = p.amb = null; }
     await Promise.all(of(id).map((k) => this.fetch(k))); for (const k of of(id)) { this.r.initTexture(this.plates[k].c); this.r.initTexture(this.plates[k].d); }
     (async () => { for (const r of next) for (const k of of(r)) { if (this.id !== id && this.id !== undefined && !this.hold) { await new Promise((q) => setTimeout(q, 60)); } await this.fetch(k); } })();
   }
@@ -72,11 +73,20 @@ export class World {
     const k = (this.kit = new Kit(this, this.scene)); this.def.build(k, state);
     const q = (this.plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), plateMat())); q.frustumCulled = false; q.renderOrder = -1000; this.scene.add(q);
     if (!this.def.catchers) this.floorCatcher(...this.def.bounds); for (const [x0, z0, x1, z1, y] of this.def.catchers ?? []) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
-    const [x0, z0, x1, z1] = this.def.bounds, t = 1;                 // outer limits
+    const [x0, z0, x1, z1] = this.def.bounds, t = 1; if (this.def.live) this.scene.fog.far = 90;   // outer limits
     for (const [x, z, w, d] of [[x0 - t / 2, (z0 + z1) / 2, t, z1 - z0 + 2], [x1 + t / 2, (z0 + z1) / 2, t, z1 - z0 + 2], [(x0 + x1) / 2, z0 - t / 2, x1 - x0 + 2, t], [(x0 + x1) / 2, z1 + t / 2, x1 - x0 + 2, t]]) k.solid(x, z, w, d);
     this.fill = new THREE.DirectionalLight('#c8d4e0', (this.def.fill ?? 0.55) * 1.7); this.scene.add(this.fill, this.fill.target);   // keeps figures readable from the camera side
     this.props = {}; for (const p of this.def.props ?? []) if (!state?.rooms?.[id]?.props?.[p.id]) this.addProp(p);
-    this.buildNav();
+    this.buildNav(); settle(this, this.def); if (this.def.live) this.mock();
+  }
+  /** A room nobody has photographed yet: floor, walls, furniture and door frames as plain solids. */
+  mock() {
+    const d = this.def, [x0, z0, x1, z1] = d.bounds, tone = ['#6b5a44', '#4c5560', '#7a7466', '#5e4a3a', '#4e564c', '#46523c', '#3c5a66', '#74807a', '#8c9494'][d.zone], m = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.02 }), wall = m(tone), low = m('#5a4c3a'), add = (g, q, x, y, z, ry = 0) => { const s = new THREE.Mesh(g, q); s.position.set(x, y, z); s.rotation.y = ry; s.receiveShadow = true; this.scene.add(s); return s; };
+    const n = Math.ceil((x1 - x0) / 0.5), k = Math.ceil((z1 - z0) / 0.5), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, k); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.floorY(p.getX(i), p.getZ(i))); g.computeVertexNormals(); add(g, m(new THREE.Color(tone).multiplyScalar(0.55)), 0, 0, 0); const grid = new THREE.GridHelper(Math.max(x1 - x0, z1 - z0) + 1, Math.ceil(Math.max(x1 - x0, z1 - z0)) + 1, '#1c1c1c', '#1c1c1c'); grid.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2); grid.material.transparent = true; grid.material.opacity = 0.35; if (d.open) this.scene.add(grid);
+    for (const c of this.cols.slice(0, -4)) { const h = Math.min(c.h, 2.7), y = this.floorY(c.x, c.z); add(new THREE.BoxGeometry(c.hw * 2, h, c.hd * 2), c.h > 1.3 ? wall : low, c.x, y + h / 2, c.z, Math.atan2(c.s, c.c)); }
+    for (const [x, z, w, l] of [[(x0 + x1) / 2, z0 - 0.06, x1 - x0 + 0.2, 0.1], [x0 - 0.06, (z0 + z1) / 2, 0.1, z1 - z0], [x1 + 0.06, (z0 + z1) / 2, 0.1, z1 - z0]]) add(new THREE.BoxGeometry(w, 2.7, l), wall, x, 1.35, z);
+    const door = m('#3a2616', 0.6), frame = m('#b09a6c', 0.5); for (const q of d.doors) { const s = q.at[1] > z1 - 0.4 && d.open, y = this.floorY(...q.at); if (s) add(new THREE.BoxGeometry(1.1, 0.02, 0.3), frame, q.at[0], y + 0.02, q.at[1]); else { add(new THREE.BoxGeometry(1.2, 2.15, 0.1), frame, q.at[0], y + 1.07, q.at[1], q.yaw); add(new THREE.BoxGeometry(1.0, 2.02, 0.16), door, q.at[0], y + 1.01, q.at[1], q.yaw); } }
+    const mark = m('#6f7f86', 0.4); for (const s of d.spots) if (!s.x && s.x !== 0 && !s.bare) add(new THREE.BoxGeometry(0.34, 0.8, 0.24), mark, s.at[0], this.floorY(...s.at) + 0.4, s.at[1], Math.atan2((x0 + x1) / 2 - s.at[0], (z0 + z1) / 2 - s.at[1]));
   }
   /** Shadows on a floor with steps and slopes: a fine sheet laid over floorY. */
   floorCatcher(x0, z0, x1, z1) {
@@ -88,8 +98,8 @@ export class World {
   beds(at, lit) { const u = this.plate.material.uniforms; at.forEach((b, i) => u.bed.value[i].set(...b)); u.lit.value.set(...lit); }
   addProp(p) { const m = propModel(p.kind), y = this.floorY(...p.pos); m.position.set(p.pos[0], y, p.pos[1]); m.rotation.y = p.pos[0] * 3; this.scene.add(m, contact(p.pos[0], y, p.pos[1], 0.42)); const col = { x: p.pos[0], z: p.pos[1], hw: 0.13, hd: 0.13, h: 1.2, c: 1, s: 0 }; this.cols.push(col); this.props[p.id] = { ...p, m, col, r: p.kind === 'gas' ? 0.20 : 0.15 }; }
   removeProp(id) { const p = this.props[id]; if (!p) return; p.m.removeFromParent(); this.cols.splice(this.cols.indexOf(p.col), 1); delete this.props[id]; this.buildNav(); }
-  addItem(it) { const m = itemModel(it.file ? 'file' : it.item); const g = new THREE.Group(); g.add(m); g.position.set(...it.pos); g.rotation.y = it.ry ?? 0; if (it.lay) m.rotation.z = Math.PI / 2; const s = it.scale ?? 1.25; m.scale.setScalar(s); this.scene.add(g); if (!it.lay) { const c = contact(0, 0.004, 0, 0.22 * s / 1.25 * (it.file ? 1.1 : 1), 0.5); g.add(c); }
-    const key = !it.file && ITEMS[it.item]?.type === 'key', top = new THREE.Box3().setFromObject(m).max.y - it.pos[1], w = spark(star(), key ? '#ffcf6a' : it.file ? '#bcd6ff' : '#fff4dc', key ? 1.7 : 1.35); w.position.set(0, Math.max(0.05, Math.min(0.30, top * 0.8)), 0); g.add(w); w.userData = { t: Math.random() * 2, key }; g.userData.glint = w; this.items[it.id] = g; }
+  addItem(it) { if (this.items[it.id]) return; const m = itemModel(it.file ? 'file' : it.item); const g = new THREE.Group(); g.add(m); g.position.set(...it.pos); g.rotation.y = it.ry ?? 0; if (it.lay) m.rotation.z = Math.PI / 2; const s = it.scale ?? 1.25; m.scale.setScalar(s); this.scene.add(g); if (!it.lay) { const c = contact(0, 0.004, 0, 0.22 * s / 1.25 * (it.file ? 1.1 : 1), 0.5); g.add(c); }
+    const key = !it.file && (it.item && ITEMS[it.item]?.type === 'key') || it.item === 'pouch', top = new THREE.Box3().setFromObject(m).max.y - it.pos[1], w = spark(star(), key ? '#ffcf6a' : it.file ? '#bcd6ff' : '#fff4dc', key ? 1.7 : 1.35); w.position.set(0, Math.max(0.05, Math.min(0.30, top * 0.8)), 0); g.add(w); w.userData = { t: Math.random() * 2, key }; g.userData.glint = w; this.items[it.id] = g; }
   /** Every item winks now and then: a slow glow, and a quick star that turns as it opens. */
   glints(dt) {
     for (const g of Object.values(this.items)) { const w = g.userData.glint; if (!w) continue; const u = w.userData, P = u.key ? 1.7 : 2.3; u.t = (u.t + dt) % P; const k = Math.min(1, u.t / 0.62), f = Math.sin(k * Math.PI), d = Math.max(1, w.getWorldPosition(gv).distanceTo(this.camera.position)), s = (0.10 + 0.26 * f) * Math.min(2.1, 0.55 + d * 0.17); w.scale.setScalar(s * (u.key ? 1.25 : 1)); w.material.opacity = 0.26 + 0.74 * f; w.material.rotation = k * 0.9;
@@ -131,9 +141,13 @@ export class World {
   buildNav() {
     const [x0, z0, x1, z1] = this.def.bounds, s = 0.25, w = Math.ceil((x1 - x0) / s), h = Math.ceil((z1 - z0) / s), g = new Uint8Array(w * h), p = new THREE.Vector3();
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { p.set(x0 + (i + 0.5) * s, 0, z0 + (j + 0.5) * s); const X = p.x, Z = p.z; for (const c of this.cols) { const dx = X - c.x, dz = Z - c.z, lx = Math.abs(dx * c.c - dz * c.s) - c.hw, lz = Math.abs(dx * c.s + dz * c.c) - c.hd; if (Math.hypot(Math.max(0, lx), Math.max(0, lz)) < 0.27) { g[j * w + i] = 1; break; } } }
-    this.nav = { x0, z0, s, w, h, g };
+    // the piece of floor everything happens on: the largest one that hangs together
+    const seen = new Int32Array(w * h), size = [0]; for (let c = 0; c < g.length; c++) if (!g[c] && !seen[c]) { const id = size.length, st = [c]; let k = 0; seen[c] = id; while (st.length) { const q = st.pop(), i = q % w, j = q / w | 0; k++; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, m = v * w + u; if (u >= 0 && v >= 0 && u < w && v < h && !g[m] && !seen[m]) { seen[m] = id; st.push(m); } } } size.push(k); }
+    const top = size.indexOf(Math.max(...size)); this.nav = { x0, z0, s, w, h, g, main: Uint8Array.from(seen, (v) => +(v === top && v > 0)) };
   }
   cell(p) { const n = this.nav; return [Math.max(0, Math.min(n.w - 1, Math.floor((p.x - n.x0) / n.s))), Math.max(0, Math.min(n.h - 1, Math.floor((p.z - n.z0) / n.s)))]; }
+  /** The nearest piece of floor that hangs together with the rest. */
+  nearest(x, z) { const n = this.nav; let b = [x, z], bd = 1e9; for (let c = 0; c < n.main.length; c++) if (n.main[c]) { const u = n.x0 + (c % n.w + 0.5) * n.s, v = n.z0 + ((c / n.w | 0) + 0.5) * n.s, d = Math.hypot(u - x, v - z); if (d < bd) { bd = d; b = [u, v]; } } return b; }
   open(p) { const [i, j] = this.cell(p); return !this.nav.g[j * this.nav.w + i]; }
   clear(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.12), p = { x: 0, z: 0 }; for (let i = 1; i < n; i++) { p.x = a.x + (b.x - a.x) * i / n; p.z = a.z + (b.z - a.z) * i / n; if (!this.open(p)) return false; } return true; }
   nearestOpen(i, j) { const { w, h, g } = this.nav; if (!g[j * w + i]) return [i, j]; for (let r = 1; r < 9; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const a = i + x, b = j + y; if (Math.max(Math.abs(x), Math.abs(y)) === r && a >= 0 && b >= 0 && a < w && b < h && !g[b * w + a]) return [a, b]; } return [i, j]; }
@@ -158,7 +172,13 @@ export class World {
   // ---- cameras
   /** How well a camera shows someone standing there: what the pre-computed grid says (0 to 8 parts of the body visible), a bonus where the
    *  camera is meant to be used, and a bonus for the one already running so that the picture does not flicker between two. */
-  camScore(c, p, at) { const v = VIS[this.id]?.[c.plate], z = c.zone, home = z && p.x >= z[0] && p.z >= z[1] && p.x <= z[2] && p.z <= z[3]; return (v ? +v[at] || 0 : home ? 8 : 0) + (home ? 3 : 0) + (c === this.cam ? 2.5 : 0); }
+  camScore(c, p, at) { if (c.eye && !c.zone) return this.frames(c, p) + (c === this.cam ? 1.2 : 0); const v = VIS[FLOW.rooms[this.id].old]?.[c.plate], z = c.zone, home = z && p.x >= z[0] && p.z >= z[1] && p.x <= z[2] && p.z <= z[3]; return (v ? +v[at] || 0 : home ? 8 : 0) + (home ? 3 : 0) + (c === this.cam ? 2.5 : 0); }
+  /** The same judgement worked out on the spot, for rooms without a grid: head and feet in the frame, nothing tall in between, not too far. */
+  frames(c, p) {
+    const e = (c.view ??= (() => { const f = new THREE.Vector3(...c.eye.look).sub(new THREE.Vector3(...c.eye.pos)).normalize(), r = f.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(); return { f, r, u: r.clone().cross(f), tx: Math.tan(c.eye.fovX * Math.PI / 360) }; })()), o = c.eye.pos, y0 = this.floorY(p.x, p.z); let s = 0, d = 0;
+    for (const y of [0.1, 0.9, 1.65]) { gv.set(p.x - o[0], y0 + y - o[1], p.z - o[2]); d = gv.dot(e.f); if (d > 0.7 && Math.abs(gv.dot(e.r) / d) < e.tx * 0.94 && Math.abs(gv.dot(e.u) / d) < e.tx / ASPECT * 0.94) s += 2; }
+    if (!s) return 0; const x = p.x - o[0], z = p.z - o[2], n = Math.hypot(x, z) || 1; if (this.cols.length && this.ray(p.x, p.z, -x / n, -z / n, 2.2) > Math.min(n, 60) - 0.1) s += 3; return s + Math.max(0, 3 - d / 5);
+  }
   updateCamera(p, force, dt = 0) {
     if (this.pin) { const c = this.def.cams.find((q) => q.plate === this.pin); return this.cam !== c && this.setCam(c); }   // a scene, or the second half of a fight, holds the camera
     this.camAge += dt; const [i, j] = this.cell(p), at = j * this.nav.w + i, cams = this.def.cams.filter((c) => !c.cine), now = this.cam ? this.camScore(this.cam, p, at) : -1; let c = null, best = -1;
@@ -168,14 +188,14 @@ export class World {
   }
   setCam(c) {
     this.cam = c; this.camAge = 0;
-    const p1 = this.plates[c.plate], { c: col, d, j } = p1; this.aim(j); if (!col) { this.plate.visible = false; this.look = null; this.fetch(c.plate).then(() => this.cam === c && this.setCam(c)); return true; }
+    const p1 = this.plates[c.plate], { c: col, d, j } = PLATES[c.plate] && !(c.eye && this.def.live) ? p1 : { j: c.eye }; this.aim(j); if (!col && j === c.eye) { this.plate.visible = false; this.look = null; this.scene.fog.color.set('#07090a'); return true; } if (!col) { this.plate.visible = false; this.look = null; this.fetch(c.plate).then(() => this.cam === c && this.setCam(c)); return true; }
     const u = this.plate.material.uniforms; this.plate.visible = true; u.map.value = col; u.depth.value = d; u.zn.value = j.near; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1);
     return true;
   }
   /** Put the live camera where the photograph was taken from. */
   aim(j) {
     this.camera.fov = 2 * Math.atan(Math.tan((j.fovX * Math.PI) / 360) / ASPECT) * 180 / Math.PI;
-    new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
+    if (j.pos) { this.camera.position.set(...j.pos); this.camera.up.set(0, 1, 0); this.camera.lookAt(...j.look); this.camera.scale.set(1, 1, 1); } else new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
     this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true);
     const u = this.plate?.material.uniforms; if (u) { const t = Math.tan(this.camera.fov * Math.PI / 360); this.camera.matrixWorld.extractBasis(u.rx.value, u.ry.value, u.rz.value); u.rx.value.multiplyScalar(t * ASPECT); u.ry.value.multiplyScalar(t); u.rz.value.negate(); u.eye.value.copy(this.camera.position); }
     this.fill.position.copy(this.camera.position); this.camera.getWorldDirection(this.fill.target.position).add(this.camera.position);

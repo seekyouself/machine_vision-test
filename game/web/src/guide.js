@@ -1,65 +1,75 @@
 // Where to go next: the list of things the night asks for, and the way there through doors.
 import { ROOMS } from './rooms.js';
 
-const got = (g, ...ids) => ids.some((id) => g.flag('got_' + id) || g.has(id) || g.s.box.some((s) => s?.id === id)), read = (g, id) => g.s.files.includes(id), been = (g, id) => !!g.s.visited[id];
-/** In order; the first that is not done is the one shown. done(g), room, words, and the thing in that room to point at. */
-const STEPS = [
-  [(g) => been(g, 'street'), 'street', '离开公寓楼：穿过走廊尽头的后门，到街上去'],
-  [(g) => got(g, 'carKey') || g.flag('sawTrunk') || g.flag('trunk'), 'street', '仓库钥匙被巡警拿走了。找到斑马线上的 17 号警车', { spot: 'trunk' }],
-  [(g) => got(g, 'carKey') || g.flag('trunk'), 'diner', '警车锁着。去街角的马洛餐馆找巡警布兰特', { item: 'd_key' }],
-  [(g) => g.flag('trunk'), 'street', '用车钥匙打开 17 号警车的后备箱', { spot: 'trunk' }],
-  [(g) => got(g, 'fuse') || g.flag('power'), 'storage', '回公寓走廊，用仓库钥匙打开仓库，找一根保险丝', { item: 's_fuse' }],
-  [(g) => g.flag('power'), 'street', '把保险丝装进街上的配电箱，给旅馆和药店送电', { spot: 'fuse' }],
-  [(g) => been(g, 'hotel'), 'hotel', '旅馆来电了。进去找一部能用的对讲机'],
-  [(g) => g.flag('side'), 'hotel', '用旅馆前台的对讲机呼叫渡轮', { spot: 'radio' }],
-  [(g) => got(g, 'serviceKey') || g.flag('sawSafe'), 'r206a', '侧门还有一道锁，钥匙在经理手里。坐电梯上二楼，去 206 室', { spot: 'safe' }],
-  [(g) => got(g, 'key203', 'serviceKey'), 'drug', '保险箱的密码，203 室的药剂师知道。去街对面的药店找 203 的钥匙', { item: 'dr_key' }],
-  [(g) => got(g, 'serviceKey') || read(g, 'corvin'), 'r203a', '用钥匙打开旅馆 203 室，看看科尔文留下了什么', { item: 'r3_note' }],
-  [(g) => got(g, 'serviceKey'), 'r206a', '回 206 室，照科尔文说的，看钥匙柜，打开保险箱', { spot: 'safe' }],
-  [(g) => been(g, 'garage'), 'garage', '用员工通道钥匙打开旅馆侧门，穿过旧城地下街，去停车场'],
-  [(g) => got(g, 'boltCutter') || g.flag('door_g4'), 'apartment', '坡道的栅栏用铁链锁着。从停车场上楼，去 304 室找断线钳', { item: 'a_bolt' }],
-  [(g) => been(g, 'plaza'), 'plaza', '剪断坡道的铁链，沿电车坡往上走，去海关广场'],
-  [(g) => been(g, 'police'), 'police', '从正门进海关宫。渡轮的人说，后门通上城'],
-  [(g) => g.flag('sawBronze') || g.flag('shutter'), 'police', '后门在大楼梯上面。看看是什么拦住了它', { door: 'po4' }],
-  [(g) => g.flag('shutter'), 'police', '铜门连着大厅里的公平秤，缺三枚官砝。先打开侦探室的卷帘，密码是大钟停下的时间', { spot: 'keypad' }],
-  [(g) => got(g, 'key301', 'chiefKey') || read(g, 'evidence') || g.flag('locker'), 'squad', '有一枚官砝在侦探室的证物柜里，密码换过了。搜一搜那里', { item: 'sq_key' }],
-  [(g) => got(g, 'chiefKey') || read(g, 'evidence') || g.flag('locker'), 'flat', '局长住在老公寓 301 室。他家里应该有办公室的钥匙', { item: 'fl_key' }],
-  [(g) => read(g, 'evidence') || g.flag('locker'), 'chief', '回分局，上楼梯，打开东回廊的局长办公室', { item: 'ch_memo' }],
-  [(g) => g.flag('locker'), 'squad', '照备忘录推算密码，打开侦探室的 C 号证物柜', { spot: 'locker' }],
-  [(g) => got(g, 'clockKey') || g.flag('bell'), 'chief', '大钟里的守灯人还捧着一枚官砝。上弦钥匙在局长室的茶几上', { item: 'ch_wind' }],
-  [(g) => read(g, 'figures') || g.flag('bell'), 'longroom', '守灯人几点当班？报关厅有大钟的说明', { item: 'lo_plaque' }],
-  [(g) => g.flag('bell'), 'clockroom', '去东回廊尽头的钟室，上弦，把钟拨到守灯人当班的时辰', { spot: 'clock' }],
-  [(g) => been(g, 'pyard'), 'pyard', '最后一枚官砝压在骑警院的吊机上。西回廊的门被撞开了，从那里下去'],
-  [(g) => g.flag('rider'), 'pyard', '骑警。引它到货网底下，再拉拉杆', { spot: 'lever' }],
-  [(g) => got(g, 'weightAnchor') || g.flag('scale'), 'pyard', '取下吊机上的锚', { spot: 'anchor' }],
-  [(g) => g.flag('scale'), 'police', '回大厅，把三枚官砝放上公平秤', { spot: 'scale' }],
-  [(g) => been(g, 'underpass'), 'police', '铜门开了。走上大楼梯，从后门去上城', { door: 'po4' }],
-  [(g) => been(g, 'atrium'), 'atrium', '穿过桥洞街上坡，再沿圣像街往东，去圣艾格尼丝医院。绿道的联络员把门禁卡留在了那里'],
-  [(g) => g.flag('ward'), 'hospital', '救护车出口要负责人的卡。C 病区在急诊后面，门上缠着铁链。断线钳可以从道具箱里取', { door: 'h2w' }],
-  [(g) => got(g, 'recordsKey', 'crank', 'theatreKey') || g.flag('drawer') || g.flag('matron'), 'ward', '护士长不在了。在 C 病区护士站找病案室的钥匙', { item: 'wa_key' }],
-  [(g) => got(g, 'crank', 'theatreKey') || g.flag('drawer') || g.flag('matron'), 'records', '急诊大厅北侧就是病案室。查转移记录，再找到冷柜的摇把', { item: 'rc_crank' }],
-  [(g) => got(g, 'liftKey', 'theatreKey') || g.flag('matron'), 'morgue', '去地下的停尸间，用摇把打开霍尔特的冷柜', { spot: 'drawer' }],
-  [(g) => got(g, 'theatreKey') || g.flag('matron'), 'kids', '用护士长的钥匙坐电梯，去封闭的二楼', { spot: 'xylo' }],
-  [(g) => got(g, 'staffCard') || g.flag('matron'), 'theatre', '手术室里有人在唱歌。穿过大厅和急诊，回三楼 C 病区', { spot: 'table' }],
-  [(g) => been(g, 'viaduct'), 'atrium', '拿到卡了。去大厅东侧的救护车出口。歌声停了，小心那些床', { door: 'at3' }],
-  [(g) => got(g, 'parkKey') || g.flag('door_vi2'), 'viaduct', '公园的铁门锁着。桥头有个检查站', { item: 'vi_key' }],
-  [(g) => been(g, 'sewer'), 'sewer', '穿过公园，下到地铁站，穿过列车和检修隧道，去三号渠'],
-  [(g) => got(g, 'pumpKey', 'valveWheel') || g.flag('drain'), 'sewer', '黄色阀门少了手轮。在渠边找泵房的钥匙', { item: 'w_key' }],
-  [(g) => got(g, 'valveWheel') || g.flag('drain'), 'pump', '泵房的门在检修隧道中段。进去找手轮', { item: 'pu_wheel' }],
-  [(g) => g.flag('drain'), 'sewer', '装上手轮，按值班表的顺序转动三只阀门', { spot: 'valveY' }],
-  [(g) => g.flag('leech'), 'basin', '水位降了。穿过沉淀池，去货运电梯', { spot: 'lever' }],
-  [(g) => g.flag('band'), 'intake', '坐电梯下去。在登记台登记', { spot: 'gate' }],
-  [(g) => got(g, 'form'), 'voss', '上面的人说要往里走。先看看环廊东南面，艾琳·沃斯的门牌', { item: 'vo_form' }],
-  [(g) => g.flag('subject'), 'lounge', '往里的门只认受试者。接待厅有登记台', { spot: 'sign' }],
-  [(g) => got(g, 'vial'), 'cold', '撤销申请要三样东西。第一样是他原来的血，在低温翼', { item: 'co_vial' }],
-  [(g) => g.flag('thaw'), 'cold', '出口冻住了。把温度升到四度', { spot: 'dial' }],
-  [(g) => g.flag('lights'), 'grow', '穿过温室去总控。四个种植区要全部亮起来', { spot: 'swA' }],
-  [(g) => g.flag('warden'), 'control', '在主控台登录，再把撤销申请交给艾琳', { spot: 'console' }],
-  [(g) => g.flag('revoked'), 'lab', '从总控的内部楼梯下到标本厅。在尽头的终端完成三方确认', { spot: 'revoke' }],
-  [(g) => g.flag('evac'), 'testroom', '04 号回来了。冻住它'],
-  [(g) => been(g, 'pier'), 'shaft', '四十五秒。穿过标本厅，去竖井东面的升降机', { door: 'sh7' }],
-  [(g) => g.flag('free'), 'pier', '上船'],
-  [() => false, 'pier', '上船', { door: 'pi2' }],
+const CARDS = ['blue', 'red', 'gold'];
+/** Has she something that opens this lock? A higher card opens every lower door. */
+export const holds = (g, k) => (CARDS.includes(k) ? CARDS.slice(CARDS.indexOf(k)).some((c) => g.has(c)) : g.has(k));
+export const boxed = (g, k) => g.s.box.some((s) => s?.id === k);
+/** Is this thing lying there now? */
+export const lies = (g, id, i) => !g.s.rooms[id]?.taken[i.id] && (!i.if || i.if(g));
+const got = (...ids) => (g) => ids.some((id) => g.flag('got_' + id)), f = (id) => (g) => g.flag(id), item = (id) => ({ item: id }), spot = (id) => ({ spot: id }), door = (id) => ({ door: id });
+/** In order; the first that is not done is the one shown: done(g), room, words, the thing in that room to point at. */
+export const STEPS = [
+  [f('machine'), 'apt304', '答录机的灯在闪', spot('machine')],
+  [got('handgun'), 'apt304', '带上配枪', item('apt304_handgun')],
+  [got('landlord'), 'office', '去一楼管理员室找备用钥匙', item('office_landlord')],
+  [got('crowbar'), 'storage', '用住户钥匙打开仓库，找撬棍', item('storage_crowbar')],
+  [f('door_a_win_alley'), 'a_win', '撬开二楼走廊尽头封死的窗', door('a_win_alley')],
+  [f('metJason'), 'diner', '从后巷穿过餐馆，去坎纳里街'],
+  [got('hotelKey'), 'drug', '去药店找旅馆的钥匙', item('drug_hotelKey')],
+  [got('boltCutter'), 'r206a', '打开旅馆经理室的保险箱', spot('safe')],
+  [f('door_tramhill_m_dock'), 'tramhill', '剪开购物中心卸货口的铁链', door('tramhill_m_dock')],
+  [f('photo'), 'm_dark', '保安把钥匙藏了起来。去二楼暗房，把照片洗出来', spot('trays')],
+  [got('guardKey'), 'm_dark', '钥匙在放大机里', spot('enlarger')],
+  [got('fuse'), 'm_tool', '去一楼五金店找保险丝', item('m_tool_fuse')],
+  [f('power'), 'm_power', '去地下配电室恢复供电', spot('board')],
+  [got('staffCard'), 'm_boss', '去三楼经理办公室拿员工卡', item('m_boss_staffCard')],
+  [got('chipA'), 'm_proj', '第一把电子密钥锁在放映室的片盒柜里', spot('cabinet')],
+  [(g) => g.flag('thawing') || g.flag('got_chipB'), 'm_cook', '第二把电子密钥冻在美食广场的冷库里', spot('thermo')],
+  [got('chipB'), 'm_cook', '等冷库化霜，拿第二把密钥', spot('freezer')],
+  [f('reaper1'), 'm_ring2', '回二楼回廊，去连廊'],
+  [f('twoKeys'), 'm_bridge', '把两把密钥插进连廊的控制面板', spot('panel')],
+  [f('sawSkywalk'), 'skywalk', '走过空中连廊'],
+  [f('shutter'), 'police', '打开电视台大厅西侧的卷帘', spot('keypad')],
+  [got('pressKey'), 'squad', '去新闻部找采访部的钥匙', item('squad_pressKey')],
+  [got('tape'), 'tv_arch', '在资料库里找出那盘假的天气带', spot('tapes')],
+  [f('relay'), 'tv_ctrl', '去导播室接好线，播放录像带', spot('patch')],
+  [got('towerKey'), 'chief', '去台长办公室找塔楼钥匙', item('chief_towerKey')],
+  [f('radio'), 'tv_roof', '从钟室上屋顶，接通电台', spot('antenna')],
+  [f('tvSquad'), 'tv_stud', '穿过演播厅，甩掉清理队'],
+  [f('traction'), 'pump', '去变电室恢复轨道供电', spot('pumps')],
+  [f('moved'), 's_disp', '去调度室扳道岔，把故障车厢挪开', spot('levers')],
+  [f('reaper2'), 'subway', '上站台'],
+  [f('sawShaft'), 's_shaft', '穿过车厢，从紧急竖井上去'],
+  [got('gardenKey'), 'pk_shed', '营地东边的铁网带电。先去工具房', item('pk_shed_gardenKey')],
+  [got('wireCutter'), 'pk_green', '去温室找军用剪', item('pk_green_wireCutter')],
+  [got('codeCard'), 'pk_tent', '去指挥帐篷，军官身上有译码卡', item('pk_tent_codeCard')],
+  [f('missile'), 'pk_tent', '译出电报，切断铁网的电', spot('cable')],
+  [f('quayOpen'), 'park', '回营地剪开铁网', door('park_quay')],
+  [got('aquaKey'), 'q_office', '去水族馆值班室找馆务钥匙', item('q_office_aquaKey')],
+  [got('valve'), 'sewer', '去蓄水池找缺了的手轮', item('sewer_valve')],
+  [f('drained'), 'q_ctrl', '在维生控制室按次序排水', spot('gates')],
+  [f('boss_aqua'), 'q_tank', '从排干的隧道进主水箱大厅'],
+  [f('infected'), 'q_sky', '过天桥去医院'],
+  [f('sawEr'), 'hospital', '去急诊大厅'],
+  [got('medCard'), 'h_xray', '有人把门禁卡吞了下去。去看X光片', spot('bodies')],
+  [got('reagentA'), 'records', '疫苗要三样原料：底液在病案室冷柜', item('records_reagentA')],
+  [got('reagentB'), 'pharm', '疫苗要三样原料：稳定剂在药房', item('pharm_reagentB')],
+  [got('reagentC'), 'ward', '疫苗要三样原料：抗体来自蓝腕带的病人', spot('beds')],
+  [got('mixed'), 'h_mix', '去配药间把三样原料配好', spot('scale')],
+  [f('vaccine'), 'h_chem', '把混合液放进化验室的离心机', spot('centrifuge')],
+  [f('dosed'), 'hospital', '还有一支疫苗。去急诊大厅找杰森', spot('jason')],
+  [f('liftPower'), 'h_dir', '去院长办公室找下去的权限', spot('model')],
+  [f('klein'), 'morgue', '去停尸房找一个不存在的日期', spot('drawers')],
+  [f('coldCode'), 'morgue', '冷库的密码就是那个日期', spot('lock')],
+  [got('blue'), 'h_cold', '在冷库里找到蓝卡', item('h_cold_blue')],
+  [f('airlock'), 'intake', '坐升降梯下去，通过气闸', spot('buttons')],
+  [got('red'), 'voss', '登录克莱因的终端，打印红卡', spot('terminal')],
+  [got('kstock'), 'cold', '去样本冷库取没有稀释的原液', spot('rack')],
+  [f('neg'), 'lab', '调好负压，打开内舱', spot('dials')],
+  [got('gold'), 'lab', '把原液放进分析仪验证', spot('analyser')],
+  [f('kane'), 'testroom', '去兵器测试舱'],
+  [() => false, 'l_rail', '去撤离站台'],
 ];
 export function objective(g) { const s = STEPS.find(([done]) => !done(g)); return { room: s[1], text: s[2], ...s[3] }; }
 
@@ -67,13 +77,12 @@ export function objective(g) { const s = STEPS.find(([done]) => !done(g)); retur
 export const unlocked = (g, d) => (!d.flag || g.flag(d.flag)) && (!d.key || g.flag('door_' + d.id));
 /** The doors to take from one room to another, locked ones avoided where there is another way. */
 export function way(g, from, to) {
-  if (from === to) return []; const best = {}, prev = {}, open = new Set(), node = (id, at) => { const s = ROOMS[id].split; return s && !g.flag(s.flag) ? id + '#' + s.side(...at) : id; }, room = (n) => n.split('#')[0];   // a room cut in two counts as two until its shutters are up
-  const p = g.player?.pos, S = node(from, p ? [p.x, p.z] : [0, 0]); best[S] = 0; open.add(S); let T = null;
+  if (from === to) return []; const best = { [from]: 0 }, prev = {}, open = new Set([from]);
   while (open.size) {
-    const id = [...open].reduce((a, b) => (best[a] <= best[b] ? a : b)); open.delete(id); if (room(id) === to) { T = id; break; }
-    for (const d of ROOMS[room(id)].doors) { if (!d.to || node(room(id), d.at) !== id) continue; const n = node(d.to.room, d.to.pos), c = best[id] + (d.flag === 'never' ? 900 : unlocked(g, d) ? 1 : d.key && (!d.flag || g.flag(d.flag)) && g.has(d.key) ? 1.2 : 40); if (c < (best[n] ?? Infinity)) { best[n] = c; prev[n] = { from: id, door: d }; open.add(n); } }
+    const id = [...open].reduce((a, b) => (best[a] <= best[b] ? a : b)); open.delete(id); if (id === to) break;
+    for (const d of ROOMS[id].doors) { const n = d.to.room, c = best[id] + (d.flag === 'never' ? 900 : unlocked(g, d) ? 1 : d.key && (!d.flag || g.flag(d.flag)) && holds(g, d.key) ? 1.2 : 40); if (c < (best[n] ?? Infinity)) { best[n] = c; prev[n] = { from: id, door: d }; open.add(n); } }
   }
-  if (!T) return null; const out = []; for (let r = T; r !== S; r = prev[r].from) out.unshift({ room: room(prev[r].from), door: prev[r].door }); return out;
+  if (!prev[to]) return null; const out = []; for (let r = to; r !== from; r = prev[r].from) out.unshift({ room: prev[r].from, door: prev[r].door }); return out;
 }
 /** What is left to pick up in a room that has been visited. */
-export const left = (g, id) => (ROOMS[id].items ?? []).filter((i) => !g.s.rooms[id]?.taken[i.id]).length;
+export const left = (g, id) => (ROOMS[id].items ?? []).filter((i) => lies(g, id, i)).length;

@@ -1,9 +1,9 @@
 // All menus. The status screen is one pre-rendered device; every pane is positioned over its windows.
 // Each modal takes named actions from Input until it resolves.
 import * as THREE from 'three';
-import { ITEMS, WEAPONS, FILES, BANDS, condition } from './data.js';
+import { ITEMS, WEAPONS, FILES, condition } from './data.js';
 import { AREAS, ROOMS } from './rooms.js';
-import { ART, DOORS, FRAME, LOGO, PAPER, PANEL, KEY, KEYON, DIALOG } from './art.js';
+import { ART, DOORS, FRAME, PAPER, PANEL, KEY, KEYON, DIALOG } from './art.js';
 import { PLATES } from './plates.js';
 import { left, unlocked } from './guide.js';
 
@@ -15,8 +15,8 @@ const clampLoop = (i, n) => ((i % n) + n) % n;
 export class UI {
   constructor(g, root) {
     this.g = g; this.root = root; this.stack = [];
-    const css = document.createElement('style'); css.textContent = Object.entries(ART).map(([k, u]) => `.art-${k}{background-image:url(${u})}`).join('') + Object.entries(DOORS).map(([k, u]) => `.door-${k}{background-image:url(${u})}`).join('') + `.kit{background-image:url(${FRAME})}.panel{background-image:url(${PANEL})}.keys .opt{background-image:url(${KEY})}.keys .opt.sel{background-image:url(${KEYON})}.msg{border-image-source:url(${DIALOG})}.logo{background-image:url(${LOGO})}.sheet{background-image:url(${PAPER})}`; document.head.append(css);
-    this.door = el('doorcut', '', root); this.fade = el('fade', '', root); this.hud = el('hud', '', root); this.hintBox = el('hint', '', root); this.promptBox = el('prompt', '', root); this.goalBox = el('goal', '', root); this.strug = el('struggle', '<b>连按任意键挣脱！</b><i></i>', root); this.wrist = el('wrist', '', root); this.count = el('count', '', root);
+    const css = document.createElement('style'); css.textContent = Object.entries(ART).map(([k, u]) => `.art-${k}{background-image:url(${u})}`).join('') + Object.entries(DOORS).map(([k, u]) => `.door-${k}{background-image:url(${u})}`).join('') + `.kit{background-image:url(${FRAME})}.panel{background-image:url(${PANEL})}.keys .opt{background-image:url(${KEY})}.keys .opt.sel{background-image:url(${KEYON})}.msg{border-image-source:url(${DIALOG})}.sheet{background-image:url(${PAPER})}`; document.head.append(css);
+    this.door = el('doorcut', '', root); this.fade = el('fade', '', root); this.hud = el('hud', '', root); this.hintBox = el('hint', '', root); this.promptBox = el('prompt', '', root); this.goalBox = el('goal', '', root); this.strug = el('struggle', '<b>连按任意键挣脱！</b><i></i>', root); this.bannerBox = el('banner', '', root); this.count = el('count', '', root);
     this.warm = el('warm', Object.keys(ART).map((k) => `<i class="art art-${k}"></i>`).join('') + Object.keys(DOORS).map((k) => `<i class="door-${k}"></i>`).join('') + '<i class="kit"></i><i class="sheet"></i><i class="panel"></i><b class="keys"><i class="opt"></i><i class="opt sel"></i></b>', root);   // decode the art before it is needed
   }
   // ---- plumbing
@@ -27,10 +27,10 @@ export class UI {
   async fadeTo(a, ms = 350) { this.fade.style.transition = `opacity ${ms}ms`; this.fade.style.opacity = a; await new Promise((r) => setTimeout(r, this.g.fast ? 0 : ms)); }
   hint(t) { this.hintBox.textContent = t; this.hintBox.classList.add('on'); clearTimeout(this.ht); this.ht = setTimeout(() => this.hintBox.classList.remove('on'), 1600); }
   struggle(on) { this.strug.classList.toggle('on', on); }
-  /** The band on her wrist: one ring for every right it holds. */
-  bandHtml() { const on = BANDS.filter(([f]) => this.g.flag(f)); return on.length ? `<span class="band">${on.map(([, c], i) => `<i style="--c:${c};inset:${i * 0.42}em"></i>`).join('')}</span>` : ''; }
+  /** Time and place, large, for a moment. */
+  banner(t, name) { const b = this.bannerBox; b.innerHTML = `<span>${t}</span><b>${name}</b>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
   updateHud() {
-    const T = this.g.s.evac > 0 ? this.g.s.evac.toFixed(1).padStart(4, '0') : '', B = ROOMS[this.g.s.room]?.area === 4 ? this.bandHtml() : ''; if (T !== this.countT) { this.count.textContent = this.countT = T; this.count.classList.toggle('low', this.g.s.evac < 10); } if (B !== this.wristT) this.wrist.innerHTML = this.wristT = B;
+    const T = this.g.s.evac > 0 && !this.g.s.hold ? this.g.s.evac.toFixed(1).padStart(4, '0') : ''; if (T !== this.countT) { this.count.textContent = this.countT = T; this.count.classList.toggle('low', this.g.s.evac < 10); }
     const g = this.g, p = g.player, it = g.equipped(), W = it && WEAPONS[it.id]; const show = p.aimT > 0 && W; this.hud.classList.toggle('on', !!show);
     if (show) { const t = W.melee ? ITEMS[it.id].name : `${ITEMS[it.id].name}　<b>${it.mag}</b> / ${g.count(W.ammo)}${p.reload > 0 ? '　装填中…' : ''}`; if (t !== this.hudT) this.hud.innerHTML = this.hudT = t; }
     if (p.grab) this.strug.lastChild.style.width = Math.min(100, (p.grab.esc ?? 0) * 100) + '%'; else if (this.strug.classList.contains('on')) this.struggle(false);
@@ -47,8 +47,8 @@ export class UI {
   device(cls, tab = -1) {
     const g = this.g, n = el('kit ' + cls, `<div class="pane portrait"><canvas width="176" height="218"></canvas></div><div class="pane ecg"><canvas width="324" height="180"></canvas><b></b><em></em></div><div class="pane equip"></div><div class="pane main"></div><div class="pane text"><p></p></div><div class="pane tray"></div><nav>${['物品', '文件', '地图', '关闭'].map((t) => `<b title="${t}"><u></u></b>`).join('')}</nav>`), q = (s) => n.querySelector(s);
     const D = { n, q, main: q('.main'), text: q('.text p'), tray: q('.tray'), tabs: [...q('nav').children], spin: null };
-    D.slots = g.s.inv.map(() => el('slot', '', D.tray)); D.setTab = (i) => D.tabs.forEach((b, k) => b.classList.toggle('sel', k === i)); D.setTab(tab);
-    D.status = () => { const c = condition(g.s.hp), e = g.equipped(), pz = g.s.poison; const w = q('.ecg b'); w.textContent = pz ? '中毒' : c.name; q('.ecg em').textContent = pz ? '毒素扩散' : COND[c.name]; q('.ecg').style.color = pz ? '#b77af0' : c.c; q('.equip').innerHTML = e ? `${this.art(e.id)}<span>${e.mag ?? ''}</span>` : '<s>空手</s>'; if (this.bandHtml()) q('.equip').insertAdjacentHTML('beforeend', `<em>${this.bandHtml()}${BANDS.filter(([f]) => g.flag(f)).at(-1)[2]}</em>`); };
+    D.slots = g.s.inv.map(() => el('slot', '', D.tray)); for (let i = g.s.inv.length; i < 8; i++) el('slot shut', '', D.tray); D.setTab = (i) => D.tabs.forEach((b, k) => b.classList.toggle('sel', k === i)); D.setTab(tab);
+    D.status = () => { const c = condition(g.s.hp), e = g.equipped(), pz = g.s.poison; const w = q('.ecg b'); w.textContent = pz ? '中毒' : c.name; q('.ecg em').textContent = pz ? '毒素扩散' : COND[c.name]; q('.ecg').style.color = pz ? '#b77af0' : c.c; q('.equip').innerHTML = e ? `${this.art(e.id)}<span>${e.mag ?? ''}</span>` : '<s>空手</s>'; };
     D.fill = (sel = -1, comb = -1) => D.slots.forEach((d, i) => { d.innerHTML = this.slotHtml(g.s.inv[i]); d.className = 'slot' + (i === sel ? ' sel' : '') + (i === g.s.equip ? ' equip' : '') + (i === comb ? ' comb' : ''); });
     D.say = (t, cls = '') => { D.text.textContent = t; D.text.className = cls; };
     this.portrait(q('.portrait canvas')); D.status(); D.fill();
@@ -92,14 +92,6 @@ export class UI {
       const draw = () => { w.forEach((d, i) => { d.children[1].textContent = v[i]; d.classList.toggle('sel', i === s); }); o.forEach((d, i) => d.classList.toggle('sel', s === n + i)); }, end = (ok) => { this.snd(ok ? 'ok' : 'cancel'); this.close(); r(ok ? v.join('') : null); };
       this.open(node, (a) => { if (a === 'left') s = (s + n + 1) % (n + 2); else if (a === 'right') s = (s + 1) % (n + 2); else if (a === 'up' || a === 'down') { if (s >= n) return; v[s] = (v[s] + (a === 'up' ? 1 : 9)) % 10; } else if (a === 'act') { if (s === n + 1) return end(false); if (s === n || s === n - 1) return end(true); s++; } else if (['back', 'aim', 'pause'].includes(a)) return end(false); else return; this.snd('move'); draw(); }); draw(); });
   }
-  /** Pouring between unmarked flasks: pick one, then where to pour it. Resolves true once done(v) holds. */
-  flasks(size, start, done) {
-    return new Promise((r) => { const n = size.length, v = [...start]; let s = 0, from = -1, moves = 0; const node = el('msg pick flasks', '<p></p><div class="wheels"></div><div class="opts"></div>'), p = node.firstChild, box = node.querySelector('.wheels'), opts = node.querySelector('.opts');
-      const w = size.map((c, i) => { const d = el('flask', `<div style="height:${2.6 + c * 0.72}em"><i></i></div><b>${c} 份</b>`, box); d.onmouseenter = () => { s = i; draw(); }; d.onmousedown = (e) => { pt(e); s = i; act(); }; return d; }), o = ['启动离心机', '倒回去重来', '算了'].map((t, i) => { const d = el('opt', t, opts); d.onmouseenter = () => { s = n + i; draw(); }; d.onmousedown = (e) => { pt(e); s = n + i; act(); }; return d; });
-      const draw = () => { w.forEach((d, i) => { d.classList.toggle('sel', i === s); d.classList.toggle('from', i === from); d.querySelector('i').style.height = v[i] / size[i] * 100 + '%'; }); o.forEach((d, i) => d.classList.toggle('sel', s === n + i)); p.textContent = from >= 0 ? `把 ${size[from]} 份瓶倒进哪一只？` : moves ? '选一只量瓶，再选要倒进哪里。五份瓶里要正好剩一份。' : '选一只量瓶，再选要倒进哪里。'; };
-      const end = (ok) => { this.snd(ok ? 'ok' : 'cancel'); this.close(); r(ok); }, act = () => { if (s < n) { if (from < 0) { if (!v[s]) return this.snd('deny'); from = s; this.snd('ok'); } else { if (from !== s) { const k = Math.min(v[from], size[s] - v[s]); v[from] -= k; v[s] += k; moves++; this.snd('splash'); } from = -1; } return draw(); } if (s === n) { if (done(v)) return end(true); this.snd('deny'); p.textContent = '份量不对。离心机的红灯闪了一下。'; return; } if (s === n + 1) { v.splice(0, n, ...start); from = -1; moves = 0; this.snd('splash'); return draw(); } end(false); };
-      this.open(node, (a) => { if (a === 'left') s = (s + n + 2) % (n + 3); else if (a === 'right') s = (s + 1) % (n + 3); else if (a === 'down' && s < n) s = n; else if (a === 'up' && s >= n) s = 0; else if (a === 'act') return act(); else if (['back', 'aim', 'pause'].includes(a)) { if (from >= 0) { from = -1; return draw(); } return end(false); } else return; this.snd('move'); draw(); }); draw(); });
-  }
   /** "Take it?" shown on the device with the object turning in the window. Resolves true to take. */
   /** A row of things to touch and a row of answers. act(i, end, node) decides what a touch does; without it the touch is the answer. Resolves null when she steps back. */
   board(cls, title, cells, opts, { start = 0, act, onSel } = {}) {
@@ -108,16 +100,8 @@ export class UI {
       const all = [...cells.map((c) => el('cell', c, box)), ...opts.map((t) => el('opt', t, row))]; all.forEach((d, i) => { d.onmouseenter = () => { if (s !== i) { s = i; draw(); } }; d.onmousedown = (e) => { pt(e); s = i; hit(); }; });
       this.open(node, (a) => { if (a === 'left') s = (s + N - 1) % N; else if (a === 'right') s = (s + 1) % N; else if (a === 'down' && s < n) s = n; else if (a === 'up' && s >= n) s = start; else if (a === 'act') return hit(); else if (['back', 'aim', 'pause'].includes(a)) { this.snd('cancel'); return end(null); } else return; this.snd('move'); draw(); }); draw(); });
   }
-  /** The great clock: which full hour? */
-  async clock() { const R = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ'], i = await this.board('clockface', '把时针拨到几点？', R.map((t, i) => `<b style="transform:rotate(${(i + 1) * 30}deg) translateY(-6.5em) rotate(${-(i + 1) * 30}deg)">${t}</b>`), ['算了'], { start: 3, onSel: (i, n) => { n.querySelector('p').textContent = i < 12 ? `把时针拨到 ${i + 1} 点？` : '把时针拨到几点？'; if (i < 12) n.style.setProperty('--h', (i + 1) * 30 + 'deg'); } }); return i == null ? null : i + 1; }
-  /** Four coloured bars, four notes. */
-  xylo() { let v = ''; const C = [['R', '#a8352a', '红'], ['Y', '#c99a33', '黄'], ['G', '#4b8a4c', '绿'], ['B', '#3d6d9c', '蓝']]; return this.board('xylobars', '敲四下。', C.map(([, c, t], i) => `<b style="background:${c};height:${10 - i * 1.3}em"></b><span>${t}</span>`), ['算了'], { act: (i, end, node) => { if (v.length > 3) return; v += C[i][0]; this.g.audio.bar(i); const d = node.querySelectorAll('.cell')[i]; d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); node.querySelector('p').innerHTML = [...v].map((k) => `<i style="background:${C.find((q) => q[0] === k)[1]}"></i>`).join('') + '<i></i>'.repeat(4 - v.length); if (v.length === 4) setTimeout(() => end(v), this.g.fast ? 0 : 650); } }); }
   /** One pillar of the grow hall: what burns now, and what this switch turns over. Resolves true when she throws it. */
   async lamps(me, on, flips) { const r = await this.choiceWith(`<div class="cells beds">${on.map((v, i) => `<div class="cell${v ? ' lit' : ''}"><b></b><span>${'ABCD'[i]} 区</span><u>${flips.includes(i) ? '⇅' : ''}</u></div>`).join('')}</div>`, `${'ABCD'[me]} 区灯柱。扳下开关？`, ['扳下', '算了']); return r === 0; }
-  /** The cold-room thermostat: null or the place of the pointer (0 is where it stands). */
-  dial() { return this.board('thermo', '把恒温器拨到哪一档？', ['−20', '+4', '+30'].map((t) => `<b>${t}</b><span>℃</span>`), ['算了'], { onSel: (i, n) => { if (i < 3) n.style.setProperty('--h', [-52, 0, 52][i] + 'deg'); } }); }
-  /** The King's Beam: which weight goes on the pan? -1 for none. */
-  async scale(on, have) { const T = ['鱼', '灯', '锚'], n = on.filter(Boolean).length, i = await this.board('beam', '放哪一枚砝码？', ['weightFish', 'weightLamp', 'weightAnchor'].map((id, k) => `<div class="${on[k] ? 'on' : have[k] ? '' : 'none'}">${on[k] || have[k] ? this.art(id) : ''}</div><span>${T[k]}${on[k] ? '　已放上' : have[k] ? '' : '　还没有'}</span>`), ['算了'], { start: Math.max(0, have.findIndex(Boolean)), act: (k, end) => { if (on[k] || !have[k]) return this.snd('deny'); end(k); }, onSel: (_, d) => d.style.setProperty('--h', -9 + n * 3 + 'deg') }); return i ?? -1; }
   choiceWith(html, q, opts) { const p = this.choice(q, opts); this.stack.at(-1).node.querySelector('p').insertAdjacentHTML('afterend', html); this.stack.at(-1).node.classList.add('board'); return p; }
   pickup(id, n) {
     return new Promise((r) => { const D = this.device('take', 0), I = ITEMS[id]; D.main.innerHTML = `<div class="big">${this.art(id)}</div><div class="side"><h3>${I.name}${n > 1 && I.type !== 'weapon' ? `<small>× ${n}</small>` : ''}</h3><p class="desc">${I.desc}</p></div>`; D.spin = id; D.text.innerHTML = `要拿走 <b>${I.name}</b> 吗？`; const box = el('yn', '', D.q('.text')); let s = 0;
@@ -160,9 +144,9 @@ export class UI {
         if (tab === 1) { const id = g.s.files[fi]; if (id) await this.read(id); return; } if (D.spin) return back();
         const it = rs >= 0 ? { id: g.s.ring[rs] } : g.s.inv[sel];
         if (comb >= 0) { const r = g.combine(comb, sel); comb = -1; this.snd(r ? 'ok' : 'deny'); if (!r) note = '这两样东西没法组合。'; return draw(); }
-        if (cmds) { const c = cmds[ci][1]; cmds = null; c(); return draw(); }
+        if (cmds) { const c = cmds[ci][1]; cmds = null; c(); if (n.isConnected) draw(); return; }
         if (!it) return this.snd('deny'); const I = ITEMS[it.id]; cmds = []; ci = 0; this.snd('ok');
-        if (I.type === 'weapon') cmds.push([sel === g.s.equip ? '卸下' : '装备', () => { g.equip(sel === g.s.equip ? null : sel); this.snd('slot'); }]); if (I.type === 'heal') cmds.push(['使用', () => { const r = g.useHeal(sel); this.snd(r ? 'heal' : 'deny'); if (!r) note = '现在没有必要使用。'; }]); if (I.type === 'key') cmds.push(['使用', () => { note = '在对应的地方按调查键就会用上。'; this.snd('deny'); }]);
+        if (I.type === 'weapon') cmds.push([sel === g.s.equip ? '卸下' : '装备', () => { g.equip(sel === g.s.equip ? null : sel); this.snd('slot'); }]); if (I.type === 'heal') cmds.push(['使用', () => { const r = g.useHeal(sel); this.snd(r ? 'heal' : 'deny'); if (!r) note = '现在没有必要使用。'; }]); if (it.id === 'flash') cmds.push(['使用', () => { this.close(); res(); g.useFlash(); }]); if (I.use) cmds.push(['给自己用', () => { this.snd('heal'); g.useSedative(); note = '烧退下去了。心跳慢了下来。'; }]); else if (I.type === 'key') cmds.push(['使用', () => { note = '在对应的地方按调查键就会用上。'; this.snd('deny'); }]);
         cmds.push(['检视', () => { D.spin = it.id; D.rot = 0; }]); if (rs < 0) cmds.push(['组合', () => (comb = sel)]); draw();
       };
       const back = () => { if (D.spin) { D.spin = null; draw(); } else if (cmds) { cmds = null; draw(); } else if (comb >= 0) { comb = -1; draw(); } else { this.close(); res(); } this.snd('cancel'); };
@@ -170,7 +154,7 @@ export class UI {
         if (a === 'inv' || a === 'run') { if (D.spin || cmds || comb >= 0) return back(); tab = (tab + 1) % 3; this.snd('slot'); return draw(); } if (a === 'back' || a === 'aim' || a === 'pause') return back(); if (a === 'map') { tab = 2; return draw(); } if (a === 'act') return ok();
         if (D.spin) { if (a === 'left') D.rot -= 1.5; if (a === 'right') D.rot += 1.5; return; }
         const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a]; if (!d) return; this.snd('move');
-        if (tab === 1) fi = Math.max(0, Math.min(g.s.files.length - 1, fi + d[0] + d[1] * 2)); else if (cmds) ci = (ci + d[1] + cmds.length) % cmds.length; else if (rs >= 0) { if (d[0] > 0 && rs === g.s.ring.length - 1) { rs = -1; sel &= 6; } else rs = Math.max(0, rs + d[0]); } else if (d[0] < 0 && !(sel % 2) && comb < 0 && g.s.ring.length) rs = g.s.ring.length - 1; else { const x = Math.max(0, Math.min(1, (sel % 2) + d[0])), y = Math.max(0, Math.min(3, (sel >> 1) + d[1])); sel = y * 2 + x; } draw();
+        if (tab === 1) fi = Math.max(0, Math.min(g.s.files.length - 1, fi + d[0] + d[1] * 2)); else if (cmds) ci = (ci + d[1] + cmds.length) % cmds.length; else if (rs >= 0) { if (d[0] > 0 && rs === g.s.ring.length - 1) { rs = -1; sel &= 6; } else rs = Math.max(0, rs + d[0]); } else if (d[0] < 0 && !(sel % 2) && comb < 0 && g.s.ring.length) rs = g.s.ring.length - 1; else { const x = Math.max(0, Math.min(1, (sel % 2) + d[0])), y = Math.max(0, Math.min(g.s.inv.length / 2 - 1, (sel >> 1) + d[1])); sel = y * 2 + x; } draw();
       });
       D.tabs.forEach((b, i) => (b.onmousedown = (e) => { pt(e); if (i === 3) { D.spin = cmds = null; comb = -1; return back(); } D.spin = cmds = null; comb = -1; tab = i; this.snd('slot'); draw(); })); draw();
     });
@@ -216,24 +200,24 @@ export class UI {
       const D = this.device('boxui', 0), N = 7; D.main.innerHTML = '<div class="boxgrid"></div>'; const Bx = D.main.firstChild; let side = 0, i = 0, j = 0, note = '';
       const total = () => Math.max(28, Math.ceil((g.s.box.length + 1) / N) * N);
       const move = () => { const it = side ? g.s.box[j] : g.s.inv[i]; if (!it) return this.snd('deny'); if (side ? g.fromBox(j) : g.toBox(i)) this.snd('slot'); else { this.snd('deny'); note = '身上放不下了。'; } draw(); };
-      const draw = () => { D.status(); D.fill(side ? -1 : i); Bx.innerHTML = ''; for (let k = 0; k < total(); k++) { const d = el('slot' + (side && k === j ? ' sel' : ''), this.slotHtml(g.s.box[k]), Bx); d.onmousedown = (e) => { pt(e); side = 1; j = k; move(); }; } const it = side ? g.s.box[j] : g.s.inv[i]; D.say(note || (it ? `${side ? '取出' : '存入'}：${ITEMS[it.id].name}　${ITEMS[it.id].desc}` : side ? '道具箱里的空位。' : '身上的空位。')); note = ''; Bx.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); };
+      const draw = () => { D.status(); D.fill(side ? -1 : i); Bx.innerHTML = ''; for (let k = 0; k < total(); k++) { const d = el('slot' + (side && k === j ? ' sel' : ''), this.slotHtml(g.s.box[k]), Bx); d.onmousedown = (e) => { pt(e); side = 1; j = k; move(); }; } const it = side ? g.s.box[j] : g.s.inv[i]; D.say(note || (it ? `${side ? '取出' : '存入'}：${ITEMS[it.id].name}　${ITEMS[it.id].desc}` : side ? '储物箱里的空位。' : '身上的空位。')); note = ''; Bx.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); };
       D.slots.forEach((d, k) => (d.onmousedown = (e) => { pt(e); side = 0; i = k; move(); })); const quit = () => { this.snd('box'); this.close(); res(); }; D.tabs[3].onmousedown = (e) => { pt(e); quit(); };
-      const toBox = (col) => { side = 1; j = Math.min(i >> 1, Math.floor(total() / N) - 1) * N + col; }, toInv = (col) => { side = 0; i = Math.min(3, (j / N) | 0) * 2 + col; };
+      const toBox = (col) => { side = 1; j = Math.min(i >> 1, Math.floor(total() / N) - 1) * N + col; }, toInv = (col) => { side = 0; i = Math.min(g.s.inv.length / 2 - 1, (j / N) | 0) * 2 + col; };
       this.open(D.n, (a) => { if (a === 'back' || a === 'aim' || a === 'inv' || a === 'pause') return quit(); if (a === 'act') return move();
-        if (!side) { if (a === 'left') i % 2 ? i-- : toBox(N - 1); else if (a === 'right') i % 2 ? toBox(0) : i++; else if (a === 'up' && i > 1) i -= 2; else if (a === 'down' && i < 6) i += 2; }
+        if (!side) { if (a === 'left') i % 2 ? i-- : toBox(N - 1); else if (a === 'right') i % 2 ? toBox(0) : i++; else if (a === 'up' && i > 1) i -= 2; else if (a === 'down' && i < g.s.inv.length - 2) i += 2; }
         else if (a === 'left') j % N ? j-- : toInv(1); else if (a === 'right') j % N < N - 1 ? j++ : toInv(0); else if (a === 'up' && j >= N) j -= N; else if (a === 'down' && j + N < total()) j += N; this.snd('move'); draw(); }); this.snd('box'); draw(); });
   }
   async slots(mode) {
     const g = this.g, L = g.saveList(), P = this.panel('saves', mode === 'save' ? '记录进度' : '读取进度', mode === 'save' ? '存档' : '读档'), row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
-    return this.menu(P.n, L.map((s, i) => `<em>${String(i + 1).padStart(2, '0')}</em>${s ? s.name.split(' ')[0] : '<s>空</s>'}`), { onSel: (i) => { const s = L[i]; P.body.innerHTML = s ? `${this.photo(s.room)}<dl>${row('地点', s.name)}${row('用时', s.time)}${row('记录', `第 ${s.saves} 次`)}${row('日期', s.date)}</dl>` : '<div class="empty">这一格还没有记录</div>'; P.note(mode === 'save' ? (s ? '这一格有记录了。再写一次会盖掉它。' : '每次记录消耗一条打字机色带。') : s?.goal ? `目标：${s.goal}` : ''); } });
+    return this.menu(P.n, L.map((s, i) => `<em>${String(i + 1).padStart(2, '0')}</em>${s ? s.name.split(' ')[0] : '<s>空</s>'}`), { onSel: (i) => { const s = L[i]; P.body.innerHTML = s ? `${this.photo(s.room)}<dl>${row('地点', s.name)}${row('用时', s.time)}${row('记录', `第 ${s.saves} 次`)}${row('日期', s.date)}</dl>` : '<div class="empty">这一格还没有记录</div>'; P.note(mode === 'save' ? (s ? '这一格有记录了。再写一次会盖掉它。' : '每次记录用掉一盘空白磁带。') : s?.goal ? `目标：${s.goal}` : ''); } });
   }
 
   // ---- pages on the panel
   async controls() {
     const P = this.panel('ctl', '操作说明', '手册'), k = (...c) => c.map((q) => `<kbd>${q}</kbd>`).join(''), row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`, pages = [
-      [`<table>${row(k('W', 'S'), '前进 / 后退')}${row(k('A', 'D'), '原地转身')}${row(k('Shift'), '按住跑')}${row(k('Q'), '快速转身 180°')}${row(k('E', 'J', '回车'), '调查、开门、拾取')}</table><table>${row(k('K', '空格', '右键'), '按住举枪')}${row(k('E', 'J', '左键'), '举枪时射击')}${row(k('W', 'S'), '举枪时瞄准上方 / 下方')}${row(k('R'), '装填')}${row(k('Tab'), '物品、文件')}${row(k('M'), '地图')}${row(k('Esc'), '暂停')}</table>`, '坦克操作：前进永远是角色面朝的方向，和镜头无关。'],
-      [`<table>${row(k('左摇杆'), '移动、转身')}${row(k('X'), '按住跑')}${row(k('LB'), '快速转身')}${row(k('A'), '调查 / 射击')}</table><table>${row(k('RT'), '按住举枪')}${row(k('RB'), '装填')}${row(k('Y'), '物品栏')}${row(k('BACK'), '地图')}${row(k('START'), '暂停')}</table>`, '手柄插上后按任意键即可使用。'],
-      ['<ul><li>近距离向上瞄准可以爆头；向下打腿，普通僵尸会断腿变成爬行的。</li><li>被抓住时连按调查键挣脱。挣脱以后，它会愣上好几秒。</li><li>会闪光的都能拿走：<b>金色</b>是钥匙和机关道具，<b>白色</b>是补给，<b>蓝色</b>是文件。</li><li>拿到钥匙，记得回头试试以前锁着的门。地图上会写着哪扇门要哪把钥匙。</li><li>地图里红色的房间还有东西没拿，蓝色的已经搜完。</li></ul>', '金色虚线是该走的路。不想要指引，可以在设置里关掉。']];
+      [`<table>${row(k('W', 'S'), '前进 / 后退')}${row(k('A', 'D'), '原地转身')}${row(k('Shift'), '按住跑')}${row(k('Q'), '快速转身 180°')}${row(k('E', 'J', '回车'), '调查、开门、拾取')}</table><table>${row(k('K', '空格', '右键'), '按住举枪')}${row(k('E', 'J', '左键'), '举枪时射击')}${row(k('W', 'S'), '举枪时瞄准上方 / 下方')}${row(k('R'), '装填')}${row(k('F'), '强光弹')}${row(k('Tab'), '物品、文件')}${row(k('M'), '地图')}${row(k('Esc'), '暂停')}</table>`, '坦克操作：前进永远是角色面朝的方向，和镜头无关。'],
+      [`<table>${row(k('左摇杆'), '移动、转身')}${row(k('X'), '按住跑')}${row(k('LB'), '快速转身')}${row(k('A'), '调查 / 射击')}</table><table>${row(k('RT'), '按住举枪')}${row(k('RB'), '装填')}${row(k('R3'), '强光弹')}${row(k('Y'), '物品栏')}${row(k('BACK'), '地图')}${row(k('START'), '暂停')}</table>`, '手柄插上后按任意键即可使用。'],
+      ['<ul><li>近距离向上瞄准可以爆头；向下打腿，普通僵尸会断腿变成爬行的。</li><li>被抓住时连按调查键挣脱。挣脱以后，它会愣上好几秒。</li><li>会闪光的都能拿走：<b>金色</b>是钥匙和机关道具，<b>白色</b>是补给，<b>蓝色</b>是文件。</li><li>死在首领手里，可以从门口重来。</li><li>拿到钥匙，记得回头试试以前锁着的门。地图上会写着哪扇门要哪把钥匙。</li><li>地图里红色的房间还有东西没拿，蓝色的已经搜完。</li></ul>', '金色虚线是该走的路。不想要指引，可以在设置里关掉。']];
     for (let s = 0; ;) { s = await this.menu(P.n, ['键盘和鼠标', '手柄', '要点', '返回'], { start: s, onSel: (i) => { const p = pages[Math.min(i, 2)]; if (i < 3) { P.body.innerHTML = p[0]; P.note(p[1]); } } }); if (s < 0 || s === 3) return; }
   }
   async settings() {
@@ -243,14 +227,14 @@ export class UI {
     const show = (i) => { if (i > 4) { P.body.innerHTML = ''; return P.note('左右键调整，设置会自动保存。'); } const n = i < 2 ? 10 : i === 2 ? 3 : 1, on = Math.round(lv[i]() * n); P.body.innerHTML = `<h3>${names[i]}</h3><div class="gauge">${Array.from({ length: n }, (_, k) => `<i class="${k < on ? 'on' : ''}"></i>`).join('')}</div><strong>${val[i]()}</strong>${i === 1 || i === 2 ? this.photo(g.s.room) : ''}`; if (i === 1) P.body.querySelector('.photo').style.filter = `brightness(${o.bright})`; P.note(say[i]); };
     for (let s = 0; ;) { s = await this.menu(P.n, [...names.map((t, i) => () => `${t}<i>${val[i]()}</i>`), '返回'], { start: s, onSide: step, onSel: show }); if (s < 0 || s === 5) return; if (s === 2) { o.q = (o.q + 1) % 3; g.applyOptions(); } else if (s > 2) step(s, 1); }
   }
-  title() { const has = this.g.saveList().some(Boolean); return this.menu(el('screen title', '<div class="logo"></div><div class="keys menu"></div><small>方向键选择　回车确认</small>'), ['新游戏', has ? '读取进度' : '<s>读取进度</s>', '操作说明', '设置'], { cancel: false, start: has ? 1 : 0 }); }
+  title() { const has = this.g.saveList().some(Boolean); return this.menu(el('screen title', '<h1 class="mark">黑水市</h1><div class="keys menu"></div><small>方向键选择　回车确认</small>'), ['新游戏', has ? '读取进度' : '<s>读取进度</s>', '操作说明', '设置'], { cancel: false, start: has ? 1 : 0 }); }
   pause(start = 0) {
     const g = this.g, P = this.panel('pausem', '暂停', '菜单'), c = condition(g.s.hp), n = Object.keys(g.s.visited).length, N = Object.keys(ROOMS).length;
     P.body.innerHTML = `${this.photo(g.s.room)}<dl><dt>地点</dt><dd>${ROOMS[g.s.room].name}</dd><dt>状态</dt><dd style="color:${g.s.poison ? '#b77af0' : c.c}">${g.s.poison ? '中毒' : c.name}</dd><dt>用时</dt><dd>${g.clock(g.s.time)}</dd><dt>去过</dt><dd>${n} / ${N} 处</dd></dl>`; P.note(`目标：${g.goal?.text ?? ''}`);
     return this.menu(P.n, ['继续', '操作说明', '设置', '测试菜单', '回到标题'], { start });
   }
-  dead() { return this.menu(el('screen deadm', '<h1>你死了</h1><div class="keys menu"></div>'), ['读取进度', '回到标题'], { cancel: false }); }
-  ended(t) { return this.menu(el('screen endm', `<h1>天亮了</h1><p>${t}</p><div class="keys menu"></div>`), ['回到标题'], { cancel: false }); }
+  dead(again) { return this.menu(el('screen deadm', '<h1>你死了</h1><div class="keys menu"></div>'), [...(again ? ['从首领门口重来'] : []), '读取进度', '回到标题'], { cancel: false }); }
+  ended(h, t) { return this.menu(el('screen endm', `<h1>${h}</h1><p>${t}</p><div class="keys menu"></div>`), ['回到标题'], { cancel: false }); }
   // ---- small words over the picture
   /** What the action key would do here. */
   prompt(t) { if (t === this.promptT) return; this.promptT = t; if (t) this.promptBox.innerHTML = `<kbd>E</kbd>${t}`; this.promptBox.classList.toggle('on', !!t); }
