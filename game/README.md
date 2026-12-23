@@ -55,10 +55,12 @@ python game/tools/make_plates.py game/render game/web/assets hospital1 hospital2
 
 字体：思源宋体（Noto Serif SC，SIL OFL 1.1）和 Special Elite（Apache License 2.0），只嵌入用到的字。
 
-## 动作数据
+## 动作
 
-`web/assets/clips.bin` 里的 28 段动作来自 Quaternius 的 Universal Animation Library 1 与 2（CC0 1.0，标准版），由 `tools/motion/retarget.py` 重定向到游戏骨架：
+所有动作都是手写的：`web/src/anim.js` 每帧算出姿势，脚踩在地上，枪带着两只手走。在 `web/` 里运行：
 
-    python tools/motion/retarget.py web/assets/clips.bin AnimationLibrary_Godot_Standard.glb UAL2_Standard.glb
+- `node test/strip.mjs assets/people out.jpg player:shotfire,shambler:zwalk` 把任意状态拍成八格连续图，并量出脚底打滑、鞋底离地和最快的关节
+- `node test/look.mjs` 单张细看
+- `node test/hands.mjs` 量左手离护木多远、枪托离肩多远、手腕弯多少，霰弹枪状态超过 1.5 厘米就报错
 
-`node test/strip.mjs assets/people out.jpg player:run,shambler:zwalk`（在 `web/` 里运行）把任意动作或状态拍成八格连续图，并量出脚底打滑的速度。
+状态名都在 `test/states.mjs`。

@@ -18,7 +18,8 @@
 
 - `npm test` 各系统和主线流程；`node test/reach.mjs` 每个物品、门、调查点都站得到；`node test/cover.mjs` 机位死角
 - `node test/bot.mjs [abcdef]` 机器人分六段用按键通关，没有预设路线，只照着游戏里的目标和路线指引走
+- `node test/hands.mjs` 两只手在枪上的位置
 - `node test/real.mjs <目录>` 真实键盘；`node test/testmenu.mjs` 测试菜单
-- 拍照：`menus.mjs` 所有菜单页，`rooms.mjs <目录> 房间,房间` 每个机位，`cast.mjs` 角色立绘，`look.mjs` 单个人物，`show.mjs` 展示图
+- 拍照：`menus.mjs` 所有菜单页，`rooms.mjs <目录> 房间,房间` 每个机位，`cast.mjs` 角色立绘，`look.mjs` 单个人物，`strip.mjs` 动作连续图，`show.mjs` 展示图
 
 游戏里按 F1 打开测试菜单。
