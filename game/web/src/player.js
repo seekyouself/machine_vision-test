@@ -1,19 +1,19 @@
 import * as THREE from 'three';
 import { character, itemModel } from './models.js';
-import { Rig, posePlayer } from './anim.js';
+import { Rig, posePlayer, HOLD } from './anim.js';
 import { Grounding } from './fx.js';
 import { PLAYER, WEAPONS, ENEMIES, condition } from './data.js';
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const dirOf = (y) => ({ x: Math.sin(y), z: Math.cos(y) });
 
 /** Lays a weapon's grip into the right palm: barrel along the forearm, sights on the thumb side. */
-export function hold(hand, m, id) { m.rotation.set(Math.PI / 2, 0, -0.27, 'ZXY'); m.position.set(0.004, -0.078, id === 'knife' ? 0.004 : 0.041); hand.add(m); }
+export function hold(hand, m, id) { const W = HOLD[id] ?? HOLD.handgun; m.quaternion.copy(W.q); m.position.copy(W.p); hand.add(m); }
 
 export class Player {
   constructor(g) {
     this.g = g; this.rig = new Rig(character('player')); this.ground = new Grounding(this.rig, ['footL', 'footR', 'hips', 'chest'], 0.27); this.pos = new THREE.Vector3(); this.yaw = 0; this.weapons = {}; this.reset();
   }
-  reset() { this.aimT = this.cool = this.reload = this.slash = this.hurtT = this.inv = this.pick = this.quick = this.recoil = this.deadT = this.shove = 0; this.pitch = 0; this.grab = null; this.stepD = 0; this.speed = 0; this.move = null; this.turnV = 0; this.lock = null; }
+  reset() { this.aimT = this.cool = this.reload = this.slash = this.hurtT = this.inv = this.pick = this.quick = this.recoil = this.deadT = this.shove = 0; this.shot = 9; this.pitch = 0; this.grab = null; this.stepD = 0; this.speed = 0; this.move = null; this.turnV = 0; this.lock = null; }
   get hp() { return this.g.s.hp; } set hp(v) { this.g.s.hp = v; }
   place(x, z, yaw) { this.pos.set(x, this.g.world.floorY(x, z), z); this.yaw = yaw; this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = yaw; }
   /** Put the equipped weapon in the right hand. */
@@ -34,7 +34,7 @@ export class Player {
 
   update(dt, input) {
     const g = this.g, w = g.world, it = g.equipped(), W = it && WEAPONS[it.id], cond = condition(this.hp);
-    this.cool -= dt; this.inv -= dt; this.shove = Math.max(0, this.shove - dt); this.recoil *= Math.exp(-dt * 9); this.hurtT = Math.max(0, this.hurtT - dt); this.move = null; let speed = 0, turn = 0, aim = false;
+    this.cool -= dt; this.inv -= dt; this.shove = Math.max(0, this.shove - dt); this.shot += dt; this.recoil *= Math.exp(-dt * 9); this.hurtT = Math.max(0, this.hurtT - dt); this.move = null; let speed = 0, turn = 0, aim = false;
     if (this.deadT) { this.deadT += dt; return this.pose(dt, {}); }
     if (g.s.poison) { this.poisonT = (this.poisonT ?? 0) + dt; if (this.poisonT > 1.6) { this.poisonT = 0; if (this.hp > 1) this.damage(1, { dot: true }); } }
     if (this.pick) { this.pick += dt * (this.pickLow ? 1.5 : 1.25); if (this.pick >= 1) this.pick = 0; return this.pose(dt, { pickup: this.pick || 0.999, low: this.pickLow }); }
@@ -89,7 +89,7 @@ export class Player {
   }
   pose(dt, st) {
     const c = condition(this.hp); st = { look: this.glance(), ...st }; this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw;
-    posePlayer(this.rig, dt, { move: null, speed: 0, turn: 0, slash: 0, hurt: 0, reload: 0, ...st, pitch: this.pitch, recoil: this.recoil, weapon: this.g.equipped()?.id ?? null, dead: this.deadT, danger: c.k }); this.ground.update(this.g.world.floorY(this.pos.x, this.pos.z));
+    posePlayer(this.rig, dt, { move: null, speed: 0, turn: 0, slash: 0, hurt: 0, reload: 0, ...st, pitch: this.pitch, recoil: this.recoil, shot: this.shot, weapon: this.g.equipped()?.id ?? null, dead: this.deadT, danger: c.k }); const U = this.held?.userData; if (U?.pump) U.pump.position.z = (U.pumpZ ??= U.pump.position.z) - this.rig.pump * U.stroke; this.ground.update(this.g.world.floorY(this.pos.x, this.pos.z));
   }
   target() { let best = null, bd = 9; const near = (q) => this.g.enemies.some((e) => e.awake && !e.dead && !e.under && Math.hypot(e.pos.x - q.pos[0], e.pos.z - q.pos[1]) < 1.9), bait = Object.values(this.g.world.props ?? {}).filter((q) => near(q) && Math.hypot(q.pos[0] - this.pos.x, q.pos[1] - this.pos.z) > 2.6).map((q) => ({ pos: { x: q.pos[0], z: q.pos[1] }, isLow: () => false, prize: 3 })); for (const e of [...this.g.enemies, ...bait]) { if (e.dead || e.under) continue; const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - (e.prize ?? 0), a = Math.abs(wrap(Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - this.yaw)), s = d + a * 1.1; if (s < bd && this.g.world.sees(this.pos, e.pos)) { bd = s; best = e; } } return best; }
   startReload(it, W) { if (W.melee || this.reload || it.mag >= W.mag) return; if (!this.g.count(W.ammo)) { this.g.audio.play('empty'); return this.g.ui.hint('没有备用弹药了'); } this.reload = 1; this.g.audio.play('reload'); }
@@ -106,7 +106,7 @@ export class Player {
     const g = this.g;
     if (this.g.cheat.ammo && it.mag <= 0) it.mag = W.mag;
     if (it.mag <= 0) { if (g.count(W.ammo)) return this.startReload(it, W); g.audio.play('empty'); this.cool = 0.25; return g.ui.hint('没有弹药'); }
-    if (!this.g.cheat.ammo) it.mag--; this.cool = W.rate; this.recoil = W.recoil; g.audio.shot(it.id); this.rig.root.updateMatrixWorld(true); const mz = this.muzzle(); g.fx.flash(mz); g.shake(W.recoil * 0.17); g.noise(this.pos, W.noise); g.s.shots++;
+    if (!this.g.cheat.ammo) it.mag--; this.cool = W.rate; this.recoil = W.recoil; this.shot = 0; g.audio.shot(it.id); this.rig.root.updateMatrixWorld(true); const mz = this.muzzle(); g.fx.flash(mz); g.shake(W.recoil * 0.17); g.noise(this.pos, W.noise); g.s.shots++;
     const sum = new Map(), pellets = W.pellets ?? 1;
     for (let i = 0; i < pellets; i++) {
       const a = this.yaw + (W.spread ? (i / (pellets - 1) - 0.5) * 2 * W.spread + (Math.random() - 0.5) * 0.05 : (Math.random() - 0.5) * 0.02), d = dirOf(a), wall = g.world.ray(this.pos.x, this.pos.z, d.x, d.z, this.pitch < 0 ? 0.7 : 1.25), hits = [];
