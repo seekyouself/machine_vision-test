@@ -43,7 +43,7 @@ def prints():
 def mats():
     H0.mats(), prints()
     plain("hsteel", (.36, .38, .36), .32, .9), plain("henamel", (.42, .44, .38), .25, coat=.5), plain("hrubber", (.045, .028, .020), .55), plain("oxygreen", (.03, .13, .075), .35, coat=.4), plain("oxywhite", (.50, .50, .45), .35, coat=.4), plain("bakelite", (.022, .016, .013), .3, coat=.5)
-    plain("globeon", (1, .90, .66), .3, emit=5), plain("globeoff", (.40, .40, .34), .22, coat=.6), plain("monitor", (.25, 1, .45), .4, emit=2.5), plain("lineR", (.22, .025, .02), .45), plain("lineG", (.03, .14, .08), .45), plain("lineB", (.03, .08, .18), .45), plain("amber", (.18, .07, .012), .12, coat=.8), plain("canvas", (.22, .20, .14), .9), plain("rubbersheet", (.11, .045, .025), .4), plain("nightsky", (.010, .016, .022), .9, emit=1.2)
+    plain("globeon", (1, .90, .66), .3, emit=5), plain("globeoff", (.40, .40, .34), .22, coat=.6), plain("monitor", (.25, 1, .45), .4, emit=2.5), plain("lineR", (.22, .025, .02), .45), plain("lineG", (.03, .14, .08), .45), plain("lineB", (.03, .08, .18), .45), plain("amber", (.050, .018, .004), .22, coat=.4), plain("canvas", (.22, .20, .14), .9), plain("rubbersheet", (.11, .045, .025), .4), plain("nightsky", (.010, .016, .022), .9, emit=1.2)
     LK.scan("hdoor", "green_metal_rust", 1.6, (.085, .125, .095), rough=(.22, .5), coat=.35, chroma=.15, spread=False, drips=.15), LK.scan("hplaster", "worn_plaster_wall", 2.2, (.27, .255, .195), rough=(.45, .8), chroma=.25, drips=.5), LK.scan("htrim", "stained_pine", 1.1, (.10, .062, .034), rough=(.2, .5), coat=.35, chroma=.6, drips=0)
     LK.scan("hterrazzo", "terrazzo_tiles", 1.9, (.155, .15, .118), rough=(.10, .42), coat=.45, chroma=.4, contrast=1.3, spread=False, drips=0), LK.scan("hedge", "marble_01", 1.6, (.035, .050, .042), rough=(.12, .4), coat=.4, chroma=.2, spread=False, drips=0)
     LK.scan("htile", "long_white_tiles", 1.2, (.30, .33, .265), rough=(.10, .38), coat=.5, spread=False, contrast=1.8, chroma=.35, bump=1.6), LK.scan("htiledark", "long_white_tiles", 1.2, (.028, .062, .046), rough=(.08, .35), coat=.6, spread=False, contrast=2.0, chroma=0, bump=1.6)
@@ -228,7 +228,7 @@ def globe(x, z, H, on=1.0, drop=.95, e=120, col=GLOBE, broken=False):
     else:
         lathe(at(x, z, H - drop - .02), [(.186, .0), (.17, .05), (.11, .12), (.075, .15)], MATS["globeoff"], 32), lathe(at(x, z, H - drop - .0), [(0, 0), (.028, .02), (.03, .05), (.013, .10)], MATS["globeoff"], 16)
     if on:
-        lamp("SPOT", at(x, z, H - drop - .26).translation, e * on, col, .12, aim=at(x, z, 0).translation, angle=150, blend=1.0), lamp("POINT", at(x, z, H - drop + .1).translation, e * on * .10, col, .25)
+        lamp("SPOT", at(x, z, H - drop - .26).translation, e * on, col, .12, aim=at(x, z, 0).translation, angle=150, blend=1.0), lamp("POINT", at(x, z, H - drop + .1).translation, e * on * .22, col, .25)
 
 
 def beam(x0, z0, x1, z1, H, d=.28, w=.30):

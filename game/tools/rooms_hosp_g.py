@@ -134,10 +134,12 @@ def room_h_corr():
     HK.pipes(N, .1, 46.7, 3.24), HK.pipes(S, .1, 8.3, 3.22, ((0, .045, "iron"), (.14, .03, "hplaster"))), HK.pipes(S, 13.4, 33.3, 3.22, ((0, .045, "iron"), (.14, .03, "hplaster"))), HK.pipes(S, 38.6, 46.7, 3.22, ((0, .045, "iron"), (.14, .03, "hplaster")))
     # globes: every 3.6 m, few still burn
     for i, (x, e) in enumerate(((-21.3, 0), (-17.6, 1), (-12.6, 0), (-8.6, 0), (-5.0, 1), (-1.3, 0), (2.2, 0), (5.9, .8), (9.2, 0), (12.6, 0), (17.0, 0), (20.9, .7))):
-        HK.globe(x, 0, HG, e, .92, 105, broken=i in (2, 5, 10))
+        HK.globe(x, 0, HG, e, .92, 210, broken=i in (2, 5, 10))
     HK.patch(-15.9, .25, HG, .38, 2), HK.patch(1.0, -.2, HG, .42, 5), HK.patch(10.0 - .9, .3, HG, .3, 1), HK.patch(15.9, 0, HG, .5, 4)
+    for x in (-19.2, -12.6, -6.5, -.5, 5.5, 12.6, 19.2):                    # what little the walls throw back
+        L("AREA", x, 3.05, 0, 17, GREEN, 2.0, (x, 0, 0))
     # headlamps of the ambulance through the west doors
-    box(W, (-2, 3.0, -1), (4.4, 3.1, 4.5), MATS["nightsky"]), lamp("SPOT", W @ Vector((1.0, 2.6, 1.7)), 900, CREAM, .12, aim=W @ Vector((1.5, -5.5, .2)), angle=46, blend=.5), LK.beam(W @ Vector((1.0, .3, 1.75)), W @ Vector((1.4, -5.2, .1)), .45, .95, CREAM, .035)
+    box(W, (-2, 3.0, -1), (4.4, 3.1, 4.5), MATS["nightsky"]), lamp("SPOT", W @ Vector((1.0, 2.6, 1.7)), 420, CREAM, .12, aim=W @ Vector((1.5, -5.5, .2)), angle=46, blend=.5), LK.beam(W @ Vector((1.0, .3, 1.75)), W @ Vector((1.4, -5.2, .1)), .45, .95, CREAM, .035)
 
     # ---- west part, in front of the emergency ward
     HK.firehose(N, n(-22.55)), put("korean_fire_extinguisher_01", on(N, n(-21.75), .12, .35)), HK.poster(N, n(-21.85), 2.05, "bwx_ho_fire", .56, 1), HK.clock(N, n(-18.3), 2.45), HK.poster(N, n(-16.6), 1.98, "bwx_ho_vacc", .42, -1)
@@ -159,7 +161,7 @@ def room_h_corr():
     tube([at(3.7, .35, .90).translation, at(5.0, .22, .90).translation], .016, MATS["clothA"], .16), tube([at(5.0, .22, .90).translation, at(6.2, .35, .90).translation], .016, MATS["clothA"], .22)
     HK.bench(on(N, n(2.6), .10), 1.9), HK.bench(on(N, n(5.0), .10), 1.9), HK.poster(N, n(2.2), 2.0, "bwx_h_water", .46, -2), HK.notice(N, n(4.0), 1.95, 3, .9, .7, ("lower_missing0", "lower_missing2", "doc0")), HK.poster(N, n(5.6), 2.0, "bwx_ho_hands", .42, 1), A.corpse("sit_man", 5.35, -.50, 180, pool=.7) if False else A.corpse("chair_woman", 5.5, -.72, 180, y=.0), A.luggage(3.4, -.5, 60, 4), A.garment(2.3, -.75, "clothD", 0, .47, 1.1)
     HK.basin(S, s(6.35), mirror=False), put("vintage_crutches_01", on(N, n(6.4), .12) @ RX(-10)), [A.shoe(rnd.uniform(3.2, 6.6), rnd.uniform(-.3, .3), side=rnd.random() < .6) for _ in range(4)], HK.poster(S, s(8.4), 1.95, "bwx_ho_fire", .5, 0), HK.trolley(on(S, s(8.45), .30, 0, 180)), HK.oxygen(9.0, -.92, 0, 2), I.radiator(on(N, n(8.5)), .5), HK.poster(N, n(8.7), 2.0, "bwx_h_nora", .5, 0, False)
-    HK.hang(1.4, 0, "bwx_ho_hang", HG), HK.hang(8.9, 0, "bwx_ho_hang2", HG)
+    HK.hang(-4.1, 0, "bwx_ho_hang", HG), HK.hang(8.9, 0, "bwx_ho_hang2", HG)
     # ---- east stairwell: dust, a caged work lamp left burning on the floor
     HK.notice(N, n(12.0), 1.95, 4, 1.2, .8, ("doc2", "bwx_ho_roster", "newspaper", "doc3")), put("wheelchair_01", at(11.0, -.72, 0, 20)), A.drop("metal_stool_01", 12.9, -.5, 30, (90, 0), s=.8), HK.hamper(at(13.05, -.80, 0, 5), True)
     A.rubble(12.4, .85, .7, 1.0, mat="hplaster"), A.rubble(11.3, .6, .4, .5, mat="hceil", wood=False)
@@ -260,10 +262,12 @@ def room_hospital():
     A.corpse("sit_medic", -20.85, -16.0, 120, pool=.9), A.trace(-19.4, -9.6, "steps", .5, 12), A.trace(-19.8, -6.0, "steps", .5, 170), papers(-19.6, -7.6, 0, 5, .7, ("doc0", "doc2")), flat(-17.0, -9.7, .004, 1.6, 1.1, "puddle")
     HK.patch(-17.2, -9.9, H, .55, 3), A.rubble(-17.3, -9.9, .4, .45, mat="hceil", wood=False), HK.hang(-19.25, -5.5, "bwx_ho_hang", H, 1.2, 0, 2.7) if False else None
     for z, k in ((-4.0, 0), (-7.0, .55), (-10.5, 0), (-14.0, 0)):
-        HK.globe(-19.3, z, H, k, .95, 90, broken=z == -10.5)
+        HK.globe(-19.3, z, H, k, .95, 200, broken=z == -10.5)
+    for z in (-5.5, -12.0, -17.5):
+        L("AREA", -19.3, 3.0, z, 34, GREEN, 3.2, (-19.3, 0, z))
     L("POINT", x0 + .8, 1.5, -12.9, 10, (.45, 1, .6), .1)
 
 
 CAMS = dict(
-    h_corr=[((-23.05, 1.25, .80), (-17.4, 1.15, -.35), 32), ((-14.5, 2.45, .85), (-19.6, .85, -.30), 34), ((-8.35, 1.45, -.85), (-13.2, 1.30, .75), 34), ((-9.75, 1.60, .85), (-4.4, 1.05, -.25), 35), ((3.2, .95, -.80), (-1.9, 1.25, .35), 34), ((.7, 2.45, -.85), (5.9, .95, .35), 35), ((8.4, 1.35, -.85), (13.4, 1.10, .75), 34), ((14.6, 1.15, .85), (20.2, 1.15, -.35), 34), ((23.0, 2.35, .30), (17.8, .75, -.25), 34)],
+    h_corr=[((-23.05, 1.25, .80), (-17.4, 1.15, -.35), 32), ((-15.35, 2.35, .55), (-19.8, .75, -.25), 34), ((-10.45, 1.45, -.92), (-13.4, 1.20, 1.1), 32), ((-9.0, 1.60, .80), (-4.2, 1.0, -.30), 35), ((3.2, .95, -.80), (-1.9, 1.25, .35), 34), ((1.3, 2.35, -.85), (5.7, .95, .40), 35), ((10.5, 1.55, -.95), (13.2, .95, 1.2), 32), ((15.6, 1.15, .85), (20.2, 1.15, -.35), 34), ((23.0, 2.35, .30), (17.8, .75, -.25), 34)],
     hospital=[((-18.65, 1.55, -1.75), (-20.2, 1.10, -7.6), 32), ((-15.6, 1.35, -5.9), (-20.7, .95, -4.1), 32), ((-20.45, 2.45, -3.2), (-17.2, .70, -8.2), 33), ((-17.95, .85, -8.95), (-20.9, 1.15, -14.4), 34), ((-20.7, 1.30, -11.6), (-17.8, 1.05, -17.9), 34), ((-22.9, 2.30, -15.95), (-18.1, .90, -18.2), 34), ((-15.6, 2.50, -16.1), (-19.6, .80, -11.4), 33)])

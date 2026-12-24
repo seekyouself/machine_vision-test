@@ -137,7 +137,7 @@ def shell_only(rid):
 
 
 WX = dict(dust=.30, grime=.6, fade=.15)
-LOOK = dict(target=.15, fog=.008, sat=.95, black=.012)
+LOOK = dict(target=.20, fog=.008, sat=.95, black=.012)
 WEATHER, LOOKS = {}, {}
 DONE = set()                                                                   # finished rooms: only these get a final render
 for m in (G1,):
