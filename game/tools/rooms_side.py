@@ -317,45 +317,139 @@ def room_drug():
 
 
 def room_upper():
+    """The hotel's second floor, after HABS CA-2781 sheet 5: one corridor about 79 m long with three corners, wrapping the
+    light wells. Numbered doors both sides; only 203 and 206 open. Three places are lit, the rest you feel your way along."""
     side_extras()
-    x0, z0, x1, z1, H = -6, -1.2, 6, 1.2, 2.75
-    floor(x0, z0, x1, z1, "hallfloor"), A.torn_ceiling(x0, z0, x1, z1, H, "ceilwet", [(-2.9, .1, .55, .4), (2.3, -.2, .4, .3)]), I.runner_strip(x0 + .3, 0, x1 - .3, 0, 1.15)
-    N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    I.wall(N, 12, H, "paperred", [(2.0, .95, 2.1, "wood", "201", 1), (4.9, .95, 2.1, "wood", "203", 1), (9.6, .95, 2.1, "wood", "206", 1)]), I.wall(S, 12, H, "paperred", [(2.4, .95, 2.1, "wood", "207", 1, True), (6.2, .95, 2.1, "wood", "204", 1, False, 22), (9.8, .95, 2.1, "wood", "202", 1)])
-    I.wall(W, 2.4, H, "paperred", [(1.2, 1.15, 2.1, "lift")], dado=False), I.wall(E, 2.4, H, "paperred", [(1.2, 1.0, 2.1, "metal", "FIRE EXIT")])
-    # the stairhead: every wardrobe on the floor went into this barricade
-    put("painted_wooden_cabinet", (5.35, .72, 0, -96), s=.8, only="painted_wooden_cabinet"), A.drop("painted_wooden_chair_01", 5.0, -.85, 40, (0, 86)), put("vintage_suitcase", (4.65, .92, 0, 30), only="suitcase_01"), A.drop("ClassicNightstand_01", 4.2, -.90, 10, (0, 88))
-    A.corpse("prone_worker", -.3, .15, 95, pool=1.2), A.trace(-1.8, .2, "drag0", .75, 92, length=2.6), A.trace(1.5, .1, "drag1", .7, 85, length=2.2), A.corpse("sit_woman", 1.45, .92, 184, pool=.7), A.mark(N @ T((3.45, -.05, 1.55)), "w_theyhear", 1.2, -2), A.mark(N @ T((7.3, -.05, 1.25)), "handdrag", .34, 6), A.mark(S @ T((4.4, -.05, 1.35)), "hands", .9, 3), A.mark(N @ T((4.9, .0, 1.35)), "hand", .16, 8), A.mark(N @ T((8.2, -.05, 1.45)), "spatter2", .7)
-    put("ClassicConsole_01", (-3.0, -.95, 0, 0), s=.8), put("antique_ceramic_vase_01", (-3.0, -.95, .70)), put("potted_plant_02", (-5.55, .85), s=.75), A.drop("industrial_storage_cart", 3.2, .55, 20, (0, 86), s=.75), painting(N @ T((7.35, 0, 1.9)), .45, .55, "hanging_picture_frame_02", 9), painting(S @ T((8.0, 0, 1.75)), .5, .6, "hanging_picture_frame_03", -7), put("wine_bottles_01", (3.5, .2, 0, 60), only=[I.library("wine_bottles_01")[0][0].name])
-    for a, x, k in ((N, 3.4, 1), (N, 8.0, 0), (S, 4.3, 1), (S, 8.1, 1), (N, 10.9, 1)):
-        I.sconce(a @ T((x, 0, 1.75)), bool(k), 13)
-    A.rubble(-2.9, .1, .35, .5, mat="ceilwet"), A.rubble(2.3, -.2, .28, .4, mat="ceilwet"), papers(0, 0, .010, 16, 2.4), debris(0, 0, 0, 150, 2.6, "plastergrey", .013), A.garment(-4.4, .3, "linen", s=1.5), A.garment(3.9, -.5, "linen", s=1.4), A.shoe(-3.8, -.4), A.shoe(.7, -.5, side=True), A.candles(-5.55, -.85, 5, .10, 0, .9, 9), flat(-2.7, .3, .009, 1.5, .9, "puddle")
-    lamp("SPOT", at(-2.9, .1, H + .5).translation, 170, (.5, .66, 1), .1, aim=at(-2.9, .1, 0).translation, angle=62, blend=.6), A.shaft((-2.9, H + .1, .1), (-2.9, 0, .1), .35, .6, strength=.06), moon(5.6, 0, 1.7, 2, 0, 46, .8), lamp("POINT", at(-4.8, 0, 2.3).translation, 12, (1, .7, .42), .2), lamp("POINT", at(1.0, 0, 2.4).translation, 12, (1, .7, .42), .2)
+    H, W_ = 2.95, .95                                                       # half width: the drawing gives 1.6 m, widened to 1.9
+    P = lambda x, z, y=0.0: at(x, z, y).translation
+    # centreline: lift lobby, west, south, west, north, east to the dead end
+    CL = [(4.33, -6.76), (-11.145, -6.76), (-11.145, 4.21), (-24.86, 4.21), (-24.86, -20.03), (-10.36, -20.03)]
+    BOX = [(-4.03, -7.71, 4.33, -5.81), (-12.095, -7.71, -4.03, -5.81), (-12.095, -5.81, -10.195, 5.16),
+           (-24.86 - W_, 3.26, -10.195, 5.16), (-25.81, -19.08, -23.91, 3.26), (-25.81, -20.98, -10.36, -19.08)]
+    for x0, z0, x1, z1 in BOX:
+        floor(x0, z0, x1, z1, "hallfloor" if "hallfloor" in MATS else "checker")
+        box(Matrix(), (x0, -z1, H), (x1, -z0, H + .13), MATS["ceil"])
+    # the runner down the middle, worn white where everyone walked
+    for (ax, az), (bx, bz) in zip(CL, CL[1:]):
+        if abs(ax - bx) > .1:
+            box(Matrix(), (min(ax, bx), -az - .62, .004), (max(ax, bx), -az + .62, .012), MATS["runner"])
+        else:
+            box(Matrix(), (ax - .62, -max(az, bz), .004), (ax + .62, -min(az, bz), .012), MATS["runner"])
+    # ---------------------------------------------------------------- walls. (side, fixed, from, to, [(where, kind, number)])
+    def run(F, a, b, doors=()):
+        K.slab(F, b - a, H, "panelwood", "paperolive", 1.10, [(d[0] - a, 1.0, 2.25, d[1], *d[2:]) for d in doors], band="mahogany")
+    def numbered(F, x, n, open_=False):
+        quad(F @ T((x, -.045, 2.42)), .20, .13, "bw_doc2" if "bw_doc2" in MATS else "doc2")
+        text(F @ T((x, -.05, 2.42)), n, .085, MATS["ink"], depth=.0015)
+        box(F, (x - .50, -.03, 2.30), (x + .50, 0, 2.62), MATS["dirtyglass"])        # the fanlight over every door
+        box(F, (x - .52, 0, 2.28), (x + .52, .22, 2.64), MATS["black"])              # the room behind it is dark, not sky
+        if open_:
+            lamp("AREA", F @ Vector((x, -.55, 1.30)), 42, (1, .78, .46), .9, aim=F @ Vector((x, -3.2, .3)))
+    # outer face: the rooms on the street and the alley
+    NW = wall_frame("N", -25.81, -20.98, -10.36, -19.08)                    # north leg, outer side
+    run(NW, 0, 15.45, [(x + 25.81, "wood", ) for x in (-22.5, -19.5, -16.6, -13.6, -11.2)] + [(-15.59 + 25.81, "metal")])
+    for x, n in ((-22.5, "210"), (-19.5, "212"), (-16.6, "214"), (-13.6, "216"), (-11.2, "218")):
+        numbered(NW, x + 25.81, n)
+    quad(NW @ T((-15.59 + 25.81, -.05, 2.38)), .72, .22, "zh_sg_exit" if "zh_sg_exit" in MATS else "sg_exit")
+    lamp("AREA", NW @ Vector((-15.59 + 25.81, -.5, 1.5)), 55, (.52, .64, .92), 1.0, aim=NW @ Vector((-15.59 + 25.81, -3.0, .2)))
+    WW = wall_frame("W", -25.81, -19.08, -23.91, 5.16)                      # west leg, outer side
+    dz = lambda z: 5.16 - z
+    run(WW, 0, 24.24, [(dz(z), "wood") for z in (-16.5, -12.0, -6.90, -2.0, 1.6)])
+    for z, n in ((-16.5, "202"), (-12.0, "204"), (-6.90, "206"), (-2.0, "207"), (1.6, "208")):
+        numbered(WW, dz(z), n, n == "206")
+    run(wall_frame("S", -24.86 - W_, 3.26, -10.195, 5.16), 0, 14.665)       # south face of the west-running leg
+    run(wall_frame("S", -12.095, -7.71, -4.03, -5.81), 0, 8.065)            # south face of the corridor east of the corner
+    SE = wall_frame("S", -4.03, -7.71, 4.33, -5.81)
+    run(SE, 0, 8.36)
+    # inner face: the rooms round the light wells, and the dead end
+    NI = wall_frame("S", -25.81, -20.98, -10.36, -19.08)
+    run(NI, 0, 15.45, [(15.45 - (-13.85 + 25.81), "wood")]), numbered(NI, 15.45 - (-13.85 + 25.81), "203", True)
+    WI = wall_frame("E", -25.81, -19.08, -23.91, 5.16)
+    run(WI, 0, 24.24, [(z + 19.08, "wood") for z in (-15.0, -8.0, -1.5)])
+    for z, n in ((-15.0, "205"), (-8.0, "209"), (-1.5, "211")):
+        numbered(WI, z + 19.08, n, n == "209")
+    NI2 = wall_frame("N", -24.86 - W_, 3.26, -10.195, 5.16)
+    run(NI2, 0, 14.665, [(x + 25.81, "wood") for x in (-20.0, -16.0, -13.0)])
+    for x, n in ((-20.0, "215"), (-16.0, "217"), (-13.0, "219")):
+        numbered(NI2, x + 25.81, n)
+    EI = wall_frame("E", -12.095, -5.81, -10.195, 5.16)
+    run(EI, 0, 10.97, [(z + 5.81, "wood") for z in (0.5, -3.0)])
+    for z, n in ((0.5, "220"), (-3.0, "201")):
+        numbered(EI, z + 5.81, n)
+    box(Matrix(), (-10.36, 20.98, 0), (-10.20, 19.08, H), MATS["paperolive"])        # the dead end
+    # short returns at the corners and the ends
+    for x0, z0, x1, z1 in ((4.33, -7.71, 4.49, -5.81), (-25.81, -20.98, -25.65, 5.16), (-12.095, -7.71, -11.93, -6.90)):
+        box(Matrix(), (x0, -z1, 0), (x1, -z0, H), MATS["paperolive"])
+    # ---------------------------------------------------------------- 1 the lift lobby, the one properly lit place
+    LF = wall_frame("N", -4.03, -7.71, 4.33, -5.81)
+    for x, gap in ((-1.10, .30), (1.60, 0)):
+        F = LF @ T((x + 4.03, 0, 0))
+        for q in ((-.78, -.72), (.72, .78)):
+            box(F, (q[0], -.08, 0), (q[1], .02, 2.50), MATS["oldbrass"], .012)
+        box(F, (-.78, -.08, 2.44), (.78, .02, 2.52), MATS["oldbrass"], .012), box(F, (-.72, 0, 0), (.72, .10, 2.44), MATS["black"])
+        for s in (-1, 1):
+            box(F, (s * gap + (0 if s < 0 else .02), -.10, .02), (s * (.70 + gap), -.03, 2.42), MATS["steel"], .01)
+        cylinder(F @ T((0, -.10, 2.72)) @ RX(90), .17, .02, MATS["oldbrass"], n=24)
+    lamp("SPOT", P(-1.10, -7.45, 2.05), 120, (.96, .92, .76), .20, aim=P(-1.4, -6.2, .2), angle=95, blend=.6)
+    lamp("POINT", P(0.3, -7.0, 2.60), 34, (.92, .88, .72), .1)
+    quad(LF @ T((4.03 + 3.05, -.05, 2.40)), .80, .24, "zh_sg_floors" if "zh_sg_floors" in MATS else "sg_floors")
+    I.put("side_table_01", (2.9, -6.3, 0, -90), s=.9) if "side_table_01" in I.LIB else None
+    papers(2.9, -6.3, .78, 4, .25, ("doc0", "newspaper")), put("potted_plant_02", (3.95, -7.3), s=.95)
+    # ---------------------------------------------------------------- 2 the blocked fire door at the north end, and the dead end
+    put("GothicCabinet_01", (-15.0, -19.9, 0, 86), s=.95), A.drop("dining_chair_02", -13.4, -20.2, 40, (84, 0))
+    A.corpse("slump_woman", -11.2, -19.9, 250, y=.02), papers(-12.6, -19.8, .002, 9, .9, ("doc2", "newspaper"))
+    # ---------------------------------------------------------------- 3 the long west leg: only the light from 209's half-open door
+    put("vintage_day_bed", (-24.5, -11.4, 0, 90), s=.85), A.garment(-24.4, -10.6, "clothB", 70, .45, 1.6)
+    A.luggage(-25.1, -4.6, 20, 3), put("vintage_suitcase", at(-24.3, -3.6, 0, 70), only="suitcase_02")
+    A.corpse("sit_man", -25.2, 1.4, 96, pool=.7), A.trace(-24.8, -0.6, "drag1", .8, 4, length=2.4)
+    # the woman sitting against the wall outside 206 (kept from the old room)
+    A.corpse("sit_woman", -25.1, -6.0, 94, y=.02)
+    # hall table by the stair head (kept: the item on it)
+    put("ClassicConsole_01", (-3.0, -7.55, 0, 0), s=.92) if "ClassicConsole_01" in I.LIB else put("side_table_01", (-3.0, -7.4, 0, 0))
+    papers(-3.0, -7.45, .95, 3, .2, ("doc1",))
+    # dressing along the way: carpet rolled at a corner, wallpaper hanging, a trolley
+    for x, z, a_ in ((-11.6, 2.4, 20), (-24.4, -17.2, 70), (-17.8, -19.9, 8)):
+        A.rubble(x, z, .3, .4, mat="ceil", wood=False)
+    A.mark(WI @ T((9.0, -.03, 1.35)), "handdrag", .5, 4), A.mark(NW @ T((7.2, -.12, 1.3)), "hands", .8, 3)
+    for x, z in ((-11.145, -1.2), (-18.0, 4.21), (-24.86, -14.0), (-16.0, -20.03)):
+        A.shoe(x + .2, z + .3, side=(x > -18))
+    # ---------------------------------------------------------------- pendants: one lit in four, so the dark stretches read as dark
+    for i, (x, z) in enumerate(((2.0, -6.76), (-2.4, -6.76), (-7.6, -6.76), (-11.145, -1.4), (-11.145, 2.6), (-16.0, 4.21),
+                                (-21.0, 4.21), (-24.86, -0.6), (-24.86, -6.2), (-24.86, -12.0), (-24.86, -17.4), (-21.4, -20.03), (-15.0, -20.03))):
+        pendant(x, z, H, 2.42, 34 if i % 3 == 0 else 0, i % 3 == 0)
+    fill(-25.81, -20.98, 4.49, 5.16, H, 15)
 
 
-def hotel_room(paper, number, bath=True):
+def hotel_room(paper, number, bath=True, rect=(-3.2, -2.5, 3.2, 2.5), door=1.3, win=3.0, bathx=5.55, dw="S", ww="N"):
+    """One hotel bedroom. rect comes from HABS CA-2781 sheet 5; door and win are measured along the wall from its start."""
     side_extras()
-    x0, z0, x1, z1, H = -3.2, -2.5, 3.2, 2.5, 2.7
+    x0, z0, x1, z1 = rect
+    H = 2.95
     floor(x0, z0, x1, z1, "floorwood"), A.torn_ceiling(x0, z0, x1, z1, H, "ceilwet", [(.6, .5, .45, .35)])
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    I.wall(N, 6.4, H, paper, [(3.0, 1.3, 1.35, "window", .85, .35, "curtain")] + ([(5.55, .85, 2.05, "wood", None, 1, False, 40)] if bath else [])), I.wall(S, 6.4, H, paper, [(1.3, .95, 2.1, "wood", number, 1)]), I.wall(W, 5, H, paper), I.wall(E, 5, H, paper)
+    g = {k: [] for k in "NSWE"}
+    g[ww].append((win, 1.3, 1.35, "window", .85, .35, "curtain"))
+    if bath:
+        g["N"].append((bathx, .85, 2.05, "wood", None, 1, False, 40))
+    g[dw].append((door, 1.0, 2.25, "wood", number, 1))
+    I.wall(N, x1 - x0, H, paper, g["N"]), I.wall(S, x1 - x0, H, paper, g["S"]), I.wall(W, z1 - z0, H, paper, g["W"]), I.wall(E, z1 - z0, H, paper, g["E"])
     I.sky((-1.2, 2.9, .5), (.9, 2.95, 2.7)), moon(-.2, -3.1, 1.9, .2, .6, 120, 1.0)
     return N, S, W, E, H
 
 
 def room_r203a():
-    N, S, W, E, H = hotel_room("papergreen", "203")
+    N, S, W, E, H = hotel_room("papergreen", "203", True, (-2.53, -2.18, 2.52, 2.17), door=1.67, win=2.20, bathx=3.90, dw="N", ww="W")
     # the pharmacist lay down here and waited
     put("old_bed_frame", (-2.2, -1.15, 0, 0))
     box(at(-2.2, -1.1), (-.42, -.96, .40), (.42, .96, .56), MATS["mattress"], .06), A.garment(-2.1, -.7, "linen", 0, .57, 2.0), A.corpse("supine_man", -2.2, -1.1, 180, y=.56), A.mark(W @ T((3.7, -.05, 1.5)), "spatter0", .8), A.mark(W @ T((2.0, -.05, 1.75)), "w_sorry", 1.2, -3)
     put("ClassicNightstand_01", (-1.2, -2.15, 0, 0), s=.95), put("mantel_clock_01", (-1.2, -2.15, .60), s=.7), bottles(at(-1.05, -2.0, .60), .3, 4, .13)
-    D = at(2.75, -.35, 0, -90)
-    put("painted_wooden_table", D, only="painted_wooden_table", s=.85), put("painted_wooden_chair_01", (1.95, -.3, 0, 80)), I.bankers_lamp(D @ T((-.35, .1, .66))), papers(2.7, -.35, .665, 7, .16), put("vintage_microscope", D @ T((.35, .1, .66)) @ RZ(20), s=.9), put("medical_box", D @ T((.02, .18, .66)) @ RZ(-8), s=.55)
-    put("GothicCabinet_01", (2.7, 1.35, 0, -90), s=.62), A.luggage(.1, 1.25, 30, 7), A.luggage(-1.3, 1.6, -30, 4), put("potted_plant_02", (-2.8, 2.05), s=.7), I.radiator(W @ T((1.2, 0, 0))), painting(W @ T((1.2, 0, 1.75)), .5, .6, "hanging_picture_frame_01", 6), painting(E @ T((2.1, 0, 1.8)), .5, .6, "fancy_picture_frame_01", -4)
+    D = at(2.05, -.35, 0, -90)
+    put("painted_wooden_table", D, only="painted_wooden_table", s=.85), put("painted_wooden_chair_01", (1.30, -.3, 0, 80)), I.bankers_lamp(D @ T((-.35, .1, .66))), papers(2.0, -.35, .665, 7, .16), put("vintage_microscope", D @ T((.35, .1, .66)) @ RZ(20), s=.9), put("medical_box", D @ T((.02, .18, .66)) @ RZ(-8), s=.55)
+    put("GothicCabinet_01", (2.08, 1.30, 0, -90), s=.62), A.luggage(.1, 1.25, 30, 7), A.luggage(-1.3, 1.6, -30, 4), put("potted_plant_02", (-2.20, 1.78), s=.7), I.radiator(W @ T((1.2, 0, 0))), painting(W @ T((1.2, 0, 1.75)), .5, .6, "hanging_picture_frame_01", 6), painting(E @ T((2.1, 0, 1.8)), .5, .6, "fancy_picture_frame_01", -4)
     flat(-.2, .4, .005, 2.6, 1.8, "rug_blue"), A.trace(.8, .6, "steps", .5, 30), papers(.3, .7, .010, 12, .9, ("doc2", "doc3", "doc0")), A.glass_bits(-.6, -1.5, 80, .3), A.shoe(-1.2, .2), A.shoe(-1.35, .35, side=True), debris(0, .5, 0, 90, 1.4, "plastergrey", .013), A.rubble(.6, .5, .25, .3, mat="ceilwet"), flat(1.9, -1.9, .004, 1.1, .8, "puddle")
     for i in range(3):
         A.picture(E @ T((1.75 + i * .36, -.05, 1.35)), ("doc3", "photo1", "doc1")[i], .20, rnd.uniform(-6, 6))
-    lamp("POINT", at(2.45, -1.2, 1.9).translation, 9, (1, .7, .42), .2), I.sconce(W @ T((4.6, 0, 1.75)), True, 12), lamp("POINT", at(.4, .9, 2.4).translation, 75, (1, .72, .45), .25)
+    lamp("POINT", at(1.95, -1.2, 1.9).translation, 9, (1, .7, .42), .2), I.sconce(W @ T((3.75, 0, 1.75)), True, 12), lamp("POINT", at(.4, .9, 2.4).translation, 75, (1, .72, .45), .25)
 
 
 def safe(F):
@@ -372,15 +466,30 @@ def safe(F):
 
 
 def room_r206a():
-    N, S, W, E, H = hotel_room("paperred", "206", False)
+    N, S, W, E, H = hotel_room("paperred", "206", False, (-2.165, -2.715, 2.165, 2.715), door=4.11, win=2.70, dw="E", ww="W")
     # the manager's desk: accounts in order, the manager not
     D = at(-.75, -1.05)
     (box(D, (-.95, -.42, 0), (-.40, .42, .74), MATS["mahogany"], .01), box(D, (.40, -.42, 0), (.95, .42, .74), MATS["mahogany"], .01), box(D, (-.95, .34, .1), (.95, .40, .74), MATS["mahogany"], .01), box(D, (-1.02, -.48, .74), (1.02, .48, .79), MATS["mahogany"], .015))
     I.bankers_lamp(D @ T((-.65, .15, .79))), papers(-.8, -1.05, .795, 9, .25), put("binder_notebook", D @ T((.15, -.05, .79)) @ RZ(12)), put("vintage_stapler", D @ T((.55, -.15, .79)) @ RZ(50)), I.ashtray(D @ T((.70, .15, .79))), put("vintage_telephone_wall_clock", N @ T((5.2, 0, 1.6)), wall=True)
     put("ArmChair_01", (-.75, -1.95, 0, 180), s=.8), A.corpse("chair_man", -.75, -1.85, 0, y=.05), A.mark(N @ T((2.0, -.05, 1.5)), "spatter1", .9), A.drop("service_pistol", -.2, -1.9, 40, (0, 90))
     safe(E @ T((1.75, 0, 0))), painting(E @ T((1.75, -.02, 2.05)) @ T((.55, 0, -.1)), .6, .7, "fancy_picture_frame_02", 24)
-    put("drawer_cabinet", (-2.8, 1.05, 0, 90)), put("GothicCabinet_01", (-2.75, .2, 0, 90), s=.62), put("Shelf_01", (-2.85, -1.75, 0, 90), s=.9), I.key_cabinet(N @ T((5.2, 0, .95)), 1.3, .7, 5, 3), put("marble_bust_01", (2.75, -2.1, 0, -30), s=1.3), put("side_table_01", (-2.55, 1.85, 0, 90)), put("boombox", (-2.6, 1.85, .55, 100))
+    put("drawer_cabinet", (-1.88, 1.05, 0, 90)), put("GothicCabinet_01", (-1.85, .2, 0, 90), s=.62), put("Shelf_01", (-1.88, -1.75, 0, 90), s=.9), I.key_cabinet(N @ T((3.15, 0, .95)), 1.3, .7, 5, 3), put("marble_bust_01", (2.75, -2.1, 0, -30), s=1.3), put("side_table_01", (-2.55, 1.85, 0, 90)), put("boombox", (-2.6, 1.85, .55, 100))
     flat(-.4, .55, .005, 3.0, 2.0, "rug_red"), A.drop("dining_chair_02", -.2, .5, 120, (88, 0)), A.trace(.8, 1.2, "drag1", .7, 160, length=1.6), papers(.4, .6, .010, 22, 1.1), A.glass_bits(-1.4, .5, 60, .3), put("wine_bottles_01", (-1.5, .3, 0, 0), only=[I.library("wine_bottles_01")[0][0].name]), debris(0, .5, 0, 80, 1.4, "plastergrey", .013), A.rubble(.6, .5, .22, .25, mat="ceilwet"), A.garment(-1.7, 1.2), A.mark(S @ T((3.6, -.05, 1.6)), "w_ran", 1.1, 2)
+    # the manager's own papers: the register, the complaint about the water, the board with one key gone
+    RG = at(-.75, -1.05, .795, 6)
+    for k in range(2):
+        box(RG, (-.21 + k * .005, -.15, k * .018), (.21, .15, .018 + k * .018), MATS["paper"], .003)
+    quad(RG @ T((0, 0, .038)), .40, .28, "zh_doc0" if "zh_doc0" in MATS else "doc0")
+    quad(at(-.30, -1.05, .800, -14) @ T((0, 0, .002)), .21, .28, "zh_doc2" if "zh_doc2" in MATS else "doc2")
+    KB = N @ T((3.15, 0, 1.62))
+    for r_ in range(3):
+        for c in range(6):
+            q = KB @ T((-.52 + c * .21, -.03, .30 - r_ * .22))
+            box(q, (-.085, -.012, 0), (.085, 0, .015), MATS["mahogany"], .003)
+            if not (r_ == 0 and c == 3):
+                for u in (-.03, .03):
+                    tube([q @ Vector((u, -.014, 0)), q @ Vector((u, -.016, -.13))], .004, MATS["brass"])
+                    cylinder(q @ T((u, -.016, -.15)) @ RX(90), .022, .004, MATS["oldbrass"], n=12)
     I.sconce(W @ T((3.1, 0, 1.75)), True, 12), I.sconce(E @ T((3.6, 0, 1.75)), True, 10), lamp("POINT", at(.6, .8, 2.4).translation, 75, (1, .70, .42), .25), lamp("POINT", at(2.3, .9, 2.2).translation, 18, (1, .8, .55), .15)
 
 
