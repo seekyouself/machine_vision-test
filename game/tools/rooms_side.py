@@ -54,155 +54,268 @@ def booth(x, z, rot=0):
 
 
 # ---------------------------------------------------------------- Marlowe's diner: the last hot meal on Cannery Street
+def fill(x0, z0, x1, z1, H, e=26, col=(1, .92, .80)):
+    """Weak bounce on a grid so that no corner of a room is a black hole; the key lights still carry the picture."""
+    nx, nz = max(1, round((x1 - x0) / 5)), max(1, round((z1 - z0) / 5))
+    for i in range(nx):
+        for j in range(nz):
+            x, z = x0 + (i + .5) * (x1 - x0) / nx, z0 + (j + .5) * (z1 - z0) / nz
+            lamp("AREA", at(x, z, H - .55).translation, e, col, 2.6, aim=at(x, z, 0).translation)
+
+
 def room_diner():
+    """Marlowe's, after HABS CA-2781 sheet 3: the long room on the west side of the hotel block, 7.8 x 14.8 m,
+    with the servery behind it and two swing doors to the kitchen. Coordinates shared with the rest of the block."""
     side_extras()
-    x0, z0, x1, z1, H = -5, -3.5, 5, 3.5, 3.1
-    floor(x0, z0, x1, z1, "checker"), A.torn_ceiling(x0, z0, x1, z1, H, "ceil", [(1.9, .2, .55, .4)])
-    N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 10, H, "tilesq", "paintcream", 1.3, [(8.9, .95, 2.1, "swing", "rustpaint")], band="enamelred"), K.slab(S, 10, H, "tilesq", "paintcream", 1.3, band="enamelred"), K.slab(E, 7, H, "tilesq", "paintcream", 1.3, [(1.5, .85, 2.05, "wood")], band="enamelred")
-    K.slab(W, 7, H, "tilesq", "paintcream", 1.0, [(2.0, 1.2, 2.2, "glass")], band="enamelred")
-    # street window beside the door: neon from outside bleeds in
-    G = W @ T((4.6, 0, 0))
-    box(G, (-1.35, -.03, 1.0), (1.35, .02, 2.45), MATS["hole"]), box(G, (-1.3, -.035, 1.05), (1.3, -.03, 2.4), MATS["dirtyglass"])
-    for x in (-1.35, 0, 1.35):
-        box(G, (x - .04, -.06, .98), (x + .04, 0, 2.47), MATS["chrome"], .005)
-    text(G @ T((0, -.07, 1.95)), "SRH 42 NEPO", .30, MATS["neonblue"], neon=True), lamp("AREA", G @ Vector((0, -.25, 1.8)), 34, (.25, .45, 1), 1.6, aim=G @ Vector((0, -3, .3)))
-    # counter: a long L, stools, back shelf with a mirror
-    C = at(-1.1, -1.55)
-    box(C, (-2.9, -.30, 0), (2.9, .30, 1.0), MATS["stainless"], .01), box(C, (-2.96, -.38, 1.0), (2.96, .36, 1.05), MATS["formica"], .015), box(C, (-2.96, -.385, .985), (2.96, -.37, 1.045), MATS["chrome"], .004)
-    for i in range(15):
-        box(C, (-2.85 + i * .40, -.315, .06), (-2.83 + i * .40, -.30, .94), MATS["chrome"])
-    for i in range(7):
-        if i == 4:
-            continue
-        s = at(-3.6 + i * .80, -.78)
-        cylinder(s, .035, .66, MATS["chrome"], n=14), cylinder(s, .17, .02, MATS["chrome"], n=22), cylinder(s @ T((0, 0, .66)), .185, .09, MATS["vinylred"], n=26)
-    for z in (1.42, 1.82):
-        box(N, (.5, -.28, z), (7.4, 0, z + .03), MATS["panelwood"], .004), bottles(N @ T((2.3, -.14, z + .03)), 3.2, 17, .27), bottles(N @ T((5.8, -.14, z + .03)), 2.8, 13, .27)
-    box(N, (.5, -.02, 1.86), (7.4, -.01, 2.5), MATS["mirror"]), box(N, (.4, -.55, 0), (7.5, 0, .92), MATS["stainless"], .01), quad(N @ T((3.9, -.03, 2.78)), 1.6, .30, "sg_duty")
-    put("CashRegister_01", C @ T((2.45, .0, 1.05)) @ RZ(170), s=.9), put("vintage_microwave", N @ T((6.6, -.28, .92))), put("vintage_electric_kettle", N @ T((1.2, -.28, .92))), put("tea_set_01", N @ T((3.4, -.28, .92)), s=.8)
-    for i in range(6):
-        P = C @ T((-2.4 + i * .8, -.12 + rnd.uniform(-.05, .05), 1.05))
-        cylinder(P, .10, .012, MATS["porcelain"], .115, 28), cylinder(P @ T((.18, 0, 0)), .036, .085, MATS["porcelain"], .042, 20)
-        if i in (1, 4):
-            cylinder(P @ T((0, 0, .012)), .06, .02, MATS["earth"], .045, 16)
-    papers(-1.0, -1.6, 1.055, 5, .5, ("newspaper", "doc0"))
-    # booths along the south wall; the officer in the last one
-    for x in (-2.7, -.2, 2.35):
-        booth(x, 2.85)
-    A.corpse("prone_cop", 3.75, .35, 150, pool=1.4), A.mark(E @ T((4.4, -.03, 1.25)), "spatter1", 1.0), A.casings(3.4, 1.0, 40, .5), A.bullets(E, 4.6, 1.5, 9, .4, .3), A.trace(2.6, .0, "drag0", .8, 100, length=2.2)
-    A.corpse("sit_woman", -4.35, -2.95, 20, pool=.8), A.corpse("prone_man", -1.7, .55, 72, pool=1.1), A.garment(-3.0, .5), A.shoe(-.4, .9), A.shoe(.6, .3, side=True)
-    # jukebox still lit
-    J = at(4.62, 2.45, 0, -90)
-    box(J, (-.42, -.28, 0), (.42, .28, 1.15), MATS["panelwood"], .05), lathe(J @ T((0, -.27, 1.05)) @ RX(90), [(0, 0), (.42, 0), (.42, .54), (0, .54)], MATS["panelwood"], 36), box(J, (-.30, -.30, .30), (.30, -.27, .95), MATS["black"], .01)
+    H, HS = 3.60, 3.10
+    X0, Z0, X1, Z1 = -23.57, -5.29, -15.77, 9.47                            # the room itself
+    SX0, SZ0 = -24.12, -10.31                                               # servery behind it
+    P = lambda x, z, y=0.0: at(x, z, y).translation
+    floor(X0, Z0, X1, Z1, "checker"), floor(SX0, SZ0, X1, Z0, "checker")
+    for z in [-4.6 + i * 1.9 for i in range(8)]:                           # the worn walking line from the door to the counter
+        I.flat(-19.3, z, .004, 1.5, 1.6, "runner")
+    N, S, W, E = (wall_frame(s, X0, Z0, X1, Z1) for s in "NSWE")
+    L_, D_ = X1 - X0, Z1 - Z0
+    # pressed tin ceiling on beams, no modern panels
+    box(Matrix(), (X0, -Z1, H), (X1, -Z0, H + .14), MATS["ceil"])
+    for z in [Z0 + (Z1 - Z0) * i / 6 for i in range(7)]:
+        box(Matrix(), (X0, -z - .11, H - .22), (X1, -z + .11, H), MATS["panelwood"], .015)
+    # walls: tiled dado to 1.30, cream above, a red band on the join
+    K.slab(W, D_, H, "tilesq", "paintcream", 1.30, band="enamelred")
+    K.slab(E, D_, H, "tilesq", "paintcream", 1.30, [(D_ - 11.5, 1.1, 2.3, "open")], band="enamelred")
+    K.slab(S, L_, H, "tilesq", "paintcream", 1.30, [(L_ - (-22.73 - X0), 1.3, 2.45, "glass")], band="enamelred")
+    K.slab(N, L_, H, "tilesq", "paintcream", 1.30, [(2.1, 1.1, 2.35, "open"), (4.9, 1.1, 2.35, "open")], band="enamelred")
+    # street front: the window beside the door, neon outside, the women who sat there
+    G = S @ T((L_ - (-20.6 - X0), 0, 0))
+    box(G, (-1.95, -.03, .95), (1.95, .02, 2.55), MATS["hole"]), box(G, (-1.9, -.035, 1.0), (1.9, -.03, 2.5), MATS["dirtyglass"])
+    for x in (-1.95, -.65, .65, 1.95):
+        box(G, (x - .045, -.07, .92), (x + .045, 0, 2.58), MATS["chrome"], .006)
+    text(G @ T((0, -.08, 1.95)), "马洛快餐", .34, MATS["neonblue"] if "neonblue" in MATS else MATS["opal"], neon=True)
+    lamp("AREA", P(-20.6, 9.1, 1.9), 150, (.30, .48, 1), 2.4, aim=P(-20.0, 5.6, .4))
+    put("dining_chair_02", (-21.4, 8.1, 0, 36), s=.95), A.corpse("sit_woman", -22.5, 8.35, 24, pool=.7)
+    # the long counter against the east wall, stools, back fittings (photograph 21)
+    CX = -17.00
+    box(at(CX, 2.50), (-.38, -4.50, 0), (.38, 4.50, 1.00), MATS["panelwood"], .012)
+    box(at(CX, 2.50), (-.44, -4.56, 1.00), (.44, 4.56, 1.05), MATS["formica"], .015)
+    box(at(CX, 2.50), (-.445, -4.56, .985), (.445, -4.55, 1.045), MATS["chrome"])
+    for i in range(23):
+        box(at(CX, -1.85 + i * .40), (-.40, -.012, .06), (-.385, .012, .94), MATS["chrome"])
+    for i in range(12):
+        z = -1.60 + i * .72
+        s_ = at(CX - .92, z)
+        if i in (3, 7, 10):                                                 # three knocked over
+            s_ = at(CX - 1.05, z + .22, .18, 24) @ RX(84)
+        cylinder(s_, .036, .66, MATS["chrome"], n=14), cylinder(s_, .175, .02, MATS["chrome"], n=22), cylinder(s_ @ T((0, 0, .66)), .19, .09, MATS["vinylred"], n=26)
+    BK = wall_frame("W", X1, Z0, X1 + 1, Z1)                                # the fittings on the wall behind the counter
+    for z in (1.42, 1.86):
+        box(BK, (2.0, -.30, z), (12.4, 0, z + .03), MATS["panelwood"], .005)
+        bottles(BK @ T((3.4, -.15, z + .03)), 3.0, 15, .26), bottles(BK @ T((8.6, -.15, z + .03)), 3.2, 16, .26)
+    box(BK, (2.0, -.02, 1.90), (12.4, -.01, 2.62), MATS["mirror"]), box(BK, (1.9, -.56, 0), (12.5, 0, .92), MATS["stainless"] if "stainless" in MATS else MATS["steel"], .01)
+    quad(BK @ T((5.0, -.03, 2.86)), 1.9, .34, "zh_sg_duty" if "zh_sg_duty" in MATS else "sg_duty")
+    put("CashRegister_01", at(CX, 6.35, 1.05, -90), s=.9), put("vintage_electric_kettle", at(X1 - .30, 4.3, .92, -90))
+    for i in range(8):
+        Q = at(CX + rnd.uniform(-.14, .10), -1.3 + i * .95, 1.05)
+        cylinder(Q, .10, .012, MATS["porcelain"], .115, 26), cylinder(Q @ T((.20, .02, 0)), .036, .085, MATS["porcelain"], .042, 18)
+    papers(CX - .1, .9, 1.055, 5, .6, ("newspaper", "doc0"))
+    # five booths down the west wall
+    for i in range(5):
+        booth(-22.40, -2.2 + i * 2.05, 90)
+    # the two concrete columns the drawing shows, and the low partition between them
+    for z in (-5.10 + .55, 5.50):
+        box(at(-20.70, z), (-.27, -.27, 0), (.27, .27, H), MATS["concwall"], .02)
+        box(at(-20.70, z), (-.33, -.33, 0), (.33, .33, 1.18), MATS["panelwood"], .014)
+    box(Matrix(), (-20.84, -0.0, 0), (-20.56, 5.10, 1.05), MATS["panelwood"], .012)
+    box(Matrix(), (-20.80, -0.0, 1.05), (-20.60, 5.10, 2.20), MATS["dirtyglass"])
+    # the jukebox, still lit: the second light in the room
+    J = at(-16.60, 8.20, 0, 180)
+    box(J, (-.44, -.28, 0), (.44, .28, 1.15), MATS["panelwood"], .05), lathe(J @ T((0, -.27, 1.05)) @ RX(90), [(0, 0), (.44, 0), (.44, .54), (0, .54)], MATS["panelwood"], 36)
     for s in (-1, 1):
-        box(J, (s * .36 - .035, -.31, .18), (s * .36 + .035, -.275, 1.10), MATS["neonred" if s < 0 else "sodium"], .015)
-    quad(J @ T((0, -.31, .72)), .5, .32, "vending"), lamp("POINT", J @ Vector((0, -.6, .8)), 9, (1, .35, .15), .2)
-    A.picture(E @ T((3.3, -.03, 1.9)), "poster1", .42, -3, 0), A.mark(N @ T((9.0, -.12, 1.3)), "hands", .8, 4), A.picture(S @ T((5.0, -.03, 1.95)), "poster2", .5, 2, 0)
-    A.glass_bits(-3.9, 1.2, 260, .5), A.glass_bits(-1.6, -.2, 120, .5), A.drop("dining_chair_02", 1.35, .7, 30, (88, 0)), A.rubble(1.9, .2, .30, .45, mat="ceil", wood=False), papers(0, .8, .002, 22, 1.9, ("newspaper", "doc0", "doc1")), debris(0, .4, 0, 180, 2.2, "ceil", .013), flat(1.7, .5, .004, 2.0, 1.2, "puddle"), flat(-3.6, 1.6, .004, 1.8, 1.2, "puddle", 30)
-    pendant(-2.9, -1.4, H, 2.15, 70), pendant(-.6, -1.4, H, 2.15, 60), pendant(1.4, -1.4, H, 1.9, 0, False), pendant(2.35, 2.75, H, 2.0, 50), pendant(-2.7, 2.75, H, 2.0, 34)
-    K.tube_light(at(3.7, -.4, H), 1.2, .55), moon(-4.2, 2.6, 2.8, 0, 0, 40)
-
-
-# ---------------------------------------------------------------- the diner's kitchen and its cold room
-def room_kitchen():
-    side_extras()
-    x0, z0, x1, z1, H = -4, -3, 4, 3, 2.9
-    floor(x0, z0, x1, z1, "tiledirty"), K.tile_ceiling(x0, z0, x1, z1, H, .10, .0)
-    N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 8, H, "tilewhite", "paintcream", 1.9), K.slab(S, 8, H, "tilewhite", "paintcream", 1.9, [(1.5, .95, 2.1, "swing", "rustpaint")]), K.slab(W, 6, H, "tilewhite", "paintcream", 1.9), K.slab(E, 6, H, "tilewhite", "paintcream", 1.9, [(1.0, .95, 2.05, "metal", "YARD")])
-    # cold room: insulated panels, the door hangs open
-    box(at(-1.15, -1.75), (-.07, -1.10, 0), (.07, 1.25, 2.45), MATS["panelwhite"], .01), box(at(-3.55, -.60), (-.45, -.07, 0), (.45, .07, 2.45), MATS["panelwhite"], .01), box(at(-1.55, -.60), (-.42, -.07, 0), (.42, .07, 2.45), MATS["panelwhite"], .01), box(at(-2.6, -.60), (-.55, -.07, 2.1), (.65, .07, 2.45), MATS["panelwhite"], .01)
-    D = at(-3.08, -.52, 0, -100)
-    box(D, (0, -.06, .02), (1.08, .06, 2.08), MATS["stainless"], .02), box(D, (.90, -.12, .95), (1.0, -.05, 1.25), MATS["chrome"], .02)
-    tube([at(-3.9, -1.9, 2.25).translation, at(-1.25, -1.9, 2.25).translation], .02, MATS["chrome"])
-    for x, h in ((-3.4, .95), (-2.6, 1.1), (-1.75, .8)):
-        tube([at(x, -1.9, 2.25).translation, at(x, -1.9, 1.95).translation], .008, MATS["chrome"]), lathe(at(x, -1.9, 1.95 - h), [(0, 0), (.10, .05), (.17, h * .35), (.15, h * .7), (.06, h * .95), (0, h)], MATS["clothC"], 20), flat(x, -1.9, .005, .7, .5, "blood")
-    lamp("AREA", at(-2.6, -2.0, 2.4).translation, 26, (.6, .85, 1), .8, aim=at(-2.6, -1.6, 0).translation), A.mark(at(-1.22, -1.9, 1.2, -90), "hands", 1.0, 4), A.body_bag(-3.35, -2.6, 88)
-    # range, hood and fryers along the north wall
-    R = N @ T((5.35, -.36, 0))
-    box(R, (-1.1, -.34, .10), (1.1, .34, .90), MATS["ironplate"], .01), box(R, (-1.12, -.36, .90), (1.12, .34, .94), MATS["black"], .006), box(R @ T((0, .05, 1.85)), (-1.25, -.42, 0), (1.25, .31, .5), MATS["stainless"], .02)
+        box(J, (s * .37 - .035, -.31, .18), (s * .37 + .035, -.275, 1.10), MATS["neonred" if "neonred" in MATS else "enamelred"], .015)
+    quad(J @ T((0, -.31, .72)), .52, .34, "vending"), lamp("POINT", P(-16.6, 7.6, .9), 26, (1, .35, .15), .2)
+    # the servery behind: racks, trolleys, the swing doors to the kitchen
+    SN, SS, SW, SE = (wall_frame(s, SX0, SZ0, X1, Z0) for s in "NSWE")
+    K.slab(SW, Z0 - SZ0, HS, "tilesq", "paintcream", 1.30, band="enamelred"), K.slab(SE, Z0 - SZ0, HS, "tilesq", "paintcream", 1.30, band="enamelred")
+    K.slab(SN, X1 - SX0, HS, "tilesq", "paintcream", 1.30, [(X1 - (-22.90), 1.4, 2.35, "swing", "rustpaint")], band="enamelred")
+    box(Matrix(), (SX0, -Z0, HS), (X1, -SZ0, HS + .14), MATS["ceil"])
     for i in range(3):
-        for j in range(2):
-            cylinder(R @ T((-.72 + i * .72, -.16 + j * .32, .94)), .12, .018, MATS["iron"], n=22)
-        box(R, (-1.02 + i * .70, -.36, .22), (-.40 + i * .70, -.335, .72), MATS["stainless"], .01)
-    put("pot_enamel_01", R @ T((-.72, .14, .96))), put("vintage_electric_kettle", R @ T((.70, .14, .96))), cylinder(R @ T((0, -.14, .958)), .17, .05, MATS["iron"], .19, 26), flat(1.35, -2.8, .97, .4, .3, "blood"), box(E @ T((4.2, -.30, 0)), (-.8, -.30, .82), (.8, .30, .88), MATS["stainless"], .01)
-    for s in (-.72, .72):
-        for y in (-.25, .25):
-            box(E @ T((4.2 + s, -.30 + y, 0)), (-.02, -.02, 0), (.02, .02, .82), MATS["stainless"])
-    lathe(E @ T((3.85, -.30, .885)), [(0, 0), (.20, 0), (.22, .03)], MATS["stainless"], 24), tube([E @ Vector((3.85, -.06, .9)), E @ Vector((3.85, -.06, 1.25)), E @ Vector((3.85, -.28, 1.27))], .014, MATS["chrome"])
-    # prep table
-    P = at(1.1, -.35)
-    box(P, (-1.0, -.42, .84), (1.0, .42, .89), MATS["stainless"], .01), box(P, (-.95, -.38, .22), (.95, .38, .25), MATS["stainless"], .004)
-    for x in (-.94, .94):
-        for y in (-.36, .36):
-            box(P, (x - .022, y - .022, 0), (x + .022, y + .022, .84), MATS["stainless"])
-    box(P @ RZ(12), (-.52, -.16, .89), (.02, .16, .925), MATS["bench"], .01), box(P @ RZ(20) @ T((-.2, 0, .925)), (-.02, -.02, 0), (.24, .02, .012), MATS["steel"], .004), flat(.85, -.35, .928, .3, .2, "blood"), put("plastic_crate_01", P @ T((.55, 0, .89)) @ RZ(8), s=.7), put("multi_cleaner_5_litre", at(.6, -.3, .25)), put("pot_enamel_01", at(1.5, -.35, .25), s=.9)
-    put("steel_frame_shelves_01", (-3.6, 1.2, 0, 90), s=.9), put("russian_food_cans_01", (-3.55, .85, .95, 90)), put("plastic_crate_02", (-3.4, 2.4, 0, 12)), put("plastic_crate_01", (-3.4, 2.4, .32, 30)), put("cardboard_box_01", (-1.0, 2.55, 0, 8)), put("cardboard_box_01", (-.35, 2.6, 0, -10), s=.9), put("cardboard_box_01", (-.9, 2.55, .30, 30), s=.8), put("metal_trash_can", (3.6, 2.5), s=.9), put("trashbag", (3.4, -2.55, 0, 40)), put("small_lpg_tank", (3.65, -1.95))
-    A.corpse("sit_worker", .15, -2.55, 6, pool=.9), A.corpse("prone_worker", -1.6, 1.4, 105, pool=1.2), A.trace(-2.4, .5, "drag0", .8, 170, length=2.2), A.mark(N @ T((3.6, -.03, 1.3)), "spatter0", .9), A.mark(E @ T((2.5, -.03, 1.6)), "w_quiet", 1.2, -3), A.drop("tool_cart", 2.7, 1.2, 60, (0, 88), s=.8)
-    for _ in range(9):
-        P2 = at(rnd.gauss(.6, .8), rnd.gauss(1.1, .5), .004, rnd.uniform(0, 360))
-        cylinder(P2, .10, .010, MATS["porcelain"], .115, 24)
-    A.glass_bits(.6, 1.0, 180, .7), papers(0, 1.6, .002, 8, 1.0), flat(.8, 1.1, .004, 2.2, 1.2, "puddle"), flat(-2.6, -1.4, .004, 1.6, 1.0, "puddle"), debris(0, .8, 0, 80, 1.6, "ceil", .012), put("street_rat", (2.1, -1.6, 0, 40))
-    K.tube_light(at(1.2, .3, H), 1.2, .95), K.tube_light(at(-2.4, 1.4, H), 1.2, .30, loose=16), lamp("POINT", R @ Vector((0, -.1, 1.7)), 22, (1, .72, .42), .15), moon(3.6, -1.6, 2.5, 1, 0, 26, .6)
+        x = -23.0 + i * 2.4
+        box(at(x, -8.6), (-.52, -.34, .80), (.52, .34, .86), MATS["stainless"] if "stainless" in MATS else MATS["steel"], .01)
+        for k in range(3):
+            box(at(x, -8.6), (-.50, -.32, .10 + k * .33), (.50, .32, .13 + k * .33), MATS["chrome"], .004)
+    put("metal_trolley_01" if "metal_trolley_01" in I.LIB else "wheelchair_01", (-18.2, -7.4, 0, 40)) if 0 else None
+    A.rubble(-19.4, -6.4, .35, .5, mat="ceil", wood=False), papers(-20.2, -7.6, .002, 7, .9, ("doc2", "newspaper"))
+    # what happened: the police officer in the last booth, the crowd that ran for the street
+    A.corpse("prone_cop", -21.30, 5.90, 150, pool=1.4), A.mark(W @ T((Z1 - 6.4, -.03, 1.25)), "spatter1", 1.0), A.casings(-21.6, 5.0, 40, .6)
+    A.corpse("prone_man", -19.4, 3.1, 72, pool=1.1), A.garment(-20.3, 1.2), A.shoe(-19.0, 2.2), A.shoe(-18.4, 1.3, side=True)
+    A.glass_bits(-20.4, 7.2, 300, .7), A.drop("dining_chair_02", -19.6, 6.2, 30, (88, 0))
+    papers(-19.8, 4.0, .002, 16, 1.6, ("doc0", "doc2", "newspaper")), debris(-19.2, 5.4, 0, 70, 1.1)
+    A.picture(W @ T((Z1 - 2.6, -.03, 1.95)), "poster1", .45, -3, 0), A.picture(S @ T((L_ - 1.4, -.03, 1.95)), "poster2", .5, 2, 0)
+    A.mark(N @ T((3.4, -.12, 1.3)), "hands", .8, 4)
+    # light: the window, the jukebox, and two pendants left burning over the counter
+    for i, (z, e) in enumerate(((-0.4, 52), (3.0, 64), (6.4, 0))):
+        pendant(CX - .75, z, H, 2.25, e, e > 0)
+    pendant(-21.2, 1.4, H, 2.25, 34), pendant(-21.2, 6.6, H, 2.25, 0, False)
+    lamp("POINT", P(-19.4, -7.2, 2.5), 22, (.85, .82, .70), .12)
+    fill(X0, Z0, X1, Z1, H, 30), fill(SX0, SZ0, X1, Z0, HS, 22)
+    lamp("AREA", P(-19.6, 2.4, H - .30), 50, (.88, .82, .68), 5.0, aim=P(-19.6, 2.4, 0))       # a breath off the tin ceiling, so it is not a black lid
 
 
-# ---------------------------------------------------------------- Corvin's pharmacy, shopfront side
-def room_drug():
+def room_kitchen():
+    """The hotel block's kitchen, after HABS CA-2781 sheet 3: 14.65 x 7.52 m behind the diner, with the cold room in the
+    north-west corner, the range against the north wall and the step down to the alley. One burner is still alight."""
     side_extras()
-    x0, z0, x1, z1, H = -4, -3.25, 4, 3.25, 3.0
-    floor(x0, z0, x1, z1, "linobrown"), K.tile_ceiling(x0, z0, x1, z1, H, .14, .0)
-    N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
-    K.slab(N, 8, H, "panelwood", "paintcream", 1.0, [(6.9, .9, 2.05, "wood")], band="mahogany"), K.slab(S, 8, H, "panelwood", "paintcream", 1.0, band="mahogany"), K.slab(W, 6.5, H, "panelwood", "paintcream", 1.0, [(3.55, .95, 2.05, "metal", "YARD")], band="mahogany"), K.slab(E, 6.5, H, "panelwood", "paintcream", 1.0, [(4.85, 1.1, 2.1, "glass")], band="mahogany")
-    # broken street window, green neon behind it
-    G = E @ T((2.35, 0, 0))
-    box(G, (-1.45, -.03, .9), (1.45, .02, 2.5), MATS["hole"]), box(G, (-1.4, -.035, .95), (-.1, -.03, 2.45), MATS["dirtyglass"])
-    for x in (-1.45, 0, 1.45):
-        box(G, (x - .04, -.06, .88), (x + .04, 0, 2.52), MATS["frame"] if "frame" in MATS else MATS["iron"], .005)
-    lamp("AREA", G @ Vector((.7, .0, 1.9)), 60, (.15, 1, .45), 1.3, aim=G @ Vector((0, -3, 0))), A.glass_bits(3.4, -.4, 300, .4), A.planks(G @ T((.75, -.06, 1.5)), 1.3, 1.0, 3)
-    # dispensing counter and the wall of drawers behind it
-    C = at(-1.25, -1.55)
-    box(C, (-2.75, -.30, 0), (2.3, .30, 1.02), MATS["panelwood"], .012), box(C, (-2.75, -.36, 1.02), (2.36, .34, 1.07), MATS["mahogany"], .015)
-    for i in range(6):
-        box(C, (-2.6 + i * .82, -.32, .14), (-1.92 + i * .82, -.30, .88), MATS["mahogany"], .008)
-    B = N @ T((.2, 0, 0))
-    box(B, (0, -.32, 0), (5.7, 0, .95), MATS["mahogany"], .01)
-    for i in range(15):
+    H = 3.20
+    X0, Z0, X1, Z1 = -30.25, -17.83, -15.60, -10.31
+    P = lambda x, z, y=0.0: at(x, z, y).translation
+    floor(X0, Z0, X1, Z1, "tilesq" if "tilesq" in MATS else "checker")
+    N, S, W, E = (wall_frame(s, X0, Z0, X1, Z1) for s in "NSWE")
+    L_, D_ = X1 - X0, Z1 - Z0
+    box(Matrix(), (X0, -Z1, H), (X1, -Z0, H + .14), MATS["concwall"])
+    K.slab(N, L_, H, "tilesq", "paintcream", 1.80, [(L_ - (-19.50 - X0), 1.1, 2.30, "metal")], band="enamelred")
+    K.slab(S, L_, H, "tilesq", "paintcream", 1.80, [(X1 - (-22.90), 1.4, 2.35, "swing", "rustpaint")], band="enamelred")
+    K.slab(W, D_, H, "tilesq", "paintcream", 1.80, band="enamelred"), K.slab(E, D_, H, "tilesq", "paintcream", 1.80, band="enamelred")
+    # the drain channel the whole floor falls to, from the range to the alley door
+    box(Matrix(), (-25.6, 10.55, .002), (-19.4, 10.67, .012), MATS["iron"])
+    box(Matrix(), (-19.52, -17.6, .002), (-19.40, 10.67, .012), MATS["iron"])
+    for x in [-25.4 + i * .42 for i in range(15)]:
+        box(Matrix(), (x, 10.56, .012), (x + .22, 10.66, .022), MATS["iron"], .004)
+    # the range along the north wall, its hood, and the one burner still lit
+    RG = at(-25.50, -15.55)
+    box(RG, (-2.40, -.45, 0), (2.40, .45, .14), MATS["iron"], .02), box(RG, (-2.40, -.45, .14), (2.40, .45, .85), MATS["stainless"] if "stainless" in MATS else MATS["steel"], .015)
+    for i in range(8):
+        q = RG @ T((-2.10 + i * .60, -.18 + (i % 2) * .40, .85))
+        lathe(q, [(0, 0), (.17, 0), (.17, .015), (.14, .03), (0, .03)], MATS["iron"], 10)
+    box(RG, (-2.60, -.60, 2.00), (2.60, .60, 2.12), MATS["stainless"] if "stainless" in MATS else MATS["steel"], .02)
+    for s in (-1, 1):
+        box(RG, (s * 2.52, -.60, 2.12), (s * 2.60, .60, H), MATS["iron"], .01)
+    lamp("SPOT", P(-24.90, -15.5, 1.00), 190, (1, .50, .16), .10, aim=P(-24.6, -14.2, .2), angle=120, blend=.6)
+    lamp("POINT", P(-24.90, -15.5, .92), 55, (1, .42, .12), .06)
+    put("CookingPot_01" if "CookingPot_01" in I.LIB else "wooden_bucket_02", RG @ T((.9, -.1, .88)))
+    # cold room in the north west: the door ajar, meat on the rail
+    CX0, CZ0, CX1, CZ1 = -30.05, -17.60, -27.15, -15.20
+    for a, b, c, d in ((CX1 - .12, CZ0, CX1, CZ1), (CX0, CZ1 - .12, CX1 - 1.30, CZ1)):
+        box(Matrix(), (a, -d, 0), (b, -c, 2.35), MATS["panelwhite"] if "panelwhite" in MATS else MATS["enamel"])
+    box(at(CX1 - .70, CZ1 - .06, 0, 28), (-.62, -.05, 0), (.62, .05, 2.20), MATS["enamel"], .02)      # the door standing open
+    tube([at(CX0 + .3, CZ0 + .7, 2.05).translation, at(CX1 - .4, CZ0 + .7, 2.05).translation], .022, MATS["chrome"])
+    for i, x in enumerate((-29.5, -28.9, -28.2, -27.6)):
+        tube([at(x, CZ0 + .7, 2.03).translation, at(x, CZ0 + .7, 1.52).translation], .008, MATS["chrome"])
+        box(at(x, CZ0 + .7, 1.05 - i * .04), (-.17, -.13, 0), (.17, .13, .48), MATS["corpse_hair"] if "corpse_hair" in MATS else MATS["blooddry"], .07)
+    lamp("POINT", P(-28.6, -16.3, 2.15), 14, (.80, .86, .92), .07)
+    # prep table in the middle, pot rack over it
+    PT = at(-21.50, -13.20, 0, 8)
+    box(PT, (-1.20, -.45, .78), (1.20, .45, .90), MATS["panelwood"], .015)
+    for u in (-1.10, 1.10):
+        for v in (-.36, .36):
+            box(PT, (u - .04, v - .04, 0), (u + .04, v + .04, .78), MATS["panelwood"], .006)
+    tube([at(-22.7, -13.2, 2.30).translation, at(-20.3, -13.2, 2.30).translation], .018, MATS["iron"])
+    for i, x in enumerate((-22.4, -21.9, -21.4, -20.9, -20.4)):
+        tube([at(x, -13.2, 2.29).translation, at(x, -13.2, 2.05 - (i % 2) * .09).translation], .006, MATS["iron"])
+        lathe(at(x, -13.2, 1.84 - (i % 2) * .09), [(0, 0), (.14, .02), (.15, .20), (.13, .21), (.12, .04), (0, .03)], MATS["iron"], 18)
+    papers(-21.3, -13.0, .905, 3, .3, ("doc2",)), put("kitchen_knife_01" if "kitchen_knife_01" in I.LIB else "vintage_stapler", PT @ T((.35, .06, .90)) @ RZ(24))
+    # the three sinks on the south wall, the pass with its heat lamps, shelving on the west
+    SK = at(-27.60, -10.75)
+    box(SK, (-1.40, -.36, .0), (1.40, .36, .88), MATS["stainless"] if "stainless" in MATS else MATS["steel"], .012)
+    for i in range(3):
+        box(SK, (-1.20 + i * .86, -.26, .74), (-.48 + i * .86, .26, .88), MATS["black"], .02)
+        tube([SK @ Vector((-.84 + i * .86, .22, .88)), SK @ Vector((-.84 + i * .86, .22, 1.34)), SK @ Vector((-.84 + i * .86, -.02, 1.30))], .013, MATS["chrome"])
+    for z in (1.60, 1.98):
+        box(S @ T((0, 0, 0)), (L_ - (-29.9 - X0), -.28, z), (L_ - (-26.2 - X0), 0, z + .03), MATS["chrome"], .004)
+    PS = at(-18.50, -10.70)
+    box(PS, (-1.50, -.34, .92), (1.50, .34, 1.02), MATS["stainless"] if "stainless" in MATS else MATS["steel"], .012)
+    for x in (-19.2, -17.8):
+        lathe(at(x, -10.72, 1.92), [(0, 0), (.13, .03), (.12, .13), (0, .13)], MATS["enamelred"], 16)
+        lamp("SPOT", P(x, -10.72, 1.86), 95, (1, .56, .22), .07, aim=P(x, -10.6, 1.0), angle=90, blend=.6)
+    for z in (1.55, 1.95, 2.35):
+        box(W, (D_ - (-11.6 - Z0), -.30, z), (D_ - (-16.0 - Z0), 0, z + .035), MATS["panelwood"], .005)
+        bottles(W @ T((D_ - (-13.0 - Z0), -.15, z + .035)), 2.6, 11, .24)
+    # the two piers the drawing shows
+    for x in (-25.90, -20.80):
+        box(at(x, -15.90), (-.26, -.26, 0), (.26, .26, H), MATS["concwall"], .02)
+        box(at(x, -15.90), (-.30, -.30, 0), (.30, .30, 1.15), MATS["tilesq"] if "tilesq" in MATS else MATS["enamel"], .01)
+    # what happened: they were still serving when it started
+    A.corpse("prone_man", -23.0, -13.6, 112, pool=1.0), A.garment(-24.2, -12.1, "linen", 30, 0, 1.1)
+    A.drop("wooden_bucket_02", -26.4, -12.6, 20, (70, 0)), flat(-26.2, -12.4, .004, 1.8, 1.3, "puddle")
+    papers(-22.0, -11.4, .002, 7, 1.0, ("doc0", "newspaper")), debris(-24.6, -14.4, 0, 60, 1.0), A.glass_bits(-26.9, -11.3, 160, .5)
+    A.mark(S @ T((L_ - (-21.4 - X0), -.03, 1.35)), "handdrag", .5, 4)
+    pendant(-21.50, -13.20, H, 2.35, 44), pendant(-27.60, -12.60, H, 2.35, 30), pendant(-18.60, -14.80, H, 2.35, 0, False)
+    lamp("AREA", P(-23.0, -14.0, H - .25), 40, (.86, .84, .72), 6.0, aim=P(-23.0, -14.0, 0))
+    fill(X0, Z0, X1, Z1, H, 34)
+
+
+
+def room_drug():
+    """Corvin's, after HABS CA-2781 sheet 3: the corner shop at the west end of the block, 6.68 x 6.41 m, its own back
+    room behind an open partition, the street window on Broadway and the back door into the alley."""
+    side_extras()
+    H = 3.40
+    X0, Z0, X1, Z1 = -30.25, 3.23, -23.57, 9.64
+    P = lambda x, z, y=0.0: at(x, z, y).translation
+    floor(X0, Z0, X1, Z1, "tilesq" if "tilesq" in MATS else "checker")
+    N, S, W, E = (wall_frame(s, X0, Z0, X1, Z1) for s in "NSWE")
+    L_, D_ = X1 - X0, Z1 - Z0
+    box(Matrix(), (X0, -Z1, H), (X1, -Z0, H + .14), MATS["ceil"])
+    for x in [X0 + .5 + i * .72 for i in range(9)]:
+        box(Matrix(), (x - .07, -Z1, H - .18), (x + .07, -Z0, H), MATS["panelwood"], .012)
+    K.slab(N, L_, H, "panelwood", "paintcream", 1.05, band="mahogany"), K.slab(E, D_, H, "panelwood", "paintcream", 1.05, band="mahogany")
+    K.slab(W, D_, H, "panelwood", "paintcream", 1.05, [(D_ - (4.29 - Z0), 1.0, 2.25, "wood")], band="mahogany")
+    K.slab(S, L_, H, "panelwood", "paintcream", 1.05, [(L_ - (-27.86 - X0), 1.1, 2.45, "glass")], band="mahogany")
+    # the smashed street window, green cross outside: the main light
+    G = S @ T((L_ - (-25.50 - X0), 0, 0))
+    box(G, (-1.55, -.03, .95), (1.55, .02, 2.55), MATS["hole"]), box(G, (-1.5, -.035, 1.0), (-.15, -.03, 2.5), MATS["dirtyglass"])
+    for x in (-1.55, 0, 1.55):
+        box(G, (x - .045, -.07, .92), (x + .045, 0, 2.58), MATS["chrome"], .006)
+    lamp("AREA", P(-25.50, 9.9, 1.9), 210, (.16, 1, .45), 1.5, aim=P(-26.0, 6.6, .3)), A.glass_bits(-25.6, 9.1, 300, .5)
+    A.planks(G @ T((.75, -.06, 1.5)), 1.3, 1.0, 3)
+    # dispensing counter, the wall of drawers behind it, the emptied fever drawer
+    C = at(-26.60, 4.60)
+    box(C, (-2.10, -.30, 0), (2.10, .30, 1.02), MATS["panelwood"], .012), box(C, (-2.16, -.36, 1.02), (2.16, .34, 1.07), MATS["mahogany"], .015)
+    for i in range(5):
+        box(C, (-1.92 + i * .82, -.32, .14), (-1.24 + i * .82, -.30, .88), MATS["mahogany"], .008)
+    B = N @ T((1.2, 0, 0))
+    box(B, (0, -.32, 0), (5.0, 0, .95), MATS["mahogany"], .01)
+    for i in range(13):
         for j in range(3):
-            o = .10 if rnd.random() < .16 else 0
-            box(B, (.06 + i * .375, -.335 - o, .10 + j * .28), (.40 + i * .375, -.31, .35 + j * .28), MATS["panelwood"], .006), cylinder(B @ T((.23 + i * .375, -.335 - o, .22 + j * .28)) @ RX(90), .012, .02, MATS["brass"], n=10)
+            o = .10 if (i * 3 + j) in (7, 19, 20, 21) else 0                # the fever drawers, pulled right out
+            box(B, (.06 + i * .375, -.335 - o, .10 + j * .28), (.40 + i * .375, -.31, .35 + j * .28), MATS["panelwood"], .006)
+            cylinder(B @ T((.23 + i * .375, -.335 - o, .22 + j * .28)) @ RX(90), .012, .02, MATS["brass"], n=10)
     for z in (1.15, 1.52, 1.90, 2.28):
-        box(B, (0, -.24, z), (5.7, 0, z + .025), MATS["mahogany"], .003)
-        for k in range(8):
+        box(B, (0, -.24, z), (5.0, 0, z + .025), MATS["mahogany"], .003)
+        for k in range(7):
             bottles(B @ T((.4 + k * .70, -.13, z + .025)), .62, 7 if z > 1.2 else 4, .25)
-    quad(N @ T((3.0, -.26, 2.72)), 1.9, .42, "sg_pharmacy")
-    put("CashRegister_01", C @ T((1.7, 0, 1.07)) @ RZ(176), s=.85), put("vintage_microscope", C @ T((-2.2, .0, 1.07)) @ RZ(30)), I.bankers_lamp(C @ T((-.9, .06, 1.07))), papers(-1.7, -1.55, 1.075, 9, .3), put("medical_box", C @ T((.6, 0, 1.07)) @ RZ(12), s=.7), lathe(C @ T((-1.55, -.05, 1.07)), [(0, 0), (.05, 0), (.04, .03), (.085, .10), (.09, .13), (.075, .13), (0, .06)], MATS["porcelain"], 22)
-    # gondolas
-    for x, tip in ((-1.35, 0), (1.25, 1)):
-        if tip:
-            M = at(x + .15, .95, .28, 90) @ RX(74)
-        else:
-            M = at(x, .95, 0, 90)
-        box(M, (-1.05, -.02, 0), (1.05, .02, 1.45), MATS["panelwhite"], .004)
+    quad(N @ T((3.0, -.26, 2.84)), 1.9, .42, "zh_sg_pharmacy" if "zh_sg_pharmacy" in MATS else "sg_pharmacy")
+    put("CashRegister_01", C @ T((1.5, 0, 1.07)) @ RZ(176), s=.85), I.bankers_lamp(C @ T((-.8, .06, 1.07))), lamp("POINT", P(-27.4, 4.5, 1.32), 62, (1, .74, .40), .06)
+    papers(-26.9, 4.6, 1.075, 7, .5), put("vintage_microscope", C @ T((-1.6, .0, 1.07)) @ RZ(30))
+    # two gondolas, one pushed over in the rush
+    for x, tip in ((-28.50, 0), (-25.50, 1)):
+        M = at(x, 6.9, .28 if tip else 0, 0) @ (RX(74) if tip else RX(0))
+        box(M, (-1.05, -.02, 0), (1.05, .02, 1.45), MATS["panelwhite"] if "panelwhite" in MATS else MATS["enamel"], .004)
         for z in (.08, .48, .88, 1.25):
-            box(M, (-1.05, -.26, z), (1.05, .26, z + .02), MATS["panelwhite"], .003)
+            box(M, (-1.05, -.26, z), (1.05, .26, z + .02), MATS["panelwhite"] if "panelwhite" in MATS else MATS["enamel"], .003)
             if not tip:
-                for s in (-.14, .14):
+                for s_ in (-.14, .14):
                     for k in range(3):
-                        bottles(M @ T((-.68 + k * .68, s, z + .02)), .6, 6 if z > .3 else 3, .22)
+                        bottles(M @ T((-.68 + k * .68, s_, z + .02)), .6, 6 if z > .3 else 3, .22)
         for u in (-1.05, 1.05):
-            box(M, (u - .012, -.26, 0), (u + .012, .26, 1.45), MATS["panelwhite"], .003)
-    for _ in range(60):
-        P = at(rnd.gauss(1.5, .7), rnd.gauss(1.5, .7), .02, rnd.uniform(0, 360)) @ RX(90)
-        cylinder(P, rnd.uniform(.014, .03), rnd.uniform(.05, .13), MATS[f"vial{rnd.randrange(5)}"], n=10)
-    # what happened: a queue, then a crush
-    A.corpse("prone_woman", .1, 1.9, 62, pool=1.2), A.corpse("sit_man", -3.55, 1.85, 92, pool=.8), A.corpse("slump_woman", 2.45, -.75, 200, y=-.02, pool=.8), A.mark(W @ T((1.9, -.03, 1.95)), "w_nohelp", 1.5, -2), A.mark(S @ T((3.2, -.03, 1.6)), "w_help", 1.2, 3), A.mark(E @ T((6.0, -.03, 1.2)), "hands", .8, 4), A.picture(W @ T((5.0, -.03, 1.75)), "poster0", .5, 3, 0), A.picture(W @ T((1.2, -.03, 1.7)), "sg_quarantine", .7, -2, 0), A.trace(.6, .2, "drag1", .8, 60, length=2.2), A.trace(-.2, -.7, "steps", .5, 95)
-    put("folding_wooden_stool", (-3.4, -2.35)), put("potted_plant_01", (-3.6, 2.75), s=.8), put("cardboard_box_01", (-2.7, 2.85, 0, 12)), put("cardboard_box_01", (-2.1, 2.9, 0, -20), s=.8), A.drop("metal_trash_can", 2.9, 2.6, 30, (90, 0), s=.6), put("vintage_telephone_wall_clock", S @ T((6.4, 0, 1.7)), wall=True)
-    papers(0, .6, .002, 24, 1.8, ("doc0", "doc2", "doc3")), debris(0, .6, 0, 150, 2.0, "ceil", .013), flat(-.2, .4, .004, 2.0, 1.2, "puddle"), flat(3.0, .8, .004, 1.5, 1.1, "puddle", 20), A.garment(-.5, 2.5), A.shoe(.7, .6), A.shoe(-.4, .2, side=True)
-    K.tube_light(at(-2.1, .2, H), 1.2, .9), K.tube_light(at(1.3, .4, H), 1.2, 0, loose=30), K.tube_light(at(-1.0, -2.4, H), 1.2, .5), moon(3.7, 2.0, 2.6, 0, 1, 30, .8)
+            box(M, (u - .012, -.26, 0), (u + .012, .26, 1.45), MATS["panelwhite"] if "panelwhite" in MATS else MATS["enamel"], .003)
+    for _ in range(70):
+        Q = at(rnd.gauss(-26.4, .8), rnd.gauss(7.4, .8), .02, rnd.uniform(0, 360)) @ RX(90)
+        cylinder(Q, rnd.uniform(.014, .03), rnd.uniform(.05, .13), MATS[f"vial{rnd.randrange(5)}"] if "vial0" in MATS else MATS["porcelain"], n=10)
+    # the open partition and the back room the drawing shows
+    for z0, z1 in ((Z0 + .1, 4.2), (6.6, Z1 - .1)):
+        box(Matrix(), (-25.62, -z1, 0), (-25.38, -z0, H), MATS["panelwood"], .014)
+    box(Matrix(), (-25.62, -6.6, 2.35), (-25.38, -4.2, H), MATS["panelwood"], .014)
+    put("cardboard_box_01", (-29.70, 9.00, 0, 12)), put("cardboard_box_01", (-29.10, 9.05, 0, -20), s=.8), put("wooden_ladder", at(-24.3, 8.4, 0, 70) @ RX(12), s=.8)
+    # the queue, and the crush at the door
+    A.corpse("prone_woman", -27.0, 7.0, 62, pool=1.2), A.corpse("sit_man", -29.6, 5.3, 92, pool=.8), A.corpse("slump_woman", -24.4, 8.6, 200, y=-.02, pool=.8)
+    A.mark(W @ T((D_ - (6.4 - Z0), -.03, 1.95)), "w_nohelp", 1.5, -2)
+    papers(-27.0, 7.4, .002, 20, 1.6, ("doc0", "doc2", "doc3")), debris(-27.2, 7.0, 0, 110, 1.6, "ceil", .013)
+    flat(-27.4, 6.6, .004, 2.0, 1.2, "puddle"), A.garment(-28.6, 8.4), A.shoe(-26.4, 6.0), A.shoe(-26.0, 5.6, side=True)
+    put("folding_wooden_stool", (-29.6, 3.9)), put("potted_plant_01", (-24.1, 3.8), s=.8)
+    for x, z, e in ((-27.4, 5.2, 46), (-27.4, 8.0, 30), (-24.6, 6.4, 0)):
+        pendant(x, z, H, 2.30, e, e > 0)
+    fill(X0, Z0, X1, Z1, H, 30)
 
 
-# ---------------------------------------------------------------- Hotel Alder, second floor
 def room_upper():
     side_extras()
     x0, z0, x1, z1, H = -6, -1.2, 6, 1.2, 2.75
