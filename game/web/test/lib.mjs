@@ -6,7 +6,7 @@ export async function launch() { return chromium.launch({ args: ['--use-gl=angle
 export async function game(browser, { w = 640, h = 360, start = true, dpr = 1 } = {}) {
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage(), errors = [];
   page.on('pageerror', (e) => errors.push((e.stack ?? e.message).split('\n').slice(0, 4).join(' '))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto('file://' + fileURLToPath(new URL('../dist/blackwater.html', import.meta.url)));
+  await page.goto('file://' + fileURLToPath(new URL('../dist/' + (process.env.DRAFTS ? 'drafts.html' : 'blackwater.html'), import.meta.url)));
   await page.waitForFunction(() => window.__g?.state === 'title' && window.__g.ui.busy, null, { timeout: 45000 });
   await page.evaluate((start) => {
     const g = window.__g; g.manual = true; g.fast = true; const I = g.input;

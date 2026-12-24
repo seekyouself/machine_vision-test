@@ -7,7 +7,7 @@
 - `src/plot.js` 每个房间里发生的事：调查点、谜题、过场；`src/story.js` 所有对白；`src/files.js` 文件；`src/guide.js` 目标列表和找路
 - `src/stock.js` 每个房间的敌人和补给；`src/data.js` 物品、武器、敌人、首领招式的数值
 - `src/fights.js` 九场首领战；`src/acts.js` 会动的机关；`src/enemies.js` 敌人行为；`src/actors.js` 站在房间里的活人（杰森、梅）
-- `src/anim.js` `src/anim2.js` 手写的动作；`src/models.js` 模型；`src/dress.js` 用现有身体改出来的角色
+- `src/anim.js` `src/anim2.js` 手写的动作；`src/models.js` 模型；`src/dress.js` 每个角色用哪具身体、哪套动作，哪一层能掉下来
 - `src/world.js` 碰撞、寻路、机位、预渲染背景与深度遮挡、后期；`src/vis.json` `src/solids.json` 旧房间的机位可见度和碰撞体
 - `src/player.js` 操作、射击；`src/ui.js` 全部界面；`src/main.js` 主循环、存档、背包；`src/testmenu.js` 测试菜单
 - `assets/` 全部是预渲染素材，由 `../tools` 里的脚本生成（需要 Blender 的 `bpy`）：
@@ -21,6 +21,6 @@
 - `node test/bot.mjs real limit=110 runs=3` 不作弊通关，三个种子；`sum area` 是每个区域捡到和打掉的弹药
 - `node test/bot.mjs fight=kane real runs=3` 单独一场首领战
 - `npm test` 各系统；`reach.mjs` 每个物品、门、调查点都站得到；`softlock.mjs` 会不会卡死；`words.mjs` 用字检查；`hands.mjs` 两只手在枪上的位置；`corner.mjs` 被堵在墙角能不能出来；`testmenu.mjs` 测试菜单；`real.mjs <目录>` 真实键盘
-- 拍照：`fightshots.mjs` 首领战，`look.mjs` 单个人物，`menus.mjs` 菜单页，`rooms.mjs <目录> 房间,房间` 每个机位
+- 拍照：`fightshots.mjs` 首领战，`look.mjs` 单个人物，`stage.mjs out.png 房间 kind,kind` 把人物放进真实房间和艾琳并排，`menus.mjs` 菜单页，`rooms.mjs <目录> 房间,房间` 每个机位
 
 游戏里按 F1 打开测试菜单。

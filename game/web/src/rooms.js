@@ -14,8 +14,9 @@ import { PI, D } from './kitroom.js';
 export { AREAS, ZONES };
 
 export const START = { room: 'apt304', pos: null, yaw: 0 };
-const AMB = { street: ['alley', 'street', 'tramhill', 'tv_roof', 'underpass', 'pk_gate', 'park', 'quay', 'skywalk', 'q_sky'], under: ['m_b1', 'm_boil', 'm_cold', 'm_press', 'm_power', 'm_tools', 'tunnel', 'subway', 'pump', 'train', 's_shaft', 'tv_b1', 'sewer', 'basin', 'q_tunnel', 'l_waste'] };
-const ambOf = (id) => (SAFE.includes(id) ? 'safe' : Object.keys(AMB).find((k) => AMB[k].includes(id)) ?? 'inside');
+const AMB = { street: ['alley', 'street', 'tramhill', 'tv_roof', 'skywalk'], river: ['quay', 'underpass', 'q_sky'], under: ['m_b1', 'm_boil', 'm_cold', 'm_press', 'm_power', 'm_tools', 'pump', 's_shaft', 'tv_b1', 'sewer', 'l_waste'] };
+const HUM = ['inside', 'inside', 'mall', 'studio', 'metro', 'park', 'aqua', 'ward', 'lab'];                    // the sound of a zone, unless the room is named above
+const ambOf = (id) => (SAFE.includes(id) ? 'safe' : Object.keys(AMB).find((k) => AMB[k].includes(id)) ?? HUM[PLAN[id].zone]);
 const SURF = ['wood', 'stone', 'stone', 'wood', 'stone', 'stone', 'stone', 'tile', 'metal'];
 
 /** Floor rectangles turned inside out: the colliders that leave only them free. What touches the edge is wall, what stands inside is furniture. */
@@ -52,7 +53,7 @@ function planDoor(id, to, n) {
 
 export const ROOMS = {};
 for (const [id, f] of Object.entries(FLOW.rooms)) {
-  const P = PLOT[id] ?? {}, p = PLAN[id], raw = DELIVERED[id], done = raw?.cams?.length && raw.cams.every(shows), set = SETS[f.old], given = raw && (done || !set) ? raw : null, pin = !given && set ? ANCHORS[f.old] : null; let R;
+  const P = PLOT[id] ?? {}, p = PLAN[id], raw = DELIVERED[id], done = raw?.cams?.length && raw.cams.every(shows), set = SETS[f.old], given = raw && (done || !set || __DRAFTS__) ? raw : null, pin = !given && set ? ANCHORS[f.old] : null; let R;
   if (given) { const c = carve(given.walk); R = { bounds: c.bounds, outline: given.walk, floorY: given.floorY, cams: given.cams.map(lensed), live: !done, build(k) { for (const s of c.solids) k.solid(...s); if (given.lights) { k.ambient(...(given.ambient ?? ['#98a4a8', '#3a342c', 0.9])); for (const l of given.lights) k.lamp(...l); } else lights(k, c.bounds, p.zone); } }; }
   else if (set) R = { ...set }; else R = { ...boxRoom(id), live: true };
   const built = R.build, old = R.tick, { hooks = {}, build: extra, tick, items = [], spots = [], props } = P;

@@ -160,7 +160,7 @@ export class Enemy {
   /** Someone who thinks: walks to where there is a clear line, stops, takes aim long enough to be seen doing it, fires, reloads behind something. */
   shoot(dt, p, dist, ang, off, fair) {
     const g = this.g, D = this.def, G = D.gun, F = g.fight ?? { t: 0 }, dark = F.dark > F.t, lure = this.lure?.t > F.t ? this.lure : null, alive = !p.deadT, sees = alive && dist < (dark ? 2 : G.range) && !(this.dazzled > F.t) && g.world.sees(this.pos, p.pos), turn = (a, k = 1) => { const d = wrap(a - this.yaw), m = D.turn * k * dt; this.yaw += Math.max(-m, Math.min(m, d)); }; let sp = 0;
-    this.shots ??= G.mag; if (sees) this.last = { x: p.pos.x, z: p.pos.z }; if (alive) this.awake = true;
+    this.shots ??= G.mag; if (sees) this.last = { x: p.pos.x, z: p.pos.z }; if (alive) this.awake = true; if ((this.talk = (this.talk ?? 1.5 + Math.random() * 6) - dt) < 0) { this.talk = 7 + Math.random() * 9; if (this.kind === 'cleaner' && dist < 14) g.audio.play('squad'); }
     this.rollT = (this.rollT ?? 2) - dt; this.tossT = (this.tossT ?? 6) - dt;
     if (G.roll && this.mode === 'chase' && this.rollT <= 0 && sees && p.aimT > 0.35 && Math.abs(wrap(ang + Math.PI - p.yaw)) < 0.12) { this.rollT = G.roll; const s = Math.random() < 0.5 ? 1 : -1; for (const m of [s, -s]) { const a = ang + m * Math.PI / 2; if (g.world.ray(this.pos.x, this.pos.z, Math.sin(a), Math.cos(a), 0.4) > 2.2) { this.yaw = a; this.set('roll'); break; } } }
     switch (this.mode) {

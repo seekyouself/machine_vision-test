@@ -1,6 +1,7 @@
 // Everything is synthesised; no sound files.
+import { BEDS, NOISES, hunted } from './score.js';
 export class Audio {
-  constructor() { this.vol = 0.7; this.ctx = null; }
+  constructor() { this.vol = 0.7; this.ctx = null; this.timers = []; }
   start() {
     if (this.ctx) return;
     const c = (this.ctx = new (window.AudioContext || window.webkitAudioContext)());
@@ -42,6 +43,8 @@ export class Audio {
   /** Knuckles on wood, the great clock, and a bar of the xylophone. */
   knock(when = 0) { this.noise({ f: 210, q: 2, d: 0.09, g: 0.8, when }); this.tone({ f: 120, f2: 70, d: 0.1, g: 0.4, when }); }
   toll(when = 0) { for (const [f, g] of [[147, 0.22], [294, 0.1], [352, 0.08], [587, 0.04]]) this.tone({ f, d: 2.6, g, when }); }
+  toll2() { for (const [f, g] of [[262, 0.016], [421, 0.010], [688, 0.006]]) this.tone({ f, d: 3.0, g }); }
+  hunted(on) { hunted(this, on); }
   bar(i) { this.tone({ f: [523, 587, 659, 784][i], d: 0.6, g: 0.16, type: 'triangle' }); }
   /** pan: -1 left of the picture, 1 right of it. */
   play(n, pan) {
@@ -59,16 +62,16 @@ export class Audio {
       hum: () => { for (const [i, f] of [392, 440, 392, 330].entries()) this.tone({ f: f * 0.75, f2: f * 0.745, d: 0.75, a: 0.18, g: 0.055, when: i * 0.62, type: 'triangle', lp: 900 }); },
       groan: () => this.voice({ f: 74 + Math.random() * 26, d: 1.1 + Math.random() * 0.8, g: 0.11, vowel: 420 + Math.random() * 260 }), grab: () => this.voice({ f: 105, d: 0.8, g: 0.2, rough: 34, vowel: 800 }), scream: () => this.voice({ f: 380, f2: 240, d: 0.9, g: 0.15, rough: 55, vowel: 1700 }), gurgle: () => this.voice({ f: 52, d: 1.5, g: 0.2, rough: 13, vowel: 330 }), growl: () => this.voice({ f: 88, d: 0.7, g: 0.13, rough: 48, vowel: 540 }), bark: () => { this.voice({ f: 210, f2: 120, d: 0.2, g: 0.2, rough: 60, vowel: 950 }); }, roar: () => { this.voice({ f: 62, f2: 40, d: 1.9, g: 0.34, rough: 24, vowel: 520 }); this.noise({ f: 300, d: 1.2, a: 0.2, g: 0.2 }); }, heart: () => { this.tone({ f: 58, f2: 40, d: 0.12, g: 0.35, wet: false }); this.tone({ f: 52, f2: 38, d: 0.12, g: 0.25, when: 0.17, wet: false }); },
     };
-    if (!this.ctx) return; if (!pan) return S[n]?.(); const all = this.out, P = this.ctx.createStereoPanner(); P.pan.value = Math.max(-1, Math.min(1, pan)); P.connect(all); this.out = P; S[n]?.(); this.out = all; setTimeout(() => P.disconnect(), 5000);
+    for (const k in NOISES) S[k] = () => NOISES[k](this); if (!this.ctx) return; if (!pan) return S[n]?.(); const all = this.out, P = this.ctx.createStereoPanner(); P.pan.value = Math.max(-1, Math.min(1, pan)); P.connect(all); this.out = P; S[n]?.(); this.out = all; setTimeout(() => P.disconnect(), 5000);
   }
   creak(when = 0) { for (let i = 0; i < 9; i++) this.tone({ f: 210 + Math.sin(i * 1.7) * 55 + i * 9, f2: 190 + i * 14, d: 0.09, g: 0.05, type: 'sawtooth', lp: 1500, when: when + i * 0.085 }); }
   ambience(kind) {
     this.pending = kind; if (!this.ctx || this.kind === kind) return; this.kind = kind;
-    const c = this.ctx, t = c.currentTime; this.bed?.gain.setTargetAtTime(0, t, 0.5); const old = this.bedNodes; setTimeout(() => old?.forEach((n) => n.stop()), 2500); clearInterval(this.timer);
+    const c = this.ctx, t = c.currentTime; this.bed?.gain.setTargetAtTime(0, t, 0.5); const old = this.bedNodes; setTimeout(() => old?.forEach((n) => n.stop()), 2500); clearInterval(this.timer); this.timers.splice(0).forEach(clearInterval);
     const bed = (this.bed = c.createGain()); bed.gain.value = 0; bed.gain.setTargetAtTime(1, t, 1.2); bed.connect(this.out); this.bedNodes = [];
     const osc = (f, type, g, lp) => { const o = c.createOscillator(), a = c.createGain(), l = c.createBiquadFilter(); o.type = type; o.frequency.value = f; a.gain.value = g; l.type = 'lowpass'; l.frequency.value = lp; o.connect(l).connect(a).connect(bed); o.start(); this.bedNodes.push(o); };
-    const air = (f, q, g) => { const s = c.createBufferSource(), l = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noiseBuf; s.loop = true; l.type = 'bandpass'; l.frequency.value = f; l.Q.value = q; a.gain.value = g; s.connect(l).connect(a).connect(bed); s.start(); this.bedNodes.push(s); };
-    if (kind === 'safe') { osc(55, 'sine', 0.05, 200); const N = [220, 261.6, 329.6, 440, 392, 329.6, 293.7, 261.6, 220, 246.9, 293.7, 349.2, 329.6, 246.9, 220, 164.8]; let i = 0; const tick = () => { if (document.hidden) return; const f = N[i % 16]; this.tone({ f, d: 2.6, a: 0.02, g: 0.055, type: 'triangle' }); if (i % 4 === 0) this.tone({ f: N[i % 16] / 2, d: 3.6, a: 0.05, g: 0.05 }); i++; }; tick(); this.timer = setInterval(tick, 720); }
+    const air = (f, q, g) => { const s = c.createBufferSource(), l = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noiseBuf; s.loop = true; l.type = 'bandpass'; l.frequency.value = f; l.Q.value = q; a.gain.value = g; s.connect(l).connect(a).connect(bed); s.start(0, Math.random()); this.bedNodes.push(s); return a; };
+    if (BEDS[kind]) BEDS[kind](this, { bed, osc, air, sway: (a, base, k, hz) => { const o = c.createOscillator(), m = c.createGain(); o.frequency.value = hz; m.gain.value = k; o.connect(m).connect(a.gain); o.start(); this.bedNodes.push(o); } });
     else if (kind === 'under') { osc(41, 'sine', 0.07, 160); air(320, 0.5, 0.03); this.timer = setInterval(() => Math.random() < 0.5 && (Math.random() < 0.6 ? this.tone({ f: 1500 + Math.random() * 900, d: 0.08, g: 0.03 }) : [0, 0.7, 1.5].forEach((w) => this.noise({ f: 170, q: 1.5, d: 0.16, g: 0.12, when: w }))), 1700); }   // drips, and feet on the glass overhead
     else if (kind === 'street') { air(5200, 0.35, 0.05); air(900, 0.5, 0.045); osc(49, 'sawtooth', 0.035, 130); this.timer = setInterval(() => Math.random() < 0.4 && this.tone({ f: 640, f2: 480, d: 2.4, a: 0.8, g: 0.012 }), 5000); }
     else if (kind === 'boss') { osc(41, 'sawtooth', 0.12, 220); osc(43.6, 'sawtooth', 0.10, 220); let i = 0; this.timer = setInterval(() => { this.tone({ f: i % 8 === 6 ? 62 : 52, d: 0.22, g: 0.42, type: 'triangle' }); if (i % 4 === 2) this.noise({ f: 1800, d: 0.05, g: 0.08 }); if (i % 16 === 0) this.tone({ f: 155, f2: 146, d: 2.8, a: 0.4, g: 0.06, type: 'sawtooth', lp: 800 }); i++; }, 260); }

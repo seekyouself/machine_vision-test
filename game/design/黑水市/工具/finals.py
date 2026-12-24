@@ -11,7 +11,7 @@ while time.time()<end:
         try: j=json.load(open(f))
         except Exception: continue
         c=[x['id'] for x in j['cams'] if not os.path.exists(O+x['id']+'.ok') and bad.get(x['id'],0)<2]
-        if c and time.time()-os.path.getmtime(f)>1500: todo.append((key(j['id']),j['id'],c))
+        if c and j.get('look2') and time.time()-os.path.getmtime(f)>600: todo.append((key(j['id']),j['id'],c))
     if not todo: print('nothing to do'); break
     _,r,c=min(todo); t=time.time(); c=c[:4]
     try: p=subprocess.run(['nice','-n','12',S+'venv/bin/python',G+'tools/render_rooms.py',S+'assets',O[:-1],'--cam',*[ST.get(x,x) for x in c],'--size','1280x720','--samples','24','--threads','4'],cwd=S,env=env,capture_output=True,text=True,timeout=1500); e=p.stderr[-300:]
@@ -24,7 +24,6 @@ while time.time()<end:
         q=subprocess.run([S+'venv/bin/python',G+'tools/make_plates.py',O[:-1],A,*got],cwd=S,env=env,capture_output=True,text=True)
         for x in got:
             if q.returncode==0: open(O+x+'.ok','w').write(str(t))
-            os.remove(O+x+'.exr')
         if q.returncode: e=q.stderr[-300:]
     for x in c:
         if not os.path.exists(O+x+'.ok'): bad[x]=bad.get(x,0)+1

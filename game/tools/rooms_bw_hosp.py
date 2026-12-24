@@ -29,25 +29,88 @@ def lines(*rows):
 
 
 def film(kind):
-    """X-ray plate: 0 broken forearm; 1 square shadow in the throat, two pins in the left shin; 2 neck."""
+    """X-ray plate built up like the real thing: soft tissue, then every bone as a dense shell round a paler core, all of it blurred and grained.
+    0 broken right forearm; 1 square shadow in the throat, two pins in the left shin; 2 neck from the side."""
     def draw(im, d):
-        W, b, g = "#dfe9ee", "#8fa3ad", "#4d5d66"
-        if kind == 1:
-            d.ellipse((150, 10, 290, 160), outline=b, width=10), d.arc((165, 90, 275, 185), 0, 180, fill=b, width=9)
-            [d.rounded_rectangle((203, 168 + i * 25, 237, 186 + i * 25), 5, fill=b) for i in range(12)]
-            [d.arc((95, 220 + i * 24, 345, 330 + i * 24), 200 - i * 3, 340 + i * 3, fill=g, width=8) for i in range(7)]
-            d.rectangle((188, 186, 256, 232), fill="#ffffff"), d.rectangle((194, 192, 250, 198), fill=b)      # the card
-            d.ellipse((135, 455, 305, 540), outline=b, width=10)
-            for x in (165, 275):
-                d.line((x, 530, x - 4, 700), fill=b, width=17), d.line((x - 8, 715, x - 8, 880), fill=b, width=12), d.line((x + 6, 715, x + 8, 880), fill=g, width=6)
-            d.line((238, 768, 300, 760), fill=W, width=9), d.line((238, 818, 300, 810), fill=W, width=9)
-        elif kind == 0:
-            d.line((90, 60, 200, 330), fill=b, width=34), d.line((200, 345, 270, 540), fill=b, width=20), d.line((300, 565, 330, 800), fill=b, width=20), d.line((230, 345, 345, 800), fill=g, width=13)
-            [d.line((330 + i * 14, 810, 300 + i * 34, 890), fill=b, width=9) for i in range(4)]
-        else:
-            d.ellipse((120, 20, 340, 270), outline=b, width=12)
-            [d.rounded_rectangle((205 - i * 7, 270 + i * 42, 265 - i * 7, 300 + i * 42), 6, fill=b) for i in range(10)], d.line((60, 640, 210, 610), fill=b, width=16), d.line((230, 610, 400, 650), fill=b, width=16)
-        d.text((60, 880), ("R", "L", "C")[kind], font=font("sans", 40), fill=W, anchor="mm")
+        from PIL import Image, ImageChops, ImageDraw, ImageFilter
+        import random
+        r, W, H = random.Random(kind), *im.size
+        acc = Image.new("L", im.size, 6)
+        def add(fn, v, blur):
+            nonlocal acc
+            m = Image.new("L", im.size, 0)
+            fn(ImageDraw.Draw(m), v), None
+            acc = ImageChops.screen(acc, m.filter(ImageFilter.GaussianBlur(blur)))
+        def limb(p, w):
+            def go(q, v):
+                for (x0, y0, a), (x1, y1, b) in zip(p, p[1:]):
+                    for i in range(41):
+                        t = i / 40
+                        x, y, k = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, (a + (b - a) * t) * w
+                        q.ellipse((x - k, y - k, x + k, y + k), fill=v)
+            return go
+        def bone(p, v=70):                                                  # (x, y, half width) along the shaft
+            add(limb(p, 1), v, 2.2)
+            m1, m2 = Image.new("L", im.size, 0), Image.new("L", im.size, 0)
+            limb(p, 1)(ImageDraw.Draw(m1), v), limb(p, .62)(ImageDraw.Draw(m2), v)
+            nonlocal acc
+            acc = ImageChops.screen(acc, ImageChops.subtract(m1, m2).filter(ImageFilter.GaussianBlur(1.6)))
+        def flesh(p, v=34):
+            add(limb(p, 1), v, 13), add(limb(p, .72), v // 2, 18)
+        def oval(box_, v, blur, inner=0):
+            def go(q, k):
+                q.ellipse(box_, fill=k)
+                if inner:
+                    q.ellipse((box_[0] + inner, box_[1] + inner, box_[2] - inner, box_[3] - inner), fill=k // 3)
+            add(go, v, blur)
+        if kind == 0:                                                       # elbow above, hand below, both bones snapped and stepped
+            flesh([(120, 0, 95), (190, 250, 85), (235, 560, 62), (275, 740, 60), (300, 930, 72)])
+            bone([(95, -10, 26), (135, 120, 25), (168, 205, 38), (178, 235, 46)]), bone([(205, 262, 36), (212, 300, 19), (232, 420, 15), (246, 505, 16)]), bone([(222, 520, 15), (246, 610, 16), (262, 720, 27)])
+            bone([(160, 235, 30), (166, 300, 24), (180, 420, 16), (190, 470, 15)]), bone([(216, 492, 14), (230, 600, 12), (232, 712, 15)])
+            for i in range(8):
+                oval((226 + (i % 4) * 22, 742 + (i // 4) * 24, 252 + (i % 4) * 22, 768 + (i // 4) * 24), 95, 2.5, 6)
+            for i in range(5):
+                bone([(228 + i * 21, 800, 10), (218 + i * 32, 868, 7), (214 + i * 37, 890, 10)], 62), bone([(212 + i * 38, 904, 9), (208 + i * 42, 940, 6)], 58)
+            for i in range(5):                                              # splinters
+                oval((206 + i * 9, 486 + i * 7, 214 + i * 9, 497 + i * 7), 90, 1.4)
+        elif kind == 1:                                                     # whole man, laid on the long plate
+            flesh([(225, 60, 62), (225, 170, 40)]), flesh([(225, 235, 122), (225, 400, 100), (225, 500, 104)], 40), flesh([(180, 540, 54), (172, 720, 36), (170, 900, 26)]), flesh([(270, 540, 54), (278, 720, 36), (280, 900, 26)]), flesh([(105, 220, 30), (72, 400, 24), (60, 540, 18)], 26), flesh([(345, 220, 30), (378, 400, 24), (390, 540, 18)], 26)
+            oval((168, 6, 282, 132), 105, 3, 9), oval((186, 70, 264, 150), 70, 4, 10), [oval((x, 74, x + 26, 96), 26, 4) for x in (192, 232)]
+            for i in range(17):
+                y = 156 + i * 20
+                bone([(216 - i * .3, y, 7), (234 + i * .3, y, 7)], 52)
+            for i in range(10):                                             # ribs: two soft arcs each side
+                y, w = 206 + i * 19, 62 + 34 * math.sin(math.pi * (i + 2) / 13)
+                for sg in (-1, 1):
+                    pts = [(225 + sg * (12 + w * math.sin(t * math.pi / 2 * 1.25)), y + 40 * t * t + 6 * t) for t in [k / 14 for k in range(15)]]
+                    add(lambda q, v, pts=pts: q.line(pts, fill=v, width=8, joint="curve"), 46, 2.2)
+            for sg in (-1, 1):
+                bone([(225 + sg * 14, 196, 6), (225 + sg * 105, 180, 7)], 54), bone([(225 + sg * 118, 196, 16), (225 + sg * 142, 330, 10), (225 + sg * 150, 368, 14)], 52), bone([(225 + sg * 152, 380, 10), (225 + sg * 164, 520, 8)], 46)
+                oval((225 + sg * 52 - 50, 470, 225 + sg * 52 + 50, 560), 62, 5, 14), bone([(225 + sg * 62, 556, 19), (225 + sg * 50, 600, 14), (225 + sg * 50, 690, 13), (225 + sg * 50, 716, 21)], 66), bone([(225 + sg * 50, 738, 20), (225 + sg * 53, 780, 11), (225 + sg * 54, 900, 11)], 66), bone([(225 + sg * 68, 748, 7), (225 + sg * 70, 896, 6)], 44)
+            add(lambda q, v: q.ellipse((186, 330, 262, 430), fill=v), 20, 14)
+            add(lambda q, v: q.rectangle((204, 158, 250, 188), fill=v), 235, .8)    # the card
+            for y in (786, 832):                                            # pins through the shin
+                add(lambda q, v, y=y: (q.line((258, y + 4, 306, y - 4), fill=v, width=6), q.rectangle((300, y - 9, 308, y + 1), fill=v)), 250, .7)
+            add(lambda q, v: q.line((262, 806, 298, 816), fill=v, width=2), 70, 1.2)
+        else:                                                               # skull base and seven vertebrae in profile
+            flesh([(250, 120, 175), (240, 260, 120)], 36), flesh([(235, 380, 92), (225, 560, 96), (200, 760, 190), (200, 920, 230)], 36)
+            oval((95, -120, 430, 235), 92, 5, 16), oval((150, 150, 330, 250), 50, 9), bone([(330, 150, 26), (352, 240, 21), (300, 292, 18), (228, 318, 20)], 62)
+            for i in range(9):
+                add(lambda q, v, i=i: q.rounded_rectangle((280 + (i % 5) * 13, 226 + (i // 5) * 20, 291 + (i % 5) * 13, 244 + (i // 5) * 20), 3, fill=v), 80, 1.6)
+            for i in range(8):
+                x, y = 262 - 26 * math.sin(i * .42), 268 + i * 55
+                P = [(x - 31, y - 17), (x + 31, y - 23), (x + 33, y + 17), (x - 29, y + 21)]
+                add(lambda q, v, P=P: q.polygon(P, fill=v), 74, 2.6), add(lambda q, v, P=P: q.line(P + [P[0]], fill=v, width=5), 66, 1.6)
+                bone([(x - 44, y + 6, 9), (x - 82, y + 24, 9), (x - 98, y + 34, 12)], 48)
+            bone([(60, 742, 11), (190, 700, 11), (330, 736, 12), (440, 720, 12)], 56), [add(lambda q, v, i=i: q.line([(230, 760 + i * 46), (330, 748 + i * 46), (430, 800 + i * 46)], fill=v, width=16, joint="curve"), 34, 4) for i in range(4)]
+        noise = Image.effect_noise(im.size, 26).filter(ImageFilter.GaussianBlur(.7))
+        acc = ImageChops.add(acc, noise, 1, -128).filter(ImageFilter.GaussianBlur(.6))
+        im.paste(Image.merge("RGB", [acc.point([min(255, int(k * c)) for k in range(256)]) for c in (.80, .93, 1.0)]))
+        q = ImageDraw.Draw(im)
+        q.text((52, 40), ("R", "L", "C")[kind], font=font("sans", 38), fill="#f4fbff", anchor="mm"), q.text((W - 14, H - 14), ("OKAFOR  27 SEP 98", "NO NAME  27 SEP 98", "LINDEN  27 SEP 98")[kind], font=font("type", 19), fill="#b9cbd4", anchor="rs")
+        for i in range(4):                                                  # scratches of the developer rack
+            x = r.randrange(20, W - 20)
+            q.line((x, r.randrange(H // 2), x + r.randrange(-6, 7), H - r.randrange(H // 3)), fill="#1c2a33", width=1)
     return draw
 
 
@@ -60,6 +123,7 @@ def prints():
     for i in range(3):
         art(f"h_film{i}", film(i), (450, 930), "#05090c", rough=.3, emit=1.5, dirt=0)
     art("h_water", lines((350, 110, "FREE HEALTH CHECK", "sans", 58, "#1d3b3a"), (350, 200, "DRINK TWO GLASSES\nBEFORE YOU COME", "sans", 48, "#1d3b3a"), (350, 420, "BLOOD TEST:  FREE", "sans", 44, "#8c1712"), (350, 560, "KRONOS CARES", "serif", 60, "#8a6a2c"), (350, 830, "every Saturday", "type", 34, "#333333")), (700, 940), "#dfe6d6", rough=.6, dirt=.2)
+    art("h_spin", lines((250, 60, "SPINNING", "sans", 60, "#8c1712"), (250, 170, "8 minutes.\nIt sings on E flat.\nWhen it stops,\nSO  DO  YOU.", "type", 36, "#1b1b1b"), (250, 330, "she is above us  - May", "type", 28, "#1d2a4a")), (500, 380), "#e9e2cc", rough=.7, dirt=.15)
     art("h_dose", lines((60, 80, "FOR THE CURE", "type", 54, "#16314c", "lm"), (60, 190, "all three together:  9 drops", "type", 46, "#16314c", "lm"), (60, 290, "base is ALWAYS the smallest", "type", 46, "#16314c", "lm"), (60, 390, "stabiliser  =  base  +  ?", "type", 46, "#8c1712", "lm"), (60, 490, "antibody  =  the rest", "type", 46, "#8c1712", "lm")), (1000, 600), "#e8ebe6", rough=.25, dirt=.06)
     art("h_may", lines((230, 60, "To whoever comes next", "type", 28, "#1d2a4a"), (230, 130, "you have hours, not minutes.", "type", 24, "#1d2a4a"), (230, 200, "base   -  records, cold box\nstabiliser  -  dispensary\nantibody  -  the wards", "type", 24, "#1d2a4a"), (230, 330, "3rd floor hears a pin drop.\nWalk.  Don't run.", "type", 24, "#8c1712"), (230, 440, "- May", "type", 34, "#1d2a4a")), (460, 500), "#e9e2cc", rough=.8, dirt=.06)
     art("h_nora", lines((300, 70, "MRS. HASKELL   301", "sans", 46, "#1d3b3a"), (300, 140, "blind.  hears everything.", "type", 30, "#8c1712"), (300, 190, "soft shoes only after 9 pm", "type", 30, "#1d2a4a"), (300, 240, "husband visits every night 10:15", "type", 30, "#1d2a4a")), (600, 300), "#e9e2cc", rough=.8, dirt=.1)
@@ -405,6 +469,20 @@ def room_h_chem():
     for i in range(3):
         cylinder(C @ T((-.17 + i * .17, -.64, .60)) @ RX(90), .042, .012, MATS["tubeoff"], n=20)
     L("SPOT", 3.55, 3.1, -2.4, 260, CLINIC, .1, (3.55, .7, -2.9), angle=75, blend=.7)
+    # its corner: racks of rotor heads and spare tubes, trunking and thick cables to the switch, warnings, a caged lamp, gas bottles
+    for z in (1.42, 1.82):
+        box(E @ T((1.9, 0, 0)), (-.95, -.30, z), (.95, 0, z + .03), MATS["stainless"], .004), [tube([E @ Vector((1.9 + q, 0, z - .22)), E @ Vector((1.9 + q, -.26, z))], .010, MATS["chrome"]) for q in (-.8, .8)]
+    for i in range(4):
+        lathe(E @ T((1.2 + i * .40, -.15, 1.45)), [(0, 0), (.09, 0), (.13, .05), (.13, .10), (.05, .16), (0, .16)], MATS["stainless" if i % 2 else "steelgrey"], 24)
+    RD.bottles(E @ T((1.55, -.15, 1.85)), .8, 9, .22), box(E @ T((2.5, -.15, 1.85)), (-.16, -.11, 0), (.16, .11, .20), MATS["enamelred"], .01), box(E @ T((2.18, -.15, 1.85)), (-.10, -.11, 0), (.12, .11, .14), MATS["enamel"], .008)
+    for i, z in enumerate((2.45, 2.56)):
+        box(N, (8.95, -.07, z), (11.0, 0, z + .07), MATS["steel"], .004), box(E, (0, -.07, z), (3.6, 0, z + .07), MATS["steel"], .004)
+    Sw = N @ T((10.35, -.02, 1.35))
+    box(Sw, (-.22, -.16, 0), (.22, 0, .62), MATS["steelgrey"], .012), box(Sw, (-.04, -.22, .20), (.04, -.15, .44), MATS["enamelred"], .008), quad(Sw @ T((0, -.165, .53)), .26, .10, "sg_volt"), box(Sw, (-.03, -.08, .6), (.03, 0, 1.12), MATS["steel"], .004)
+    for k in range(3):
+        tube([Sw @ Vector((-.1 + k * .1, -.07, 0)), Sw @ Vector((-.12 + k * .09, -.09, -.7)), Sw @ Vector((-.3 + k * .08, -.18, -1.30)), C @ Vector((.25 + k * .08, .44, .05))], .018, MATS["black"])
+    A.picture(E @ T((3.25, -.03, 1.75)), "bwx_h_spin", .5, -2, 0), K.caged_bulb(E @ T((.75, -.02, 2.2)) @ RX(90), 34, True), RD.oxygen(5.15, -1.35), RD.oxygen(5.15, -1.05)
+    A.trace(3.6, -1.7, "steps", .5, 178), papers(4.4, -2.0, .003, 5, .35), put("metal_trash_can", (5.1, -3.75, 0, 0), s=.55)
     # telephone on the west desk, timer on the southern island, tap at its sink
     D = at(-4.75, -2.9, 0, 90)
     h = put("metal_office_desk", D)
@@ -636,8 +714,8 @@ def patch(name, extra):
 
 
 def _records():
-    F = at(3.55, 2.62, 0, 180) if False else at(-1.9, 2.62, 0, 180)
-    box(F, (-.42, -.36, 0), (.42, .34, 1.70), MATS["enamel"], .03), box(F, (-.35, -.375, .75), (.35, -.35, 1.60), MATS["tankglass"], .004), box(F, (-.34, -.33, .78), (.34, .2, 1.58), MATS["hole"]), [box(F, (-.33, -.32, z), (.33, .2, z + .015), MATS["chrome"]) for z in (1.0, 1.3)], [lathe(F @ T((-.24 + i * .12, -.2, 1.015)), [(0, 0), (.035, 0), (.035, .1), (.015, .13), (.015, .16), (0, .16)], MATS["vial3" if i != 2 else "enamelred"], 14) for i in range(5)], lamp("AREA", F @ Vector((0, -.30, 1.55)), 16, (.55, .82, 1), .5, aim=F @ Vector((0, -1.2, .6))), text(F @ T((0, -.365, 1.64)), "BLOOD  BANK", .06, MATS["ink"], depth=.001)
+    F = at(.96, -2.62)
+    box(F, (-.42, -.36, 0), (.42, .34, .76), MATS["enamel"], .03), box(F, (-.42, -.36, 1.60), (.42, .34, 1.76), MATS["enamel"], .03), box(F, (-.42, .25, .7), (.42, .34, 1.7), MATS["enamel"]), [box(F, (q - .035, -.36, .7), (q + .035, .3, 1.7), MATS["enamel"], .01) for q in (-.385, .385)], box(F, (-.30, -.30, 1.58), (.30, -.26, 1.60), MATS["coldstrip"]), [box(F, (-.33, -.32, z), (.33, .2, z + .015), MATS["chrome"]) for z in (1.0, 1.3)], [lathe(F @ T((-.24 + i * .12, -.2, 1.015)), [(0, 0), (.035, 0), (.035, .1), (.015, .13), (.015, .16), (0, .16)], MATS["vial3" if i != 2 else "enamelred"], 14) for i in range(5)], lamp("AREA", F @ Vector((0, -.32, 1.57)), 22, (.55, .82, 1), .5, aim=F @ Vector((0, -1.2, .6))), text(F @ T((0, -.365, 1.66)), "BLOOD  BANK", .06, MATS["ink"], depth=.001)
     for i in range(7):                                                      # seven thank-you letters on the clerk's desk
         box(at(2.45 + i * .02, -.95 + i * .012, .772 + i * .003, 30 + i * 4), (-.11, -.08, 0), (.11, .08, .002), MATS["enamel"])
 
@@ -687,7 +765,7 @@ reg("h_chem", "化验室", room_h_chem, [((4.45, 3.05, 3.85), (-1.5, .4, -1.0), 
     ["离心机的三盏灯（3.38/3.55/3.72, 0.60, -2.26）和转动声", "电话响铃灯", "定时器指针", "龙头水流（1.53, 1.1, 1.43）", "玻璃器皿碎裂"], weather=dict(dust=.25, grime=.55, fade=.12), look=HL, py=P_)
 reg("h_mix", "配药间", room_h_mix, [((-2.5, 2.4, 2.1), (.8, .8, -.9), 21), ((2.5, 2.35, .3), (-1.2, .7, -.3), 21), ((-.4, 1.75, -.3), (1.2, 1.15, -1.9), 25)], [[-2.8, -2.4, 2.8, 2.4]], [("h_chem", -1.7, -2.3, 0, 1.05), ("pharm", -2.7, 1.1, 90, 1.0)], [(-2.1, .75, .85, "推车上"), (1.7, -1.6, .95, "台面右端")],
     [(.75, -1.4, "三支滴定管和一只量杯：合计九滴"), (2.6, -.2, "白板"), (0, 2.0, "空了大半的药架"), (2.15, 1.7, "高压锅消毒柜")], [], ["量杯里的液面", "滴定管的液滴"], weather=dict(dust=.2, grime=.45, fade=.1), look=dict(target=.18, fog=.004, sat=1.0, black=.012, warm=1.0), py=P_)
-reg("h_iso", "隔离病房", room_h_iso, [((4.7, 2.5, .55), (-1.2, .6, -.05), 21), ((-4.7, 2.5, -.5), (1.2, .6, .1), 21), ((-1.4, 2.2, -1.35), (.5, .7, -3.0), 20), ((-2.0, 2.5, -1.4), (-4.0, .6, -3.0), 21), ((2.0, 2.5, -1.4), (4.0, .6, -3.0), 21), ((-.3, 2.5, 1.5), (-3.6, .4, 2.9), 21), ((4.7, 2.5, 1.5), (1.2, .4, 2.9), 21)],
+reg("h_iso", "隔离病房", room_h_iso, [((4.75, 2.45, .12), (-1.2, .6, 0), 24), ((-4.75, 2.45, -.05), (1.2, .6, .05), 24), ((-1.45, 2.5, -3.4), (.75, .55, -1.75), 19), ((-2.0, 2.5, -1.4), (-4.0, .6, -3.0), 21), ((2.0, 2.5, -1.4), (4.0, .6, -3.0), 21), ((-.3, 2.5, 1.5), (-3.6, .4, 2.9), 21), ((4.7, 2.5, 1.5), (1.2, .4, 2.9), 21)],
     [[-5, -1.0, 5, 1.1], [-1.6, -3.5, 1.6, -1.2], [-4.9, -3.5, -1.8, -1.2], [1.8, -3.5, 4.9, -1.2], [-4.9, 1.3, -.1, 3.5], [.1, 1.3, 4.9, 3.5], [-1.2, -1.2, -.4, -1.0], [-3.0, -1.2, -2.2, -1.0], [3.7, -1.2, 4.5, -1.0], [-4.2, 1.1, -3.4, 1.3], [3.4, 1.1, 4.2, 1.3]], [("hstair", -4.9, 0, 90, 1.2), ("theatre", 4.9, 0, -90, 1.6)], [(.4, -2.9, .6, "301 的床头柜上"), (4.3, 2.6, .1, "软包病房的角落"), (-3.0, .7, .3, "翻倒的推车旁")],
     [(.35, -2.8, "他们的结婚照"), (1.3, -2.8, "画掉四十一个星期的表"), (1.0, -2.1, "访客椅，坐垫磨出了人形"), (.9, -2.6, "天花板上的检修口：她从这里出去"), (0, 0, "走廊里铺了一路的毯子"), (2.2, 3.1, "软包墙上的抓痕")], [(-2.0, .2), (2.2, 2.2)], [], weather=WX, look=dict(target=.16, fog=.008, sat=.95, black=.012, warm=1.02), py=P_)
 reg("h_dir", "院长办公室", room_h_dir, [((3.9, 2.7, 2.8), (-.6, .8, -.8), 21), ((-3.9, 2.7, 2.9), (1.4, .8, -.6), 21), ((.35, 2.0, 2.3), (.3, .9, .3), 24), ((-1.6, 2.5, -2.9), (.9, .6, 1.6), 21)], [[-4.2, -3.2, 4.2, 3.2]], [("theatre", -4.1, 1.2 - 0.0, 90, 1.0), ("hstair", 2.5, 3.1, 180, 1.0)], [(3.8, -1.0 + .8, .9, "矮柜的瓶装水旁"), (-1.0, -1.4, .2, "没合上的行李箱里")],
@@ -695,9 +773,10 @@ reg("h_dir", "院长办公室", room_h_dir, [((3.9, 2.7, 2.8), (-.6, .8, -.8), 2
 reg("h_cold", "冷库和巨型升降梯", room_h_cold, [((-6.1, 3.5, 1.9), (1.6, .7, -.9), 23), ((6.0, 3.6, 2.5), (-2.4, .6, -.6), 23), ((-1.0, 2.6, .9), (6.4, 1.8, -.2), 23), ((-6.0, 3.0, -2.4), (-1.0, .6, 2.0), 22)], [[-6.5, -4.2, 6.3, 4.2]], [("morgue", -6.4, 1.2, 90, 1.2), ("intake", 6.2, 0, -90, 2.8)], [(3.0, 1.7, .85, "升降台的推车上"), (-5.6, 2.2, .65, "公司的保温箱旁"), (-.4, 1.4, .3, "手推车旁")],
     [(.2, -3.0, "穿防护服的人，胸前是蓝卡"), (-4.4, -2.8, "架上的尸袋，编号三百多"), (.55, -2.2, "刷卡柱"), (5.8, 0, "升降梯：负六十米"), (4.3, -1.2, "带绑带的推床")], [(-3.2, 2.0), (2.6, -.4)], ["刷卡柱指示灯", "黄色警灯旋转", "升降台下降（整个平台 x 1.2..6.3, z -2.7..2.7）", "冷气贴片"], weather=dict(dust=.15, grime=.55, fade=.1), look=dict(target=.17, fog=.012, sat=.95, black=.012, warm=.95), py=P_)
 
-# old rooms: same pictures' cameras, doors of the new plan
+# old rooms: doors of the new plan; two cameras moved out from behind the curtains
+I.CAMERAS["hospital3"], I.CAMERAS["ward3"] = ((5.75, 2.55, -.7), (-1.4, .4, .6), 21), ((6.5, 2.62, -.85), (-1.8, .4, .7), 21)
 BW.keep("hospital", "急诊大厅", [("atrium", -4.0, 3.1, 180, 1.7), ("h_nurse", -5.9, -.7, 90, .95), ("records", -1.38, -3.1, 0, .95), ("hstair", 5.9, 1.2, -90, 1.9)], [(-3.6, -1.2, 1.06, "分诊台上"), (3.0, -2.4, 1.05, "监护仪旁"), (4.9, 2.0, .5, "轮椅上")], [(-4.4, -1.2, "分诊台"), (-.3, 2.0, "走廊里的尸袋"), (5.2, -.7, "推倒的床，最后一道路障")], [(-.8, 1.2), (3.4, 0)], py="rooms_city.py + " + P_, walk=[[-6, -3.2, 6, 3.2]])
-BW.keep("records", "挂号和病案室", [("hospital", 3.9, 1.5, -90, .95)], [(1.0, 1.6, .3, "纸箱上"), (2.6, -.5, .78, "办公桌上")], [(-1.9, 2.1, "血库冷柜：底液"), (2.5, -.2, "七封感谢信"), (-.1, -.2, "S-Z 架：沃克"), (-1.95, -.2, "H 架：诺拉·哈斯克尔")], [(-.8, .4)], py="rooms_side.py + " + P_, walk=[[-4, -3, 4, 3]])
+BW.keep("records", "挂号和病案室", [("hospital", 3.9, 1.5, -90, .95)], [(1.0, 1.6, .3, "纸箱上"), (2.6, -.5, .78, "办公桌上")], [(.96, -1.9, "血库冷柜：底液"), (2.5, -.2, "七封感谢信"), (-.1, -.2, "S-Z 架：沃克"), (-1.95, -.2, "H 架：诺拉·哈斯克尔")], [(-.8, .4)], py="rooms_side.py + " + P_, walk=[[-4, -3, 4, 3]])
 BW.keep("ward", "住院部", [("hstair", -6.7, 0, 90, 1.7), ("h_chem", 6.7, 1.2, -90, 1.0)], [(4.6, 2.0, 1.06, "护士台上"), (-3.3, -1.0, .5, "床边"), (1.6, -.9, .2, "氧气瓶旁")], [(4.9, -1.1, "蓝腕带的床，床卡写着：转院"), (3.6, 1.8, "护士台和录音机"), (-5.4, -1.1, "绑在床上的人"), (-3.3, -2.9, "墙上的正字")], [(-3.0, .3), (1.2, .2), (3.4, .4)], py="rooms_deep.py + " + P_, walk=[[-6.8, -3.4, 6.8, 3.4]])
 BW.keep("pharm", "药房", [("hstair", -3.0, 1.4, 90, 1.0), ("h_mix", 2.1, 2.5, 180, 1.0)], [(.6, .2, .95, "配药台上"), (1.35, 1.7, .3, "急救箱旁")], [(2.0, -2.2, "上锁的镇静剂小柜，要刷卡"), (2.7, -1.6, "还在响的冷柜：稳定剂"), (-.7, .2, "配药台上的便笺"), (-1.1, -2.2, "从下往上搬空的药架")], [(-.8, 1.2)], py="rooms_deep.py + " + P_, walk=[[-3.1, -2.6, 3.1, 2.6]])
 BW.keep("theatre", "手术室", [("h_iso", 0, 4.5, 180, 1.9), ("h_dir", 5.5, 3.4, -90, 1.0)], [(-1.5, -2.2, .85, "器械车上"), (4.6, -.9, .95, "洗手台上")], [(0, .3, "无影灯下的手术台"), (0, -4.3, "看台的玻璃后面没有人"), (-5.2, 1.6, "墙上：它们听得见")], [(-2.4, 1.6), (3.0, .6)], py="rooms_deep.py + " + P_, walk=[[-5.6, -4.6, 5.6, 4.6]])

@@ -85,6 +85,7 @@ def lining(s, col, dark=None, keep=None, seed=3):
         if keep is None: return z
         a = base(q); k = ss(.0, .010, keep(q['P'])); return dict(col=mix(a['col'], z['col'], k), rough=a['rough'] + (z['rough'] - a['rough']) * k, h=a['h'] * (1 - k))
     s.bodypaint = f
+    b = s.bodypart; n = normals(b['v'], b['f']); k = np.ones(len(n)) if keep is None else ss(.0, .035, keep(b['v'])); b['v'] = b['v'] - n * (k * (.016 if keep else .006))[:, None]          # and it draws back, so that a bent joint does not push it through
 def coat(s, hem, colour, dark, gap=.012, lapel=True, r=.200, arm='LR', tear=0, holes=(), bloods=0, gore_at=(), waist=1.02, tris=6200, grow=.042, name='coat'):
     """A long coat worn open: cut from a shell that hangs from the waist, draped over whatever is below it, with lapels turned out of its own front."""
     H = s.h; W = s.w; Y = lambda y: y * H; B2 = skirtfield(s, hem - .06, r * W, front=1.0); sh0 = s.shell; s.shell = lambda off, k_, it=6, step=2, base=None: sh0(off, k_, it, step, B2)
@@ -153,10 +154,13 @@ def cleaner(out, res):
     def mask(fd, b):
         fd.add(lambda X, Y_, Z: smax(np.abs(bh(X, Y_, Z) - .010) - .004, np.maximum(np.abs(Y_ - at[1] - .062) - .058, at[2] + .020 - Z), .006), lo, hi, k=0)
         for e in E:                                                                            # two flat round panes in rims
-            c = P([e[0] * 1.02, e[1] - .001, e[2] + .024]); d = unit(P([np.sign(e[0]) * .22, -.02, 1])); fd.cap(c - d * .016, c, .0265, .0255, k=.004); fd.cap(c - d * .002, c + d * .0035, .0275, .0275, k=.001); fd.cap(c + d * .002, c + d * .012, .0225, .0225, k=.0005, sub=True)
-        n = s.H.lm[1] + at; fd.ell(n + [0, .004, -.006], [.024, .026, .022], k=.010)
-        m = s.H.lm[13] + at; fd.cap(m + [0, -.004, -.010], m + [0, -.012, .024], .026, .0235, k=.010); fd.cap(m + [0, -.012, .022], m + [0, -.014, .034], .0205, .0200, k=.001)
-        for q in (1, -1): a = m + [q * .034, -.010, .000]; d = unit(P([q * .75, -.25, .60])); fd.cap(a, a + d * .020, .020, .020, k=.008); fd.cap(a + d * .020, a + d * .046, .0305, .0305, k=.001); fd.cap(a + d * .044, a + d * .052, .024, .024, k=.001)
+            c = P([e[0] * 1.05, e[1] - .001, e[2] + .028]); d = unit(P([np.sign(e[0]) * .22, -.02, 1])); fd.cap(c - d * .016, c, .0265, .0255, k=.004); fd.cap(c - d * .002, c + d * .0035, .0275, .0275, k=.001); fd.cap(c + d * .002, c + d * .012, .0225, .0225, k=.0005, sub=True)
+        n = s.H.lm[1] + at; m = s.H.lm[13] + at; c = (n + m) / 2; fd.ell(c + [0, .000, -.012], [.040, .046, .034], k=.012)                      # one snout over nose and mouth
+        def can(a, d, r, l, k=.0015):                                                          # a flat tin: radius r, length l, along d
+            d = unit(P(d)); lo_, hi_ = a - r - l, a + r + l; fd.add(lambda X, Y_, Z: (lambda t, q: np.maximum(np.sqrt(np.maximum(q - t * t, 0)) - r, np.abs(t - l / 2) - l / 2))((X - a[0]) * d[0] + (Y_ - a[1]) * d[1] + (Z - a[2]) * d[2], (X - a[0]) ** 2 + (Y_ - a[1]) ** 2 + (Z - a[2]) ** 2), lo_, hi_, k=k)
+        can(m + [0, -.006, .004], [0, -.25, 1], .0165, .020)
+        a = m + [.026, -.012, -.010]; d = [.62, -.42, .66]; can(a, d, .024, .026, .006); can(a + unit(P(d)) * .024, d, .033, .024); can(a + unit(P(d)) * .046, d, .026, .006)
+        a = m + [-.028, -.010, -.010]; can(a, [-.75, -.30, .58], .019, .024, .006)               # the other socket is plugged
         for y in (.045, .100): fd.add(lambda X, Y_, Z, y=y: np.maximum(np.maximum(np.abs(bh(X, Y_, Z) - .0095) - .0022, np.abs(Y_ - at[1] - y - .10 * (Z - at[2])) - .008), Z - at[2] - .03), lo, hi, k=0)
     pane = lambda q: np.max([ss(.0235, .0225, np.hypot(q[:, 0] - e[0] * 1.02, q[:, 1] - e[1] + .001)) * (q[:, 2] > e[2] + .016) for e in E], 0); s.gear('mask', mask, pt.leather('#1a1c1d', .55, wear=.5, dirt=.3, regions=[(pane, '#2a1408', .06)]), 3000, .0015, lo=lo, hi=hi, bone='head', dens=1.7)
     def helmet(fd, b):
@@ -164,7 +168,7 @@ def cleaner(out, res):
         for i in range(72): a = i / 72 * 2 * np.pi; z = np.cos(a); y = .006 + .030 * ss(-.02, .07, z * .126) - .052 * ss(.03, -.06, z * .126); r_ = np.sqrt(max(0, 1 - (y / .124) ** 2)); q = c + [np.sin(a) * .1035 * r_, y, z * .1275 * r_]; fd.cap(q, q + [.0001, 0, 0], .0042, .0042, k=.002)
         for q in (1, -1): brick(fd, c + [q * .102, -.012, .004], [.006, .012, .036], .003); fd.cap(c + [q * .100, -.030, .0], c + [q * .082, -.112, .030], .0045, .0045, k=.001, sq=(.5, 1.6))
         brick(fd, c + [0, .062, .112], [.022, .017, .010], .003); fd.cap(c + [-.0815, -.112, .030], c + [0, -.126, .062], .004, .004, k=.001); fd.cap(c + [.0815, -.112, .030], c + [0, -.126, .062], .004, .004, k=.001)
-    s.gear('helmet', helmet, pt.leather('#202427', .58, wear=.75, dirt=.35), 2000, .0020, lo=lo - .02, hi=hi + .02, bone='head', dens=1.5); s.fig.meta = dict(hair='#241c16'); lining(s, '#2b2f32', '#191b1d'); s.finish(out, res=res)
+    s.gear('helmet', helmet, pt.leather('#202427', .58, wear=.75, dirt=.35), 2000, .0020, lo=lo - .02, hi=hi + .02, bone='head', dens=1.5, it=4); s.fig.meta = dict(hair='#241c16'); lining(s, '#2b2f32', '#191b1d'); s.finish(out, res=res)
 
 def ring(s, k='L', col='#c49a3c', small=None):
     """A wedding ring on the third finger."""

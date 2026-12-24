@@ -1,5 +1,6 @@
 """The aquarium, part two: touch pools, the vet's room, the two old cisterns below, the main tank with its walkway, the glass bridge to the hospital."""
 import math
+import random
 
 import bpy
 
@@ -16,7 +17,7 @@ from mathutils import Matrix, Vector
 from rooms_aqua import TEAL, amats, footprints, kelp, ring_buoy, rock, staff_gauge, wall_tank
 from rooms_mall import V3, counter, d_glass, d_steel, fill, hole, letters, reg, rope, sheet, shelf, shell
 from rooms_mall2 import MOON, WARM, desk_lamp, dial, glow, lockers, spot, tubes
-from rooms_mall3 import drag
+from rooms_mall3 import city, drag
 
 PY = "rooms_aqua2.py"
 R1.PRINTS.update({
@@ -325,8 +326,38 @@ reg("q_tank", "主水箱大厅（首领）", room_tank,
 
 
 # ================================================================= the glass bridge
+def hospital_front(x, y0):
+    """East front of the City Hospital: white tile, long window bands, half of them on emergency light, the red cross on the parapet."""
+    F = I.wall_frame("W", x - .02, -34, 20, 24)                                   # faces east; u runs south to north
+    top, mid = 15.0, 24.0
+    for a, b, lo, hi in ((0, mid - 2.9, y0, top), (mid + 2.9, 58, y0, top), (mid - 2.9, mid + 2.9, 4.3, top), (mid - 2.9, mid + 2.9, y0, -.3)):
+        box(F, (a, 0, lo), (b, 6, hi), MATS["hfront"])
+    box(F, (0, -.5, top), (58, 6, top + .5), MATS["concgrey"], .04)
+    r = random.Random(8)
+    for j, z in enumerate((-5.6, -2.2, 1.2, 4.8, 8.2, 11.6)):
+        box(F, (0, -.16, z - .34), (mid - 3.2, 0, z - .16), MATS["concgrey"], .01), box(F, (mid + 3.2, -.16, z - .34), (58, 0, z - .16), MATS["concgrey"], .01)
+        for k in range(24):
+            u = 1.4 + k * 2.4
+            if abs(u - mid) < 4.2 and z < 4.6:
+                continue
+            q = r.random()
+            m = "hwin" if q < .30 else "hwin2" if q < .42 else "mdusk2" if q < .5 else "mblack"
+            box(F, (u - .82, -.03, z), (u + .82, .0, z + 1.75), MATS[m]), box(F, (u - .90, -.10, z - .08), (u + .90, .0, z), MATS["mwhite"], .01), box(F, (u - .025, -.07, z), (u + .025, -.03, z + 1.75), MATS["mwhite"]), box(F, (u - .82, -.07, z + 1.1), (u + .82, -.03, z + 1.15), MATS["mwhite"])
+            if q < .10:                                                          # a curtain, and in one window hands left on the glass
+                box(F, (u - .8, -.045, z), (u - .2, -.035, z + 1.75), MATS["linen"])
+            if m == "mblack" and r.random() < .22:
+                flat_ = F @ T((u, -.02, z + 2.5))
+                quad(flat_, 2.2, 2.2, "soot")
+    C = F @ T((mid + 6.4, -.9, 7.2))                                             # the cross, on brackets
+    box(C, (-.42, 0, -1.5), (.42, .4, 1.5), MATS["hcross"], .03), box(C, (-1.5, 0, -.42), (1.5, .4, .42), MATS["hcross"], .03)
+    lamp("AREA", C @ Vector((0, -.5, 0)), 420, (1, .05, .03), 1.8, aim=C @ Vector((-3, -6, -6)))
+    lamp("AREA", F @ Vector((mid + 9, -10, -5)), 900, (.62, .78, .9), 6, aim=F @ Vector((mid + 8, 0, 4)))
+
+
 def room_sky():
     amats()
+    if "hfront" not in MATS:
+        kit.textured("hfront", "long_white_tiles", 3.0, (.40, .42, .40)), plain("hwin", (.72, .90, .80), .5, emit=1.1), plain("hwin2", (1, .55, .24), .5, emit=1.2), plain("hcross", (1, .05, .03), .4, emit=7)
     X, Z, H = 8.0, 1.6, 2.75
     panes = (-5.0, 0.0, 5.0)                                                     # three glass floor panes are live: only the beams are painted
     e = [-X] + [q for p in panes for q in (p - .75, p + .75)] + [X]
@@ -363,9 +394,23 @@ def room_sky():
     # stretchers that got this far, luggage, the last of the queue
     put("medical_box", (-6.9, 1.2, 0, 20)), A.luggage(3.9, -1.15, 20), A.garment(-3.9, 1.1, "mblanket"), A.shoe(1.2, -1.1), papers(-6.2, .4, .004, 10, .7), A.corpse("sit_woman", -.1 + 1.25, 1.38, 180, pool=.5), drag(-6.6, -.5, "drag0", .6, 90), A.iv_stand(-7.4, -1.2), A.glass_bits(6.6, .8, 50, .4), put("painted_wooden_bench", (6.9, -1.2, 0, 0), s=.8), footprints([(7.6, .3), (4.4, 1.05), (1.0, .95), (-2.0, 1.1), (-7.6, .2)])
     # fog, the hospital's red cross, moon
-    quad(at(-3, -13, 1.2), 34, 11.8, "qa_fog"), quad(at(0, 15, 1.2, 180), 36, 12.4, "qa_fog"), box(Matrix(), (-22, -16, -5.4), (22, 14, -5.3), MATS["qmist"])
-    for x in (-14.5, 14.5):
-        quad(at(x, 0, 1, 90 if x < 0 else -90), 30, 13, "qa_fog")
+    Y = -7.5                                                                     # the river under the bridge, the burning city on its north bank, dark houses south
+    city(-26, 30, -8, Y, 11)
+    o = quad(at(0, 70, Y + 22, 180), 210, 58, "ml_skyline")
+    o.visible_diffuse = o.visible_shadow = False
+    box(Matrix(), (-70, -80, Y - .6), (80, 24, Y - .5), MATS["qwater"]), box(Matrix(), (-60, 22.6, Y - .5), (70, 24, Y + .9), MATS["concgrey"], .02)
+    for k in range(9):                                                           # lamps along the quay wall
+        x = -30 + k * 7.5
+        tube([V3(x, Y + .9, -22.5), V3(x, Y + 3.9, -22.5)], .06, MATS["miron"]), cylinder(at(x, -22.5, Y + 3.9), .20, .30, MATS["mbulb" if k % 4 != 2 else "opaloff"], n=12)
+        if k % 4 != 2:
+            lamp("POINT", V3(x, Y + 3.6, -21.9), 260, (1, .62, .28), .3)
+    hospital_front(-8.0, Y)
+    E = I.wall_frame("E", -20, -30, 8.02, 20)                                     # the waterworks' own wall, arches down to the water
+    for a, b in ((0, 27.2), (32.8, 50)):
+        box(E, (a, -.02, Y), (b, 3, 6.5), MATS["qbrick"])
+    box(E, (27.2, -.02, 4.35), (32.8, 3, 6.5), MATS["qbrick"]), box(E, (27.2, -.02, Y), (32.8, 3, 0), MATS["qbrick"]), box(E, (0, -.35, 6.4), (50, 3, 7.0), MATS["mcreamst"], .03)
+    for u in (9, 14, 19, 24, 36, 41):
+        R1._arch(E @ T((u, -.02, -.4)), 1.9, 1.6, "mblack" if u != 19 else "mlit", 3)
     lamp("AREA", V3(-4, 6.5, -7), 1100, MOON, 6, aim=V3(0, 0, 0)), lamp("AREA", V3(2, 5.5, 8), 700, (.5, .62, .8), 6, aim=V3(0, .5, 0)), lamp("SPOT", V3(-9.5, 5.6, -7.5), 900, (1, .07, .04), .3, aim=V3(-3, .4, 0), angle=70, blend=.8)
     for x, k in ((-6.4, 1), (-1.0, .35), (6.2, .8)):
         box(at(x, 0, H + .50), (-.5, -.07, 0), (.5, .07, .06), MATS["mlampw" if k > .5 else "tubedim"], .01), lamp("AREA", V3(x, H + .45, 0), 110 * k, (.85, .95, 1), .9, aim=V3(x, 0, 0))
@@ -376,8 +421,8 @@ def room_sky():
 
 
 reg("q_sky", "侧门天桥", room_sky,
-    [((7.5, 2.75, .9), (-1.6, .75, -.2), 21), ((3.0, 2.3, 4.2), (-1.5, 1.05, -1.0), 20), ((-7.5, 2.75, -.9), (1.6, .75, .2), 21)],
+    [((7.5, 2.75, .9), (-1.6, .75, -.2), 21), ((3.4, 2.5, 4.4), (-2.0, 1.35, -1.0), 19), ((-7.5, 2.75, -.9), (1.6, .75, .2), 21)],
     [[-7.8, -1.35, 7.8, -.55], [-7.8, .55, 7.8, 1.35], [-7.8, -1.35, -3.9, 1.35], [-.95, -1.35, .95, 1.35], [3.9, -1.35, 7.8, 1.35]],
     [("q_tank", 8, 0, -90, 1.4), ("atrium", -8, 0, 90, 1.7)], [(-6.9, 1.2, .3, "医院门口的药箱（可选）")],
-    [(-8, 0, "医院西门，从里面顶住了"), (0, -1.6, "玻璃外面全是雾，只有一个红十字"), (-2.4, 0, "花坛，蕨类还活着"), (1.2, 1.4, "排队的人里最后一个")],
-    [], ["地面玻璃三块：中心 x=-5、0、5，各 1.5×3.2，高 0；碎后露出已画好的钢梁", "雾（两侧玻璃外 z=±1.6 以外，和碎玻璃下面）", "收割者左臂针管的光", "医院门 (-8,0) 双开，过场时被撞开"], level=1, weather=dict(dust=.1, grime=.4, fade=.05), look=dict(target=.17, fog=.02, sat=1.05, warm=.85), off=(-19.5, 26), py=PY)
+    [(-8, 0, "医院西门，从里面顶住了"), (0, -1.6, "玻璃外面：河，对岸烧着的城，医院外墙上的红十字"), (-2.4, 0, "花坛，蕨类还活着"), (1.2, 1.4, "排队的人里最后一个")],
+    [], ["地面玻璃三块：中心 x=-5、0、5，各 1.5×3.2，高 0；碎后露出已画好的钢梁", "雾（两侧玻璃外 z=±1.6 以外，和碎玻璃下面）", "收割者左臂针管的光", "医院门 (-8,0) 双开，过场时被撞开"], level=1, weather=dict(dust=.1, grime=.4, fade=.05), look=dict(target=.17, fog=.014, sat=1.05, warm=.95), off=(-19.5, 26), py=PY)

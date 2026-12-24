@@ -12,10 +12,11 @@ writeFileSync('src/campaign.js', '// Written by build.mjs from design/黑水市/
 // every baked figure in assets/people becomes an entry of src/cast.js
 const cast = existsSync('assets/people') ? readdirSync('assets/people').filter((f) => f.endsWith('.bin')).map((f) => f.slice(0, -4)).filter((k) => !['knocker', 'leech', 'matron'].includes(k)).sort() : [];   // three bodies nobody wears any more
 writeFileSync('src/cast.js', '// Written by build.mjs from the files in assets/people.\nimport hair from \'../assets/people/hair.webp\';\n' + cast.map((p) => `import ${p}B from '../assets/people/${p}.bin'; import ${p}C from '../assets/people/${p}_c.webp'; import ${p}N from '../assets/people/${p}_n.webp'; import ${p}S from '../assets/people/${p}_s.webp';\n`).join('') + `export const HAIR = hair, PEOPLE = { ${cast.map((p) => `${p}: [${p}B, ${p}C, ${p}N, ${p}S]`).join(', ')} };\n`);
-const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022', loader: { '.jpg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl', '.bin': 'binary', '.json': 'json' }, charset: 'utf8' });
+const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022', loader: { '.jpg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl', '.bin': 'binary', '.json': 'json' }, charset: 'utf8', define: { __DRAFTS__: process.env.DRAFTS ? 'true' : 'false' } });
 const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
 const css = readFileSync('src/style.css', 'utf8').replace(/url\(asset:([^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync('assets/' + f).toString('base64')})`);
 mkdirSync('dist', { recursive: true });
 const html = readFileSync('index.html', 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js);
-writeFileSync('dist/blackwater.html', html);
-console.log(`dist/blackwater.html ${(html.length / 1e6).toFixed(1)} MB`);
+const out = process.env.DRAFTS ? 'dist/drafts.html' : 'dist/blackwater.html';                // DRAFTS=1: every room from its new data, also where the plates are still the old ones
+writeFileSync(out, html);
+console.log(`${out} ${(html.length / 1e6).toFixed(1)} MB`);

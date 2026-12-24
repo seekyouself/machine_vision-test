@@ -170,7 +170,7 @@ def room_theatre():
     cylinder(F, .30, .10, MATS["stainless"], n=28), cylinder(F, .13, .82, MATS["stainless"], n=20), box(F, (-.34, -.95, .82), (.34, .95, .92), MATS["seatblue"], .04)
     for s in (-1, 1):
         box(F @ RZ(s * 6), (s * .62 - .30, .25, .84), (s * .62 + .30, .40, .89), MATS["seatblue"], .02), tube([F @ Vector((s * .75, .33, .89)), F @ Vector((s * .75, .33, .98))], .05, MATS["clothC"])
-    flat(0, -.6, .925, .7, 1.6, "blood", 12), flat(.3, -.2, .005, 2.4, 1.9, "blood", 30), A.trace(1.6, 1.0, "drag0", .9, 140, length=2.8), A.trace(-1.8, 1.0, "drag1", .85, 215, length=2.8), A.trace(-.6, 2.4, "claws", 1.0, 190)
+    flat(0, -.45, .925, .55, 1.0, "blooddry", 12), flat(.3, -.2, .005, 1.7, 1.3, "blooddry", 30), flat(-.35, .55, .006, .8, .6, "blooddry", 70), A.trace(1.6, 1.0, "drag0", .9, 140, length=2.8), A.trace(-1.8, 1.0, "drag1", .85, 215, length=2.8), A.trace(-.6, 2.4, "claws", 1.0, 190)
     L = at(0, -.6, 2.7, 12) @ RX(9)
     tube([at(0, -.6, H).translation, L @ Vector((0, 0, .25))], .045, MATS["stainless"]), lathe(L, [(0, .25), (.25, .24), (.72, .06), (.74, 0), (.70, .0), (0, .10)], MATS["stainless"], 40)
     for i in range(7):
