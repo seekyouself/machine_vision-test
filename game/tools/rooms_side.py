@@ -293,7 +293,7 @@ def room_drug():
     put("CashRegister_01", C @ T((1.5, 0, 1.07)) @ RZ(176), s=.85), I.bankers_lamp(C @ T((-.8, .06, 1.07))), lamp("POINT", P(-27.4, 4.5, 1.32), 62, (1, .74, .40), .06)
     papers(-26.9, 4.6, 1.075, 7, .5), put("vintage_microscope", C @ T((-1.6, .0, 1.07)) @ RZ(30))
     # two gondolas, one pushed over in the rush
-    for x, tip in ((-28.50, 0), (-25.50, 1)):
+    for x, tip in ((-28.50, 0), (-26.90, 1)):
         M = at(x, 6.9, .28 if tip else 0, 0) @ (RX(74) if tip else RX(0))
         box(M, (-1.05, -.02, 0), (1.05, .02, 1.45), MATS["panelwhite"] if "panelwhite" in MATS else MATS["enamel"], .004)
         for z in (.08, .48, .88, 1.25):
