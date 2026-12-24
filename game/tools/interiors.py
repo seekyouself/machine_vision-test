@@ -106,6 +106,13 @@ def polished(name, tex, size, tint, rough=(0.22, 0.55), coat=0.3, axis=None):
     vec = n.new("ShaderNodeVectorMath", {0: obj, 1: (1 / size,) * 3}, operation="MULTIPLY").outputs[0]
     if axis:
         vec = n.new("ShaderNodeVectorRotate", {"Vector": vec, "Angle": math.pi / 2}, rotation_type=f"{axis}_AXIS").outputs[0]
+    elif tex in surface.GRAIN:                                               # grain follows the length of each piece: upright on posts, level on rails
+        s, f = n.new("ShaderNodeSeparateXYZ", {0: vec}).outputs, n.new("ShaderNodeSeparateXYZ", {0: n.new("ShaderNodeTexCoord").outputs["Normal"]}).outputs
+        side = n.math("GREATER_THAN", n.math("ABSOLUTE", f[0]), .6)
+        across = n.new("ShaderNodeMix", {0: side, 2: s[0], 3: s[1]}).outputs[0]
+        turned = n.new("ShaderNodeCombineXYZ", {0: s[2], 1: s[2], 2: across}).outputs[0]
+        piece = n.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="upright" if surface.GRAIN[tex] == "level" else "level").outputs["Fac"]
+        vec = n.mix(piece, vec, turned)
     im = lambda k: bpy.data.images.load(str(kit.ASSETS / "textures" / f"{tex}_{k}.jpg"), check_existing=True)
     nrm = im("nor_gl")
     nrm.colorspace_settings.name = "Non-Color"

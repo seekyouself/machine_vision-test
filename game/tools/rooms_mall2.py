@@ -656,7 +656,7 @@ def room_book():
     for k in range(34):
         box(at(rnd.gauss(5.3, .3), rnd.gauss(-.2, .7), rnd.uniform(.0, .10), rnd.uniform(0, 360)) @ RX(rnd.uniform(-18, 18)), (-.09, -.12, 0), (.09, .12, rnd.uniform(.015, .04)), MATS[rnd.choice(("g0", "g1", "g3", "g5", "mcC", "mcB"))])
     # signing display, untouched
-    table(at(-.1, -.1, 0, 0), 1.5, .8, .72, cloth="mcB"), sheet(at(.95, -.55, 1.0, -20), "ml_book", .6), post(.95, -.53, 1.0)
+    table(at(-.1, -.1, 0, 0), 1.5, .8, .72, cloth="mcB"), sheet(at(.95, -.55, 1.0, -20), "ml_book", .6), box(at(.95, -.55, 1.0, -20), (-.31, .004, -.44), (.31, .022, .44), MATS["mcard"], .004), post(.95, -.53, 1.0)
     for i in range(18):
         box(at(-.55 + .24 * (i % 4), -.1 + .13 * (i // 12), .725 + .032 * (i // 4), rnd.uniform(-7, 7)), (-.085, -.12, 0), (.085, .12, .03), MATS["mcB"])
     # reading corner: a ring of chairs, a story hour that kept them quiet

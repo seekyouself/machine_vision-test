@@ -8,14 +8,14 @@ export function overlay(m, add) { Object.assign(m, { transparent: true, blending
 let blob; const blobMat = {};
 /** Soft dark patch where something rests on the floor: the part of the shadow no lamp explains. */
 export function contact(x, y, z, r, a = 0.62) {
-  blob ??= radial([[0, 'rgba(0,0,0,1)'], [0.35, 'rgba(0,0,0,.62)'], [0.7, 'rgba(0,0,0,.18)'], [1, 'rgba(0,0,0,0)']]);
+  blob ??= radial([[0, 'rgba(0,0,0,1)'], [0.40, 'rgba(0,0,0,.80)'], [0.72, 'rgba(0,0,0,.26)'], [1, 'rgba(0,0,0,0)']]);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), overlay(new THREE.MeshBasicMaterial({ map: blob, color: '#000', opacity: a, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -50 }))); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.012, z); m.scale.setScalar(r * 2); m.renderOrder = 1; return m;
 }
 const cv = new THREE.Vector3();
 /** Contact shadows that follow a skeleton: one under each foot, a wide one under the body. */
 export class Grounding {
-  constructor(rig, names, r = 0.3) { this.rig = rig; this.list = names.filter((n) => rig.b[n]).map((n) => { const f = /foot|hand/.test(n), m = contact(0, 0, 0, f ? 0.17 : r, 0); rig.root.add(m); return { n, f, r, m }; }); }
-  update(floor) { const R = this.rig.root; for (const { n, f, r, m } of this.list) { this.rig.b[n].getWorldPosition(cv); const h = Math.max(0, cv.y - floor - (f ? 0.08 : 0.12)); R.worldToLocal(cv); m.position.set(cv.x, floor - R.position.y + 0.012, cv.z + (f ? 0.05 : 0)); m.material.opacity = f ? 0.88 * Math.max(0, 1 - h / 0.22) : 0.46 + 0.34 * Math.max(0, 1 - h / 0.7); if (!f) m.scale.setScalar(r * 2 * (1 + h * 0.4)); } }
+  constructor(rig, names, r = 0.3) { this.rig = rig; this.list = names.filter((n) => rig.b[n]).map((n) => { const f = /foot|hand/.test(n), m = contact(0, 0, 0, f ? 0.19 : r, 0); rig.root.add(m); return { n, f, r, m }; }); }
+  update(floor) { const R = this.rig.root; for (const { n, f, r, m } of this.list) { this.rig.b[n].getWorldPosition(cv); const h = Math.max(0, cv.y - floor - (f ? 0.08 : 0.12)); R.worldToLocal(cv); m.position.set(cv.x, floor - R.position.y + 0.012, cv.z + (f ? 0.05 : 0)); m.material.opacity = f ? 0.96 * Math.max(0, 1 - h / 0.22) : 0.46 + 0.34 * Math.max(0, 1 - h / 0.7); if (!f) m.scale.setScalar(r * 2 * (1 + h * 0.4)); } }
 }
 
 export class Fx {

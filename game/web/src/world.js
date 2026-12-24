@@ -81,7 +81,7 @@ export class World {
     this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null; this.camAge = 9; this.guide = null; this.pin = null; this.stock = null; this.look = null; this.was = null;
     const k = (this.kit = new Kit(this, this.scene)); this.def.build(k, state);
     const q = (this.plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), plateMat())); q.frustumCulled = false; q.renderOrder = -1000; this.scene.add(q);
-    if (!this.def.catchers) this.floorCatcher(...this.def.bounds); for (const [x0, z0, x1, z1, y] of this.def.catchers ?? []) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
+    if (!this.def.catchers) this.floorCatcher(...this.def.bounds); for (const [x0, z0, x1, z1, y] of this.def.catchers ?? []) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.80, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
     const [x0, z0, x1, z1] = this.def.bounds, t = 1; if (this.def.live) this.scene.fog.far = 90;   // outer limits
     for (const [x, z, w, d] of [[x0 - t / 2, (z0 + z1) / 2, t, z1 - z0 + 2], [x1 + t / 2, (z0 + z1) / 2, t, z1 - z0 + 2], [(x0 + x1) / 2, z0 - t / 2, x1 - x0 + 2, t], [(x0 + x1) / 2, z1 + t / 2, x1 - x0 + 2, t]]) k.solid(x, z, w, d);
     this.fill = new THREE.DirectionalLight('#c8d4e0', (this.def.fill ?? 0.55) * 1.7); this.scene.add(this.fill, this.fill.target);   // keeps figures readable from the camera side
@@ -103,10 +103,10 @@ export class World {
   /** Shadows on a floor with steps and slopes: a fine sheet laid over floorY. */
   floorCatcher(x0, z0, x1, z1) {
     const n = Math.ceil((x1 - x0) / 0.2), m = Math.ceil((z1 - z0) / 0.2), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, m); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.bedY(p.getX(i), p.getZ(i)) + 0.02); g.computeVertexNormals();
-    const s = new THREE.Mesh(g, overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.receiveShadow = true; this.scene.add(s);
+    const s = new THREE.Mesh(g, overlay(new THREE.ShadowMaterial({ opacity: 0.80, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.receiveShadow = true; this.scene.add(s);
   }
   /** Dim or restore the picture; light parts of it by depth (four strips along z). */
-  gain(v) { this.plate.material.uniforms.gain.value = v; }
+  gain(v) { this.plate.material.uniforms.gain.value = v; if (this.look) this.look.gain = v; }
   beds(at, lit) { const u = this.plate.material.uniforms; at.forEach((b, i) => u.bed.value[i].set(...b)); u.lit.value.set(...lit); }
   addProp(p) { const m = propModel(p.kind), y = this.floorY(...p.pos); m.position.set(p.pos[0], y, p.pos[1]); m.rotation.y = p.pos[0] * 3; this.scene.add(m, contact(p.pos[0], y, p.pos[1], 0.42)); const col = { x: p.pos[0], z: p.pos[1], hw: 0.13, hd: 0.13, h: 1.2, c: 1, s: 0 }; this.cols.push(col); this.props[p.id] = { ...p, m, col, r: p.kind === 'gas' ? 0.20 : 0.15 }; }
   removeProp(id) { const p = this.props[id]; if (!p) return; p.m.removeFromParent(); this.cols.splice(this.cols.indexOf(p.col), 1); delete this.props[id]; this.buildNav(); }
@@ -210,7 +210,7 @@ export class World {
   setCam(c) {
     if (this.cam && c !== this.cam) this.was = { c: this.cam, t: 2 }; this.cam = c; this.camAge = 0;
     const p1 = this.plates[c.plate], { c: col, d, j } = PLATES[c.plate] && !(c.eye && this.def.live) ? p1 : { j: c.eye }; this.aim(j); if (!col && j === c.eye) { this.plate.visible = false; this.look = null; this.scene.fog.color.set('#07090a'); return true; } if (!col) { this.plate.visible = false; this.look = null; this.fetch(c.plate).then(() => this.cam === c && this.setCam(c)); return true; }
-    const u = this.plate.material.uniforms; this.plate.visible = true; u.map.value = col; u.depth.value = d; u.zn.value = j.near; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1); this.relight(c.plate, p1);
+    const u = this.plate.material.uniforms; this.plate.visible = true; u.map.value = col; u.depth.value = d; u.zn.value = j.near; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb, wash: j.wash, gain: this.plate.material.uniforms.gain.value }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1); this.relight(c.plate, p1);
     return true;
   }
   /** Put the live camera where the photograph was taken from. */
@@ -229,11 +229,17 @@ export class World {
 export class Post {
   constructor(renderer) {
     this.r = renderer; this.rt = new THREE.WebGLRenderTarget(16, 9, { type: THREE.HalfFloatType, samples: 4 });
-    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.rt.texture }, plate: { value: null }, amb: { value: null }, mean: { value: new THREE.Vector3() }, expo: { value: 1.3 }, here: { value: 0.05 }, comp: { value: 1 }, t: { value: 0 }, hurt: { value: 0 }, bright: { value: 1 }, grain: { value: 0.026 } }, vertexShader: plateVert, depthTest: false, depthWrite: false,
-      fragmentShader: `uniform sampler2D map, plate, amb; uniform vec3 mean; uniform float t, hurt, bright, grain, comp, expo, here; varying vec2 vUv;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.rt.texture }, plate: { value: null }, amb: { value: null }, mean: { value: new THREE.Vector3() }, expo: { value: 1.3 }, here: { value: 0.05 }, wash: { value: new THREE.Vector4(1, 1, 1, 0) }, comp: { value: 1 }, t: { value: 0 }, hurt: { value: 0 }, bright: { value: 1 }, grain: { value: 0.026 } }, vertexShader: plateVert, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D map, plate, amb; uniform vec3 mean; uniform float t, hurt, bright, grain, comp, expo, here; uniform vec4 wash; varying vec2 vUv;
         const vec3 LU = vec3(0.2126, 0.7152, 0.0722);
         float n(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t) * 43758.5453); }
         vec3 film(vec3 x){ x = max(mix(vec3(dot(x, LU)), x, 0.88), 0.0); x = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14); float l = clamp(dot(x, LU), 0.0, 1.0), d = 1.0 - l; return clamp(x + d * d * d * vec3(-0.002, 0.004, 0.009) + l * vec3(0.010, 0.003, -0.012), 0.0, 1.0); }
+        // the old print the plates were copied to (tools/grade.py film()): one colour in everything, most of all in the dark; soft highlights, lifted blacks. Blood, fire and skin keep theirs. wash.w = 0 for plates from before
+        vec3 print(vec3 x){ if (wash.w <= 0.0) return x; x = pow(max(x, 0.0), vec3(1.0 / 2.2)); float l = dot(x, LU), hi = max(x.r, max(x.g, x.b)), lo = min(x.r, min(x.g, x.b)), sat = (hi - lo) / max(hi, 0.02), red = x.r / max(max(x.g, x.b), 0.008);
+          float m = 0.36 * (1.0 - 0.65 * smoothstep(0.55, 0.90, sat) * smoothstep(0.10, 0.35, l)); m += (1.0 - m) * (1.0 - smoothstep(0.0, 0.16, l)) * 0.48;
+          m *= 1.0 - 0.35 * smoothstep(1.12, 1.30, x.r / max(x.g, 0.004)) * smoothstep(1.05, 1.25, x.g / max(x.b, 0.004)) * smoothstep(0.03, 0.10, l);
+          m *= 1.0 - 0.85 * smoothstep(1.45, 2.1, red) * smoothstep(0.03, 0.08, x.r); x = mix(x, l * wash.rgb, m);
+          float q = sqrt(max(l, 0.0)), k = q > 0.65 ? 0.65 + (1.0 - exp(-(q - 0.65) * 2.6)) * 0.20 : q; return pow(max(0.030 * wash.rgb + x * (k * k / max(l, 1e-4)) * 0.97, 0.0), vec3(2.2)); }
         vec4 shot(vec2 uv){
           vec4 m = texture2D(map, uv); if (comp < 0.5) return vec4(m.rgb, 1.0);
           vec2 px = 1.0 / vec2(textureSize(plate, 0)); vec2 o = px * 0.42;
@@ -245,14 +251,15 @@ export class Post {
           fg = film(fg * expo);
           float w = 0.0; for (int i = 0; i < 8; i++) { float k = float(i) * 0.785398; w += texture2D(map, uv + vec2(cos(k), sin(k)) * px * 5.0 * float(textureSize(plate, 0).x) / 1280.0).a; } w = 1.0 - w / 8.0;
           fg = mix(fg, A * 1.15, 0.02) + A * w * 0.14; vec2 q = uv * 2.0 - 1.0; fg *= 1.0 - 0.32 * pow(clamp(dot(q, q) * 0.5, 0.0, 1.0), 1.3);
-          return vec4(mix(min(m.rgb, bg * 1.02 + 0.02), fg, a), a); }
-        void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec4 s = shot(vUv); vec3 k = s.rgb; if (s.a < 0.004) { vec2 o = c * r2 * 0.0035; k.r = texture2D(map, vUv + o).r; k.b = texture2D(map, vUv - o).b; }
+          return vec4(mix(min(m.rgb, bg * 1.02 + 0.02), print(fg), a), a); }
+        void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec4 s = shot(vUv); vec3 k = s.rgb; if (s.a < 0.004) { vec2 o = c * r2 * 0.0035; k.r = texture2D(map, vUv + o).r; k.b = texture2D(map, vUv - o).b;
+            if (wash.w > 0.0) { vec3 P = texture2D(plate, vUv).rgb, D = k - P; float g = dot(max(D, 0.0), LU); k = P + min(D, 0.0) + mix(max(D, 0.0), g * wash.rgb, 0.45 * (1.0 - smoothstep(0.5, 0.85, (max(D.r, max(D.g, D.b)) - max(min(D.r, min(D.g, D.b)), 0.0)) / max(max(D.r, max(D.g, D.b)), 0.004)))); k = max(k, min(P, pow(0.028 * wash.rgb, vec3(2.2))) * wash.w); } }                        // light laid over the plate is dyed too; no shadow is blacker than the print
           k *= 1.0 - 0.35 * r2; k = mix(k, k * vec3(1.0, 0.25, 0.2) + vec3(0.10, 0.0, 0.0), hurt * smoothstep(0.05, 0.5, r2) );
           gl_FragColor = vec4(k * bright, 1.0);
           #include <colorspace_fragment>
-          gl_FragColor.rgb += (n(floor(gl_FragCoord.xy)) - 0.5) * grain + (n(floor(gl_FragCoord.xy) + 3.0) - 0.5) * 0.012 * s.a; }` });
+          gl_FragColor.rgb += (n(floor(gl_FragCoord.xy)) - 0.5) * grain * (wash.w > 0.0 ? 0.35 : 1.0) + (n(floor(gl_FragCoord.xy) + 3.0) - 0.5) * (wash.w > 0.0 ? 0.022 : 0.012) * s.a; }` });
     this.scene = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); q.frustumCulled = false; this.scene.add(q); this.cam = new THREE.Camera();
   }
   size(w, h) { this.rt.setSize(w, h); }
-  render(scene, camera, look) { const u = this.mat.uniforms; u.comp.value = look ? 1 : 0; if (look) { u.plate.value = look.plate; u.amb.value = look.tex; u.mean.value.copy(look.mean); u.expo.value = look.expo ?? 1.3; u.here.value = look.here ?? 0.05; } this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(scene, camera); this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
+  render(scene, camera, look) { const u = this.mat.uniforms; u.comp.value = look ? 1 : 0; if (look) { u.plate.value = look.plate; u.amb.value = look.tex; u.mean.value.copy(look.mean); u.expo.value = look.expo ?? 1.3; u.here.value = look.here ?? 0.05; const w = look.wash; w ? u.wash.value.set(w[0], w[1], w[2], look.gain ?? 1) : u.wash.value.set(1, 1, 1, 0); } this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(scene, camera); this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
 }

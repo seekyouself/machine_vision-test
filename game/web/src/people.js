@@ -25,7 +25,7 @@ const LIST = (a) => `float[${TILES}](${a.map((v) => v.toFixed(4)).join(', ')})`,
   SIZE: [1, 0.060, 0.42, 0.46, 0.34, 0.40, 0.26, 0.22],      // metres one tile covers
   BUMP: [0, 0.00016, 0.00075, 0.00085, 0.00080, 0.00090, 0.00075, 0.00008],
   SHADE: [0, 0.07, 0.42, 0.52, 0.42, 0.46, 0.26, 0.24],      // how much threads and pores show in the colour
-  ROUGH: [0, 0.46, 0.88, 0.84, 0.94, 0.86, 0.36, 0.30],      // the material's own gloss, mixed with the painted one
+  ROUGH: [0, 0.46, 0.88, 0.84, 0.94, 0.86, 0.31, 0.28],      // the material's own gloss, mixed with the painted one
   OWN: [0, 0.65, 0.35, 0.35, 0.35, 0.35, 0.60, 0.80],
   MATT: [0, 0.34, 0.16, 0.16, 0.10, 0.18, 0.40, 0.45] };
 
@@ -42,25 +42,28 @@ function decode(bytes) {
 
 /** Painted surface; the blue channel of the surface sheet marks the cloth that `tint` may recolour. */
 function skinMaterial(P, tint, live) {
-  const m = new THREE.MeshStandardMaterial({ map: P.c, normalMap: P.n, roughnessMap: P.s, aoMap: P.s, roughness: 1, side: THREE.DoubleSide }), u = { tintC: { value: new THREE.Color(tint ?? '#ffffff') }, detail };
+  const m = new THREE.MeshStandardMaterial({ map: P.c, normalMap: P.n, roughnessMap: P.s, aoMap: P.s, aoMapIntensity: 1.5, normalScale: new THREE.Vector2(1.7, 1.7), roughness: 1, side: THREE.DoubleSide }), u = { tintC: { value: new THREE.Color(tint ?? '#ffffff') }, detail };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float mat; varying vec3 vRest, vRestN; flat varying int vMat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vRestN = normal; vMat = int(mat + 0.5);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform vec3 tintC; uniform mediump sampler2DArray detail; varying vec3 vRest, vRestN; flat varying int vMat;
 ${Object.entries(SPEC).map(([k, v]) => `const float ${k}[${TILES}] = ${LIST(v)};`).join('\n')}
 vec3 fine(vec3 at){ vec3 w = abs(normalize(vRestN)); w = pow(w, vec3(5.0)); w /= w.x + w.y + w.z; vec3 p = at / SIZE[vMat]; float l = float(vMat); return texture(detail, vec3(p.zy, l)).rgb * w.x + texture(detail, vec3(p.xz, l)).rgb * w.y + texture(detail, vec3(p.xy, l)).rgb * w.z - 0.5; }
+float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(0.0, 1.0); return mix(mix(mix(h3(i), h3(i + o.yxx), f.x), mix(h3(i + o.xyx), h3(i + o.yyx), f.x), f.y), mix(mix(h3(i + o.xxy), h3(i + o.yxy), f.x), mix(h3(i + o.xyy), h3(i + o.yyy), f.x), f.y), f.z); }
 vec3 relief(vec3 pos, vec3 n, float h, float k0){ vec2 d = k0 * vec2(fine(vRest + dFdx(vRest)).r - h, fine(vRest + dFdy(vRest)).r - h); vec3 sx = dFdx(pos), sy = dFdy(pos), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 g = sign(det) * (d.x * r1 + d.y * r2); vec3 k = abs(det) * n - g; float L = length(g), M = abs(det); if (L > M * 0.7) k = abs(det) * n - g * (M * 0.7 / L); return normalize(k); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-diffuseColor.rgb *= mix(vec3(1.0), tintC, texture2D(roughnessMap, vRoughnessMapUv).b); vec3 fn = fine(vRest); diffuseColor.rgb *= max(0.0, 1.0 + SHADE[vMat] * 2.0 * fn.g + (vMat == 1 ? 0.0 : SHADE[vMat] * 0.7 * fn.r));
+diffuseColor.rgb *= mix(vec3(1.0), tintC, texture2D(roughnessMap, vRoughnessMapUv).b); vec3 fn = fine(vRest); float worn = 0.0; if (vMat > 1 && vMat < 7) { float big = vn3(vRest * 11.0) * 0.6 + vn3(vRest * 29.0) * 0.4, rub = texture2D(roughnessMap, vRoughnessMapUv).r; worn = smoothstep(0.50, 0.74, big) * smoothstep(0.55, 0.95, rub); vec3 wide = fine(vRest * 0.21 + 0.37); diffuseColor.rgb *= (0.80 + 0.40 * big) * (1.0 + 0.9 * SHADE[vMat] * wide.g); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * 1.5 + 0.006, worn * (vMat == 6 ? 0.28 : 0.34)); }      // seen from across the room: faded patches, rubbed folds, uneven yarn
+diffuseColor.rgb *= max(0.0, 1.0 + SHADE[vMat] * 2.0 * fn.g + (vMat == 1 ? 0.0 : SHADE[vMat] * 0.7 * fn.r));
 float wet = smoothstep(0.55, 0.80, (diffuseColor.r - max(diffuseColor.g, diffuseColor.b)) / (diffuseColor.r + 0.004)) * smoothstep(0.012, 0.045, diffuseColor.r) * (1.0 - smoothstep(0.30, 0.45, diffuseColor.r));   // blood is the only dark, pure red on them`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-if (vMat > 0) roughnessFactor = clamp(mix(roughnessFactor, ROUGH[vMat], OWN[vMat]) + fn.b * MATT[vMat] * 2.0, 0.12, 1.0); roughnessFactor = mix(roughnessFactor, 0.20 + 0.3 * abs(fn.r), wet * 0.85);`)
+if (vMat > 0) roughnessFactor = clamp(mix(roughnessFactor, ROUGH[vMat], OWN[vMat]) + fn.b * MATT[vMat] * 2.0 + worn * 0.22, 0.12, 1.0); roughnessFactor = mix(roughnessFactor, 0.20 + 0.3 * abs(fn.r), wet * 0.85);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 if (vMat == 7) { metalnessFactor = 0.92; diffuseColor.rgb = diffuseColor.rgb * 1.5 + 0.06; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal = relief(-vViewPosition, normal, fn.r, BUMP[vMat] * (1.0 - 0.6 * wet));`);
   };
-  m.customProgramCacheKey = () => 'people2'; return m;
+  m.customProgramCacheKey = () => 'people3'; return m;
 }
 function hairMaterial(c) { hairTex ??= sheet(HAIR, true); return new THREE.MeshStandardMaterial({ map: hairTex, color: c, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.46, bumpMap: hairTex, bumpScale: 1.6 }); }
 

@@ -282,6 +282,11 @@ export function poseZombie(r, dt, st, kind) {
   r.rot('hips', run ? 0.22 : 0.05, -co * (brute ? 0.16 : 0.12), s * (fat ? 0.12 : 0.06) + n1 * 0.03);
   r.rot('spine', (run ? 0.28 : brute ? 0.18 : fat ? -0.05 : 0.16) + n2 * 0.03, co * 0.14 + n1 * 0.06, n1 * 0.07 - s * 0.07);
   r.rot('chest', brute ? 0.16 : 0.06, co * 0.06 + n1 * 0.07, 0.03); r.rot('neck', 0.05 + (limp ? 0.06 * abs(s) : 0), 0, n1 * 0.12); r.rot('head', (run ? -0.40 : -0.10) + n2 * 0.08 + tw * 0.25, n1 * 0.22 + tw * 0.5, 0.16 * sin(sd * 7) + n1 * 0.12 - s * 0.05);
+  if (!moving && !hunt && !mat && !run && m !== 'stagger' && m !== 'vomit') {        // nobody dead stands to attention: the weight hangs on one leg, a shoulder drops, the head lolls; each his own way
+    const g = sin(sd * 7.3) < 0 ? -1 : 1, a = 0.65 + 0.35 * abs(sin(sd * 3.1)), b = 0.5 + 0.5 * sin(sd * 5.7), side = g > 0 ? 'L' : 'R', off = g > 0 ? 'R' : 'L';
+    r.hip.x += g * 0.055 * a; r.hip.y -= 0.018 + 0.030 * b; r.hip.z -= 0.02; r.foot(side, g * 0.105, 0, 0.03); r.foot(off, -g * 0.15, 0, 0.10 + 0.09 * b, 0.18 * b);
+    r.add('hips', 0, g * 0.10 * a, -g * 0.10 * a); r.add('spine', 0.12 + 0.16 * b, -g * 0.12, g * 0.17 * a); r.add('chest', 0.10 + 0.08 * b, -g * 0.10, g * 0.06); r.add('neck', 0.12, 0, -g * 0.12); r.add('head', 0.16 + 0.14 * b, g * 0.18, (b > 0.45 ? -1 : 1) * g * 0.30 * a);
+  }
   const jit = run ? 0.10 : 0.05;
   if (mat && m !== 'swipe' && m !== 'stagger' && m !== 'recover') {              // she feels her way: one long arm sweeps ahead, the head tilts to listen
     const h = m === 'listen' ? 1 : 0; r.rot('spine', 0.42 - h * 0.30, sin(t * 0.8) * 0.16 * (1 - h)); r.rot('head', -0.30, sin(t * 0.7) * 0.5, h * 0.55 + sin(t * 1.1) * 0.1); r.rot('armL', -1.40 + sin(t * 1.1) * 0.18, 0, -0.10 + sin(t * 1.1) * 0.22); r.rot('foreL', -0.25 + sin(t * 1.7) * 0.10); r.rot('armR', -0.30 + co * 0.2, 0, 0.05); r.rot('foreR', -0.55 - h * 0.9); r.rot('handL', -0.35 + sin(t * 3) * 0.1);

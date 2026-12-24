@@ -10,6 +10,8 @@ LEAVE = ("blood", "soot", "damp", "puddle", "pane", "mirror", "glass", "flame", 
 # cloth name -> (scan, metres per tile, depth of the weave)
 WEAVE = {"mblanket": ("wool_boucle", .55, 2.2), "velvet": ("floral_jacquard", .42, 1.2), "curtain": ("floral_jacquard", .55, 1.2), "vinyl": ("brown_leather", .7, 1.2),
          "lace": ("floral_jacquard", .30, 1.5), "seat": ("ribbed_corduroy", .30, 1.6), "clothA": ("wool_boucle", .5, 2.0), "mc": ("rough_linen", .7, 2.6)}
+# which way the grain runs in each wood scan
+GRAIN = {"dark_wood": "level", "black_walnut_veneer_01": "level", "european_walnut_veneer_05": "level", "stained_pine": "level", "walnut_veneer": "upright", "rough_wood": "upright"}
 
 
 class On(Nodes):
@@ -102,6 +104,11 @@ def paint(n, b, col, rough, coat):
 
 def apply():
     done = 0
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.data and len(o.data.vertices):
+            lo, hi = o.bound_box[0], o.bound_box[6]
+            x, y, z = (hi[k] - lo[k] for k in range(3))
+            o["upright"], o["level"] = float(z > 1.5 * max(x, y)), float(max(x, y) > 1.5 * z)
     for m in bpy.data.materials:
         name = m.name.split(".")[0]
         if m.library or not m.use_nodes or not m.users or name.startswith(LEAVE):

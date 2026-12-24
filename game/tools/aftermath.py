@@ -29,8 +29,8 @@ def materials():
     uv = n.new("ShaderNodeTexCoord").outputs["UV"]
     v = n.new("ShaderNodeSeparateXYZ", {0: uv}).outputs[1]
     face = n.new("ShaderNodeLayerWeight", {"Blend": 0.5}).outputs["Facing"]
-    k = n.math("MULTIPLY", n.math("POWER", n.math("SUBTRACT", 1.0, face, True), 3.0), n.math("MULTIPLY", n.math("POWER", n.math("SUBTRACT", 1.0, v), 1.5), n.ramp(v, 0.02, 0.35)))
-    k = n.math("MULTIPLY", k, n.math("ADD", 0.5, n.noise(n.new("ShaderNodeNewGeometry").outputs["Position"], 1.6, 4)))
+    k = n.math("MULTIPLY", n.math("POWER", n.math("SUBTRACT", 1.0, face, True), 3.0), n.math("MULTIPLY", n.math("POWER", n.math("SUBTRACT", 1.0, v), 1.5), n.math("POWER", n.ramp(v, 0.0, 0.62), 1.8)))
+    k = n.math("MULTIPLY", k, n.math("MULTIPLY", 1.1, n.ramp(n.noise(n.new("ShaderNodeNewGeometry").outputs["Position"], 1.6, 6), .25, .75)))
     col = n.new("ShaderNodeObjectInfo").outputs["Color"]
     n.surface(n.new("ShaderNodeAddShader", {0: n.new("ShaderNodeEmission", {"Color": col, "Strength": n.math("MULTIPLY", k, n.new("ShaderNodeObjectInfo").outputs["Alpha"])}).outputs[0], 1: n.new("ShaderNodeBsdfTransparent").outputs[0]}))
     plain("hole", (0.004, 0.004, 0.004), 0.95), plain("casing", (0.48, 0.30, 0.10), 0.32, 1.0), plain("wax", (0.50, 0.44, 0.32), 0.45), plain("lath", (0.10, 0.068, 0.040), 0.9)

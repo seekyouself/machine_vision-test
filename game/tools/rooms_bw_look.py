@@ -108,6 +108,11 @@ def wrap(rid, fn):
                     o.data.materials[0] = MATS[off[o.data.materials[0].name]]
         for k in v["keys"]:
             L(*(k[:-1] if isinstance(k[-1], dict) else k), **(k[-1] if isinstance(k[-1], dict) else {}))
+        for o in bpy.data.objects:                                          # half the distance between warm and cold; the film look does the rest
+            if o.type == "LIGHT":
+                c = o.data.color
+                m = max(c)
+                o.data.color = [q * .58 + m * .42 * w for q, w in zip(c, (1, .92, .82))]
         if v["dress"]:
             v["dress"]()
         reface(v["area"] or ("hosp" if rid in HOSP else "apt"))
