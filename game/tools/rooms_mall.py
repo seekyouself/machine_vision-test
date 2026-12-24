@@ -736,7 +736,99 @@ def joinery(F, L_, H, gaps, lower, split, base, seed):
             box(F, (u - .13, -.13, 1.25), (u + .13, 0, 1.62), MATS[r.choice(("ironplate", "bluemetal", "mwhite"))], .012), tube([F @ Vector((u, -.05, 1.62)), F @ Vector((u, -.05, z))], .014, MATS["steel"]), box(F, (u + .05, -.145, 1.38), (u + .09, -.13, 1.50), MATS["black"], .004)
 
 
-def shell(x0, z0, x1, z1, H, lower, upper=None, split=1.1, fl="lino", gaps=None, band=None, ceil=True, cmat="ceil", missing=.10, base="black"):
+# ---------------------------------------------------------------- the old building: ceilings, floors, inserted rooms
+def period_ceiling(x0, z0, x1, z1, h, kind="beam", mat="mcream", seed=0, holes=()):
+    """A ceiling of the 1890 arcade, never a modern grid: beams and plaster, plaster coffers, pressed tin, or brick vaults on iron."""
+    r = __import__("random").Random(f"{x0}{z1}{kind}{seed}")
+    W_, D_ = x1 - x0, z1 - z0
+    long_x = W_ >= D_
+    I.ceiling(x0, z0, x1, z1, h, mat)
+    for s in "NSWE":                                                                  # coving all round
+        F = wall_frame(s, x0, z0, x1, z1)
+        L_ = (x1 - x0) if s in "NS" else (z1 - z0)
+        for q, dy, dz in ((.10, .10, .0), (.07, .055, .10), (.045, .02, .175)):
+            box(F, (-.1, dy - q, h - .22 + dz), (L_ + .1, dy, h - .22 + dz + q * .6 + .03), MATS["mcreamst" if kind != "vault" else "concbase"], .012)
+    n = max(2, int((W_ if long_x else D_) / 1.9))
+    step = (W_ if long_x else D_) / n
+    if kind in ("beam", "vault"):
+        bm = {"beam": "panelwoodH", "vault": "miron"}[kind]
+        dep = .26 if kind == "beam" else .20
+        for i in range(n + 1):
+            t = (x0 if long_x else z0) + i * step
+            A_ = at(t, (z0 + z1) / 2, h - dep) if long_x else at((x0 + x1) / 2, t, h - dep)
+            w2 = (D_ if long_x else W_) / 2 + .1
+            box(A_, (-.085, -w2, 0), (.085, w2, dep), MATS[bm], .012)
+            if kind == "beam":
+                box(A_, (-.115, -w2, -.03), (.115, w2, .02), MATS["panelwood"], .01)
+                for q in (-w2 + .5, 0, w2 - .5):
+                    box(A_ @ T((0, q, .02)), (-.12, -.055, 0), (.12, .055, dep - .04), MATS["miron"], .006)
+            else:
+                for q in (-w2 + .4, w2 - .4):
+                    box(A_ @ T((0, q, .01)), (-.13, -.07, 0), (.13, .07, dep - .02), MATS["ironplate"], .008)
+        if kind == "vault":
+            for i in range(n):
+                t = (x0 if long_x else z0) + (i + .5) * step
+                m = 7
+                for j in range(m):
+                    a0, a1 = math.pi * j / m, math.pi * (j + 1) / m
+                    rr, dd = step / 2 - .09, .34
+                    p0, p1 = (-math.cos(a0) * rr, dd * math.sin(a0)), (-math.cos(a1) * rr, dd * math.sin(a1))
+                    A_ = at(t + p0[0], (z0 + z1) / 2, h - dd + p0[1]) if long_x else at((x0 + x1) / 2, t + p0[0], h - dd + p0[1])
+                    ln = math.dist(p0, p1)
+                    ang = math.degrees(math.atan2(p1[1] - p0[1], p1[0] - p0[0]))
+                    M_ = (A_ @ RY(-ang)) if long_x else (A_ @ RZ(90) @ RY(-ang))
+                    w2 = (D_ if long_x else W_) / 2 + .05
+                    box(M_, (0, -w2, -.09), (ln, w2, 0), MATS["mbrick"], .008)
+    elif kind == "coffer":
+        nx, nz = max(2, int(W_ / 1.6)), max(2, int(D_ / 1.6))
+        wx, wz = W_ / nx, D_ / nz
+        for i in range(nx):
+            for j in range(nz):
+                C_ = at(x0 + (i + .5) * wx, z0 + (j + .5) * wz, h - .20)
+                for q, dz in ((.065, 0), (.04, .07), (.022, .125)):
+                    box(C_, (-wx / 2 + q, -wz / 2 + q, dz), (wx / 2 - q, wz / 2 - q, dz + .055), MATS[mat], .014)
+                box(C_, (-wx / 2 + .14, -wz / 2 + .14, .185), (wx / 2 - .14, wz / 2 - .14, .20), MATS[mat], .01)
+                if r.random() < .3:
+                    lathe(C_ @ T((0, 0, .17)), [(0, .03), (.10, .035), (.17, .01), (.19, 0)], MATS[mat], 20)
+        for i in range(nx + 1):
+            box(at(x0 + i * wx, (z0 + z1) / 2, h - .21), (-.075, -D_ / 2, 0), (.075, D_ / 2, .21), MATS[mat], .012)
+        for j in range(nz + 1):
+            box(at((x0 + x1) / 2, z0 + j * wz, h - .21), (-W_ / 2, -.075, 0), (W_ / 2, .075, .21), MATS[mat], .012)
+    else:
+        nx, nz = max(2, round(W_ / .62)), max(2, round(D_ / .62))
+        wx, wz = W_ / nx, D_ / nz
+        for i in range(nx):
+            for j in range(nz):
+                C_ = at(x0 + (i + .5) * wx, z0 + (j + .5) * wz, h - .055)
+                box(C_, (-wx / 2, -wz / 2, .03), (wx / 2, wz / 2, .055), MATS["miron"], .004)
+                box(C_, (-wx / 2 + .07, -wz / 2 + .07, .012), (wx / 2 - .07, wz / 2 - .07, .034), MATS["miron"], .02)
+                lathe(C_ @ T((0, 0, .004)), [(0, 0), (.09, .004), (.12, .022), (.115, .03), (.08, .016), (0, .012)], MATS["miron"], 16)
+        for i in range(nx + 1):
+            box(at(x0 + i * wx, (z0 + z1) / 2, h - .062), (-.022, -D_ / 2, 0), (.022, D_ / 2, .03), MATS["miron"], .005)
+        for j in range(nz + 1):
+            box(at((x0 + x1) / 2, z0 + j * wz, h - .062), (-W_ / 2, -.022, 0), (W_ / 2, .022, .03), MATS["miron"], .005)
+    for _ in range(int(W_ * D_ / 14) + 1):                                            # water came through from the floor above
+        flat(r.uniform(x0 + .6, x1 - .6), r.uniform(z0 + .6, z1 - .6), h - (.28 if kind in ("beam", "vault") else .215 if kind == "coffer" else .075), r.uniform(.7, 1.8), r.uniform(.6, 1.6), "damp", r.uniform(0, 90))
+    for x, z in holes:
+        box(at(x, z, h - .02), (-.55, -.42, 0), (.55, .42, .14), MATS["hole"])
+        for k in range(9):
+            box(at(x, z, h + .02), (-.55, -.40 + k * .09, 0), (.55, -.36 + k * .09, .02), MATS["bench"], .004)
+
+
+PERIOD_FLOOR = {"lino": "mchk", "linobrown": "floorwood"}
+INSERT_OLD = {"mtilew": "mbrick", "mwhite": "mbrick", "stainless": "mbrick", "mfloorw": "mbrick"}
+
+
+def insert_rail(F, L_, h, mat="stainless", old="mbrick"):
+    """Head of a partition built into the old hall after the flood: capping, a gap above, patched joints."""
+    box(F, (-.02, -.035, h - .05), (L_ + .02, .17, h + .02), MATS[mat], .01)
+    r = __import__("random").Random(f"{L_}{h}{old}")
+    for _ in range(max(2, int(L_ / 2.2))):
+        x = r.uniform(.3, max(.4, L_ - .9))
+        box(F, (x, -.025, h - r.uniform(.1, .5)), (x + r.uniform(.3, .8), .03, h + r.uniform(.05, .3)), MATS["mply"], .008)
+
+
+def shell(x0, z0, x1, z1, H, lower, upper=None, split=1.1, fl="lino", gaps=None, band=None, ceil=True, cmat="ceil", missing=.10, base="black", insert=False, kind=None):
     """Plain shop box: floor, ceiling grid and four walls. gaps = {"N": [(x or z of the middle, width, height, kind, ...)]}.
     Returns W(side, x or z, height): a frame on that wall, looking into the room."""
     # shop walls by trade: what was one flat colour is now veneer, tile, paper or peeling oil paint
@@ -751,14 +843,24 @@ def shell(x0, z0, x1, z1, H, lower, upper=None, split=1.1, fl="lino", gaps=None,
     F = {s: wall_frame(s, x0, z0, x1, z1) for s in "NSWE"}
     u = {"N": lambda p: p - x0, "S": lambda p: x1 - p, "W": lambda p: z1 - p, "E": lambda p: p - z0}
     G = {s: [(u[s](g[0]), *g[1:]) for g in v] for s, v in (gaps or {}).items()}
-    I.floor(x0, z0, x1, z1, fl)
+    fl = PERIOD_FLOOR.get(fl, fl)                                                 # an 1890 arcade has no sheet vinyl
+    PH = min(2.35, H - .55)                                                       # head of a partition built in after the flood
+    if insert:
+        I.floor(x0, z0, x1, z1, "mchk")                                           # the old floor shows round the new one
+        I.floor(x0 + .34, z0 + .34, x1 - .34, z1 - .34, fl)
+        upper, split = INSERT_OLD.get(lower, "mbrick"), PH
+    else:
+        I.floor(x0, z0, x1, z1, fl)
     for s in "NSWE":
-        K.slab(F[s], x1 - x0 if s in "NS" else z1 - z0, H + (.5 if ceil else 0), lower, upper, split, G.get(s, ()), band=band, base=base)
-        joinery(F[s], x1 - x0 if s in "NS" else z1 - z0, H, G.get(s, ()), lower, split, base, f"{x0}{z0}{H}{s}{lower}")
-    if ceil is True:
-        K.tile_ceiling(x0, z0, x1, z1, H, missing=missing, drooping=.02, mat=cmat)
+        L_ = x1 - x0 if s in "NS" else z1 - z0
+        K.slab(F[s], L_, H + (.5 if ceil else 0), lower, upper, split, G.get(s, ()), band=None if insert else band, base=base)
+        joinery(F[s], L_, PH if insert else H, G.get(s, ()), lower, split, base, f"{x0}{z0}{H}{s}{lower}")
+        if insert:
+            insert_rail(F[s], L_, PH, "stainless" if lower in ("mtilew", "mwhite", "mfloorw") else "miron", upper)
+    if ceil is True or insert:
+        period_ceiling(x0, z0, x1, z1, H, kind or ("beam" if (x1 - x0) * (z1 - z0) > 34 else "coffer"), cmat if cmat != "ceil" else "mcream")
     elif ceil:
-        I.ceiling(x0, z0, x1, z1, H, ceil)
+        period_ceiling(x0, z0, x1, z1, H, kind or "tin", ceil)
     fill(x0, z0, x1, z1, H)
     return lambda side, p, h=0.0: F[side] @ T((u[side](p), 0, h))
 
