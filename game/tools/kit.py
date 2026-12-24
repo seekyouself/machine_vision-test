@@ -9,6 +9,7 @@ from mathutils.bvhtree import BVHTree
 
 T, RZ = Matrix.Translation, lambda deg: Matrix.Rotation(math.radians(deg), 4, "Z")
 FONT = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"
+CJK_FONT = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"      # 立体字里出现汉字时自动换这只字体
 ROAD, WALL = 4.0, 6.5          # half-widths: kerb line and building line
 GROUND_H, FLOOR_H = 3.8, 3.0
 ALLEY = (12.0, 15.6)           # y range of the alley on the left side
@@ -227,7 +228,8 @@ def text(F, s, size, mat, neon=False, depth=0.03):
     """Text standing in the local XZ plane, centred on the origin, readable from -Y."""
     c = bpy.data.curves.new("text", "FONT")
     c.body, c.size, c.align_x, c.align_y = s, size, "CENTER", "CENTER"
-    c.font = bpy.data.fonts.load(FONT, check_existing=True)
+    han = any("\u4e00" <= ch <= "\u9fff" or "\u3000" <= ch <= "\u303f" or "\uff00" <= ch <= "\uffef" for ch in s)
+    c.font = bpy.data.fonts.load(CJK_FONT if han else FONT, check_existing=True)
     if neon:
         c.fill_mode, c.bevel_depth, c.bevel_resolution = "NONE", 0.017, 2
     else:

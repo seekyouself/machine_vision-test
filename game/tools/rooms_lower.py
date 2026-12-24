@@ -1477,13 +1477,19 @@ def room_tramhill():
     c = ch @ Vector((1.12, -.03, 1.25))
     bigchain([(c.x, c.z, -c.y), (c.x + .03, c.z - .62, -c.y + .02)], .020), bigchain([(c.x, c.z, -c.y), (c.x - .04, c.z - .38, -c.y - .05)], .020)
     frontage(W_(6.5, 2), 2, 4, "brickC", ((0, 6, "NORTHWAY CAMERA", "shutter", "shelves", None, None),), .12)
-    frontage(W_(.5, 2), 2, 3, "brickB" if "brickB" in MATS else "brickA", ((0, 6, "M. ORSINI  TAILOR", "broken", "shelves", ("awningG", "awningW"), None),), .10)
+    frontage(W_(.5, 2), 2, 3, "brickB" if "brickB" in MATS else "brickA", ((0, 6, "奥西尼洋服", "broken", "shelves", ("awningG", "awningW"), None),), .10)
     T_ = W_(.5, 2)
     bride(T_ @ T((1.75, .75, .16)) @ RZ(12)), lamp("SPOT", T_ @ Vector((1.7, 1.6, 2.8)), 260, (1, .76, .48), .1, aim=T_ @ Vector((1.75, .6, .9)), angle=75, blend=.7), put("wooden_table_02", T_ @ T((3.3, 2.6, .16)), s=1.0), A.glass_bits(-4.2, -1.2, 220, .4, rise(-1.2) + .03)
-    frontage(W_(-11.0, 2), 2, 3, "brickC", ((0, 6, "SQUARE NEWS", "lit", "shelves", None, None),), .14)
-    frontage(E_(6.6, 2), 2, 3, "brickC", ((0, 6, "BAY LAUNDRY", "lit", "shelves", None, ("WASH", MATS["neoncyan"], (.1, .8, 1))),), .14)
-    frontage(E_(.6, 2), 2, 4, "brickA", ((0, 6, "PIONEER HARDWARE", "shutter", "shelves", None, None),), .10)
+    frontage(W_(-11.0, 2), 2, 3, "brickC", ((0, 6, "广场报摊", "lit", "shelves", None, None),), .14)
+    frontage(E_(6.6, 2), 2, 3, "brickC", ((0, 6, "海湾洗衣", "lit", "shelves", None, ("WASH", MATS["neoncyan"], (.1, .8, 1))),), .14)
+    frontage(E_(.6, 2), 2, 4, "brickA", ((0, 6, "拓荒五金", "shutter", "shelves", None, None),), .10)
     BW.mall_dock(E_(-17, 2))                                               # the arcade's goods entrance, where this street ends
+    # what the hill runs down into, after the 1921 atlas sheet 45: a wood yard, a gas works with its foundry, a haulage yard
+    for dx, name, col in ((-13.4, "木料场", "signW"), (-15.6, "煤气厂", "signG"), (-17.8, "铸造厂", "signW"), (-20.0, "货运场", "signG")):
+        G = W_(dx, 2)
+        box(G, (0, -.12, 3.05), (3.6, .22, 3.78), MATS["signboard"], .02)
+        text(G @ T((1.8, -.15, 3.42)), name, .44, MATS["gilt"])
+        lamp("SPOT", G @ Vector((1.8, -.95, 4.25)), 60, (1, .80, .52), .09, aim=G @ Vector((1.8, 0, 3.4)), angle=70, blend=.6)
     for x, a in ((-3.6, 4), (-1.5, -5), (.6, 3), (2.7, -4)):
         kit.place("concrete_road_barrier", at(x, -14.9, 2.4, a), ["concrete_road_barrier_LOD0"])
     K.D.sawhorse(at(-1.0, -14.5, 2.4, 6))
