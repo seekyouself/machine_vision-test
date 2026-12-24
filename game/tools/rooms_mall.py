@@ -166,6 +166,28 @@ def sheet(M, name, w, tilt=0.0, curl=0.0, emit=0.0):
 GOODSC = ((.20, .045, .035), (.045, .08, .14), (.24, .17, .06), (.05, .11, .07), (.27, .25, .20), (.12, .055, .10), (.05, .12, .13), (.20, .13, .08))
 
 
+def scan(name, tex, size, col, rough=(.3, .7), coat=.0, depth=1.2, keep=.0, axis=None):
+    """A scanned surface in a colour of its own: the scan gives cracks, joints, wear and relief, `col` the paint; keep = share of the scan's own colour."""
+    m, n = new_mat(name)
+    vec = n.new("ShaderNodeVectorMath", {0: n.new("ShaderNodeTexCoord").outputs["Object"], 1: (1 / size,) * 3}, operation="MULTIPLY").outputs[0]
+    if axis:
+        vec = n.new("ShaderNodeVectorRotate", {"Vector": vec, "Angle": math.pi / 2}, rotation_type=f"{axis}_AXIS").outputs[0]
+    tx = lambda k: I.surface._tex(n, tex, k, vec)
+    raw, pos, mean = tx("Diffuse"), n.new("ShaderNodeNewGeometry").outputs["Position"], I.surface._mean(tex)
+    lum = n.math("MINIMUM", n.math("POWER", n.math("DIVIDE", n.new("ShaderNodeRGBToBW", {0: raw}).outputs[0], mean), 1.35), 1.9)
+    c = n.mix(1.0, (*col, 1), n.new("ShaderNodeCombineColor", {0: lum, 1: lum, 2: lum}).outputs[0], "MULTIPLY")
+    if keep:
+        c = n.mix(keep, c, n.mix(1.0, raw, (*(min(1, .2126 * col[0] + .7152 * col[1] + .0722 * col[2] + .02) / mean for _ in range(3)), 1), "MULTIPLY"))
+    dirt = n.ramp(n.noise(pos, 1.3, 7), .42, .72)
+    streak = n.ramp(n.noise(n.new("ShaderNodeVectorMath", {0: pos, 1: (3.1, 3.1, .24)}, operation="MULTIPLY").outputs[0], 1.0, 6), .50, .74)
+    c = n.mix(n.math("MULTIPLY", dirt, .38), c, (.020, .016, .010, 1))
+    c = n.mix(n.math("MULTIPLY", streak, .34), c, (.026, .020, .012, 1))
+    r = n.new("ShaderNodeMix", {0: n.math("ADD", n.math("MULTIPLY", dirt, .7), n.math("MULTIPLY", n.new("ShaderNodeRGBToBW", {0: tx("Rough")}).outputs[0], .3)), 2: rough[0], 3: rough[1]}).outputs[0]
+    nor = n.new("ShaderNodeNormalMap", {"Color": tx("nor_gl"), "Strength": depth}).outputs[0]
+    n.surface(n.new("ShaderNodeBsdfPrincipled", {"Base Color": c, "Roughness": r, "Normal": nor, "Coat Weight": coat, "Coat Roughness": .2}))
+    return m
+
+
 def mats():
     side_extras()
     if "frame" not in MATS:
@@ -174,8 +196,15 @@ def mats():
     kit.textured("mcream", "plastered_wall_04", 2.4, (.66, .58, .44)), kit.textured("mshut", "painted_metal_shutter", 1.7, (.46, .47, .44)), kit.textured("mcarpet", "dirty_carpet", 1.6, (.50, .22, .20)), kit.textured("mcarpetb", "dirty_carpet", 1.6, (.20, .26, .40))
     kit.textured("mply", "stained_pine", 1.6, (.62, .50, .36)), kit.textured("mbrick", "red_brick_03", 1.8, (.52, .46, .42)), kit.textured("mblock", "concrete_wall_004", 2.4, (.50, .50, .46)), kit.textured("mdock", "concrete_floor_worn_001", 2.6, (.46, .45, .42), wet=.35, world=True)
     I.polished("mparq", "herringbone_parquet", 1.5, (.55, .44, .34), (.12, .5), .4), I.polished("mfloorw", "long_white_tiles", 1.6, (.70, .70, .64), (.12, .5), .2), I.polished("mchk", "checkered_pavement_tiles", 2.0, (.70, .66, .58), (.06, .4), .4)
-    plain("miron", (.018, .045, .036), .34, .35, coat=.45), plain("mgold", (.55, .36, .12), .28, 1.0), plain("mblack", (.012, .012, .014), .3, coat=.4), plain("mplas", (.52, .47, .40), .30, coat=.35), plain("mwhite", (.60, .58, .53), .45)
-    plain("mteal", (.03, .20, .20), .35, coat=.3), plain("mpink", (.42, .10, .18), .4, coat=.3), plain("mcard", (.27, .18, .10), .85), plain("mrope", (.22, .02, .03), .75), plain("mfoil", (.30, .30, .30), .25, .9), plain("mcot", (.12, .15, .09), .8), plain("mblanket", (.22, .20, .18), .95)
+    plain("mgold", (.55, .36, .12), .28, 1.0), plain("mblack", (.012, .012, .014), .3, coat=.4), plain("mwhite", (.60, .58, .53), .45)
+    plain("mteal", (.03, .20, .20), .35, coat=.3), plain("mpink", (.42, .10, .18), .4, coat=.3), plain("mrope", (.22, .02, .03), .75), plain("mfoil", (.30, .30, .30), .25, .9), plain("mcot", (.12, .15, .09), .8), plain("mblanket", (.22, .20, .18), .95)
+    # large surfaces get scans: panelled, papered, tiled and boarded walls, painted iron, board, enamelled shelving
+    scan("miron", "green_metal_rust", .9, (.016, .042, .034), (.22, .5), .4, 1.6), scan("mcard", "concrete_wall_008", 1.1, (.27, .175, .095), (.7, .95), 0, 1.0)
+    plain("mplas", (.52, .47, .40), .30, coat=.35)
+    scan("mwallw", "peeling_painted_wall", 1.9, (.46, .47, .42), (.30, .75), .15, 1.8, .35), scan("mwallg", "peeling_painted_wall", 1.9, (.27, .37, .30), (.28, .75), .2, 1.8, .3), scan("mwallb", "worn_plaster_wall", 2.2, (.36, .32, .25), (.5, .9), 0, 1.2, .5)
+    scan("mtilew", "long_white_tiles", 1.5, (.44, .46, .43), (.06, .36), .4, 1.6), scan("mtilet", "long_white_tiles", 1.3, (.03, .19, .18), (.05, .32), .6, 1.6), scan("mtileg", "long_white_tiles", 1.3, (.20, .27, .17), (.06, .36), .5, 1.6)
+    I.polished("mwalnut", "european_walnut_veneer_05", 1.2, (.46, .33, .22), (.14, .46), .5, "Y"), I.polished("mebony", "black_walnut_veneer_01", 1.2, (.30, .23, .19), (.10, .42), .6, "Y"), I.polished("moakb", "european_walnut_veneer_05", 1.2, (.16, .24, .32), (.16, .5), .4, "Y")
+    I.wallpaper("mpapc", "wall_olive.jpg", .30, (1.15, 1.10, 1.0)), I.wallpaper("mpapr", "wall_red.jpg", .30), I.wallpaper("mpapg", "wall_green.jpg", .35, (1.4, 1.35, 1.25)), I.wallpaper("mpapb", "wall_blue.jpg", .30, (.30, .48, .72)), I.wallpaper("mpaps", "wall_sand.jpg", .35, (1.35, 1.30, 1.2))
     for i, c in enumerate(GOODSC):
         plain(f"g{i}", c, .45, coat=.15)
     for n, c, e in (("ntube_w", (1, .80, .50), 9), ("ntube_p", (1, .10, .34), 9), ("ntube_t", (.05, .9, .85), 7), ("ntube_y", (1, .56, .10), 9), ("mbulb", (1, .66, .30), 16), ("mem", (1, .82, .58), 26), ("mexit", (1, .10, .05), 5), ("mlit", (1, .72, .40), 1.1), ("mlit2", (1, .50, .20), .10), ("mdusk", (.16, .24, .40), .55), ("mfire", (1, .34, .08), 1.4), ("mlampw", (.8, .92, 1), 9)):
@@ -436,6 +465,7 @@ def gondola(M, w=2.4, h=1.45, n=3, mat="mwhite", full=.7, **k):
 
 def counter(M, w=2.4, d=.6, h=.98, body="panelwood", top="mahogany", kick="black", glass=False):
     """Shop counter, customer side -y."""
+    body, top = {"mcA": "mwalnut", "mteal": "moakb", "mwhite": "mtilew"}.get(body, body), {"mteal": "mahogany", "mwhite": "mcreamst"}.get(top, top)
     box(M, (-w / 2 + .03, -d / 2 + .05, 0), (w / 2 - .03, d / 2, .1), MATS[kick])
     if glass:                                                              # lit display case
         box(M, (-w / 2, -d / 2, .1), (w / 2, d / 2, .5), MATS[body], .008), box(M, (-w / 2, d / 2 - .02, .5), (w / 2, d / 2, h), MATS[body])
@@ -672,9 +702,9 @@ def joinery(F, L_, H, gaps, lower, split, base, seed):
         cut.append((x, g[0] - g[1] / 2 - .14)), (x := g[0] + g[1] / 2 + .14)
     cut.append((x, L_))
     cut = [(a, b) for a, b in cut if b - a > .3]
-    fine = lower in ("panelwood", "mahogany", "mcreamst", "mcream", "mteal", "mblack", "mcA", "mcB", "mdark")
+    fine = lower in ("panelwood", "mahogany", "mcreamst", "mtilet", "mwalnut", "mebony", "moakb", "mdark")
     if fine:
-        m = {"panelwood": "mahogany", "mahogany": "mahogany", "mblack": "mblack", "mteal": "mgold" if 0 else "mcreamst"}.get(lower, "mcreamst")
+        m = {"panelwood": "mahogany", "mahogany": "mahogany", "mebony": "mebony", "mwalnut": "mwalnut", "moakb": "moakb", "mtilet": "mahogany"}.get(lower, "mcreamst")
         I.moulding(F, 0, L_, H - .20, ((.05, .03), (.06, .06), (.09, .11)), m)
         for a, b in cut:
             n = max(1, round((b - a) / 1.15))
@@ -682,12 +712,12 @@ def joinery(F, L_, H, gaps, lower, split, base, seed):
             I.moulding(F, a, b, H - .52, ((.03, .02), (.025, .035)), m), I.moulding(F, a, b, 0, ((.13, .022), (.02, .03)), base if base in MATS else "black"), I.moulding(F, a, b, split - .02, ((.025, .02), (.035, .045), (.02, .03)), m)
             for i in range(n):
                 u, v = a + i * w + .09, a + (i + 1) * w - .09
-                for z0_, z1_, d in ((split + .14, H - .64, .020), (.24, split - .12, .016)):
+                for z0_, z1_, d in ((split + .14, H - .64, .020), (.24, split - .12, .016))[lower == "mtilet" and 2 or 0:]:
                     if v - u > .25 and z1_ - z0_ > .3:
-                        boxes(F, [(u, -d, z0_, v, 0, z0_ + .035), (u, -d, z1_ - .035, v, 0, z1_), (u, -d, z0_, u + .035, 0, z1_), (v - .035, -d, z0_, v, 0, z1_)], m)
+                        boxes(F, [q for k, dd in ((0, d), (.012, d + .014)) for w_ in ((.045, .018)[k > 0],) for q in ((u + k, -dd, z0_ + k, v - k, 0, z0_ + k + w_), (u + k, -dd, z1_ - k - w_, v - k, 0, z1_ - k), (u + k, -dd, z0_ + k, u + k + w_, 0, z1_ - k), (v - k - w_, -dd, z0_ + k, v - k, 0, z1_ - k))], m)
         return
     for a, b in cut:
-        box(F, (a, -.035, .82), (b, 0, .96), MATS["stainless" if lower in ("mwhite", "stainless", "tilesq") else "ironplate"], .008), I.moulding(F, a, b, 0, ((.10, .02), (.03, .035)), "black")
+        box(F, (a, -.035, .82), (b, 0, .96), MATS["stainless" if lower in ("mtilew", "stainless", "tilesq") else "ironplate"], .008), I.moulding(F, a, b, 0, ((.10, .02), (.03, .035)), "black")
         z = min(H - .35, 2.55)
         for k in range(r.choice((1, 2, 3))):
             tube([F @ Vector((a, -.045, z + k * .055)), F @ Vector((b, -.045, z + k * .055))], .016, MATS[r.choice(("steel", "steel", "rust"))])
@@ -701,6 +731,15 @@ def joinery(F, L_, H, gaps, lower, split, base, seed):
 def shell(x0, z0, x1, z1, H, lower, upper=None, split=1.1, fl="lino", gaps=None, band=None, ceil=True, cmat="ceil", missing=.10, base="black"):
     """Plain shop box: floor, ceiling grid and four walls. gaps = {"N": [(x or z of the middle, width, height, kind, ...)]}.
     Returns W(side, x or z, height): a frame on that wall, looking into the room."""
+    # shop walls by trade: what was one flat colour is now veneer, tile, paper or peeling oil paint
+    d = __import__("random").Random(f"{x0}{z0}{x1}{H}{lower}{fl}")
+    if upper in ("mcream", "paintcream", "mcD") and lower not in ("mfloorw", "qbrick", "tilesq"):
+        upper = {"mteal": "mpaps", "mcA": "mpapr", "mblack": "mpapg", "mcB": "mpapb", "panelwood": "mpapc", "mcreamst": "mpaps", "mwhite": "mwallg"}.get(lower) or d.choice(("mpapc", "mpaps"))
+    elif upper == "mwhite":
+        upper = d.choice(("mwallw", "mwallg"))
+    elif upper in ("mcream",):
+        upper = "mwallb"
+    lower = {"mwhite": "mtilew", "mteal": "mtilet", "mblack": "mebony", "mcA": "mwalnut", "mcB": "moakb", "mcream": "mwalnut"}.get(lower, lower)
     F = {s: wall_frame(s, x0, z0, x1, z1) for s in "NSWE"}
     u = {"N": lambda p: p - x0, "S": lambda p: x1 - p, "W": lambda p: z1 - p, "E": lambda p: p - z0}
     G = {s: [(u[s](g[0]), *g[1:]) for g in v] for s, v in (gaps or {}).items()}

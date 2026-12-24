@@ -873,7 +873,7 @@ def bin_(M, w=1.5):
 def room_music():
     H = 3.3
     W = shell(-6, -3.3, 6, 3.3, H, "mblack", "mcD", 1.0, "mcarpetb", {"S": [(-1.0, 1.2, 2.2, d_glass)]}, band="mteal", ceil="mblack")
-    neon(W("N", -2.6, 2.6), "SPINDLE", .62, "ntube_t", (.1, .9, .85), 34, font="black"), cylinder(W("N", 1.0, 2.35) @ RX(90), .62, .03, MATS["mblack"], n=48), cylinder(W("N", 1.0, 2.35) @ T((0, -.03, 0)) @ RX(90), .20, .012, MATS["mcA"], n=32)
+    neon(W("N", -2.6, 2.6), "SPINDLE", .62, "ntube_t", (.1, .9, .85), 34, font="black"), cylinder(W("N", 1.0, 2.35) @ RX(90), .62, .03, MATS["mebony"], n=48), cylinder(W("N", 1.0, 2.35) @ T((0, -.03, 0)) @ RX(90), .20, .012, MATS["mcA"], n=32)
     for k in range(5):
         tube([W("N", 1.0, 2.35) @ Vector(((.28 + k * .07) * math.cos(a * .2618), -.034, (.28 + k * .07) * math.sin(a * .2618))) for a in range(25)], .003, MATS["frame"])
     for x in (-3.9, -1.9, 2.4, 4.4):
@@ -884,14 +884,14 @@ def room_music():
     P = W("W", -1.4)
     for i in range(3):
         G = P @ T((i * .9 - .3, 0, 0))
-        box(G, (-.3, -.22, .9), (.3, 0, 1.5), MATS["mblack"], .02), box(G, (-.18, -.225, 1.22), (.18, -.22, 1.40), MATS["exitglow" if i == 1 else "mcB"]), sheet(G @ T((0, -.0, 1.85)), f"ml_album{i + 1}", .46)
-        lathe(G @ T((0, -.26, 1.05)) @ RY(90) @ T((0, 0, -.09)), [(0, 0), (.045, 0), (.05, .02), (.05, .035), (0, .035)], MATS["mblack"], 16), lathe(G @ T((0, -.26, 1.05)) @ RY(90) @ T((0, 0, .06)), [(0, 0), (.05, 0), (.05, .02), (.045, .035), (0, .035)], MATS["mblack"], 16), tube([G @ Vector((.085 * math.cos(a * .4488), -.26, 1.05 + .11 * math.sin(a * .4488))) for a in range(8)], .008, MATS["mblack"])
+        box(G, (-.3, -.22, .9), (.3, 0, 1.5), MATS["mebony"], .02), box(G, (-.18, -.225, 1.22), (.18, -.22, 1.40), MATS["exitglow" if i == 1 else "mcB"]), sheet(G @ T((0, -.0, 1.85)), f"ml_album{i + 1}", .46)
+        lathe(G @ T((0, -.26, 1.05)) @ RY(90) @ T((0, 0, -.09)), [(0, 0), (.045, 0), (.05, .02), (.05, .035), (0, .035)], MATS["mebony"], 16), lathe(G @ T((0, -.26, 1.05)) @ RY(90) @ T((0, 0, .06)), [(0, 0), (.05, 0), (.05, .02), (.045, .035), (0, .035)], MATS["mebony"], 16), tube([G @ Vector((.085 * math.cos(a * .4488), -.26, 1.05 + .11 * math.sin(a * .4488))) for a in range(8)], .008, MATS["mebony"])
     glow((-5.2, 1.3, -.9), 12, (.1, 1, .5), .1)
     # stage corner for the in-store concert: drum riser, amp, boombox, a barricade of speakers
     box(at(4.6, -2.2), (-1.2, -.9, 0), (1.2, .9, .22), MATS["bench"], .02)
     for x, z, h in ((3.9, -2.7, 1.2), (4.6, -2.75, .8), (5.4, -2.6, 1.4)):
         M = at(x, z, .22, rnd.uniform(-10, 10))
-        box(M, (-.32, -.22, 0), (.32, .22, h), MATS["mblack"], .02)
+        box(M, (-.32, -.22, 0), (.32, .22, h), MATS["mebony"], .02)
         for q in range(int(h / .4)):
             lathe(M @ T((0, -.22, .22 + q * .4)) @ RX(90), [(.16, 0), (.17, .012), (.14, .006), (.05, -.02), (0, .0)], MATS["ironplate"], 22)
     put("boombox", at(4.6, -1.9, .22, 10)), wire([(4.6, .24, -1.9), (4.0, .02, -1.2), (3.2, .01, -1.6), (1.6, .01, -2.9)], .006), put("standing_chalkboard_01", (5.4, -1.0, 0, -50))

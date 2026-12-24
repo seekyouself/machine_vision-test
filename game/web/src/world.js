@@ -56,6 +56,13 @@ const plateMat = () => new THREE.ShaderMaterial({
       if (dot(lit, lit) > 0.0) { float z = at.z, k = 0.0; for (int i = 0; i < 4; i++) k += lit[i] * smoothstep(bed[i].x - 0.35, bed[i].x + 0.35, z) * (1.0 - smoothstep(bed[i].y - 0.35, bed[i].y + 0.35, z)); c *= mix(vec3(1.0), vec3(3.0, 2.5, 3.5), k); }   // grow lights, laid over a picture taken in the dark
       gl_FragColor = vec4(c, 0.0); }`,
 });
+/** What shines sees the room: its colour all round and its lamps where they hang. */
+let pmrem; function mirror(r, lamps, mean, at) {
+  const s = new THREE.Scene(), g = new THREE.SphereGeometry(20, 24, 16), p = g.attributes.position, C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = 0.7 + 0.6 * p.getY(i) / 20; C[i * 3] = mean.x * k * 0.45; C[i * 3 + 1] = mean.y * k * 0.45; C[i * 3 + 2] = mean.z * k * 0.45; }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const b = new THREE.SphereGeometry(1, 12, 8);
+  for (const l of lamps.slice(0, 8)) { const d = l.p.clone().sub(at), n = Math.max(0.8, d.length()), m = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: new THREE.Color(...l.c).multiplyScalar(Math.min(26, 9 + l.power * 10)) })); m.position.copy(d.multiplyScalar(12 / n)); m.scale.setScalar(Math.max(0.5, Math.min(3.2, 12 / n * Math.sqrt(Math.min(l.area, 2)) * 0.9))); s.add(m); }
+  pmrem ??= new THREE.PMREMGenerator(r); const t = pmrem.fromScene(s, 0.015, 0.1, 50); s.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); return t;
+}
 const toThree = new THREE.Matrix4().makeRotationX(-Math.PI / 2);       // Blender z-up to three y-up
 
 export class World {
@@ -180,8 +187,9 @@ export class World {
   /** Lamps and figures' light from the photographs: the lamps the room was built with step back, and only the key throws a shadow. */
   relight(plate, p) {
     const cams = [...new Set(this.def.cams.map((c) => c.plate))]; for (const k of cams) { const q = this.plates[k]; if (!q?.c) continue; q.known ??= survey(q.c.image, q.d.image, q.j.near, this.basis(q.j)); this.living.learn(k, q.known); } this.known = p.known;
-    if (!this.dimmed) { this.dimmed = true; for (const [l, i] of this.own) { if (l.intensity === i) l.intensity = i * 0.22; l.castShadow = false; } for (const f of this.flicker) f.base *= 0.22; this.light.visible(true); }
+    if (!this.dimmed) { this.dimmed = true; for (const [l, i] of this.own) { if (l.intensity === i) l.intensity = i * 0.10; l.castShadow = false; } for (const f of this.flicker) f.base *= 0.10; this.light.visible(true); }
     this.light.update(this.living.lamps, this.known, p.amb, 0);
+    if (!this.shine || this.shine.id !== this.id) { this.shine?.t.dispose(); const c = this.focus ?? this.fill.target.position; this.shine = { id: this.id, t: mirror(this.r, this.living.lamps, p.amb.mean, new THREE.Vector3(c.x, this.floorY(c.x, c.z) + 1.2, c.z)) }; } this.scene.environment = this.shine.t.texture; this.scene.environmentIntensity = 0.6;
   }
   /** Eye and picture plane of a photograph, the way the plate shader wants them. */
   basis(j) { const s = new THREE.Vector3(), q = new THREE.Quaternion(), o = { eye: new THREE.Vector3(), rx: new THREE.Vector3(), ry: new THREE.Vector3(), rz: new THREE.Vector3() }, t = Math.tan(j.fovX * Math.PI / 360); new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(o.eye, q, s); new THREE.Matrix4().makeRotationFromQuaternion(q).extractBasis(o.rx, o.ry, o.rz); o.rx.multiplyScalar(t); o.ry.multiplyScalar(t / ASPECT); o.rz.negate(); return o; }
@@ -221,28 +229,28 @@ export class World {
 export class Post {
   constructor(renderer) {
     this.r = renderer; this.rt = new THREE.WebGLRenderTarget(16, 9, { type: THREE.HalfFloatType, samples: 4 });
-    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.rt.texture }, plate: { value: null }, amb: { value: null }, mean: { value: new THREE.Vector3() }, expo: { value: 1.3 }, here: { value: 0.05 }, comp: { value: 1 }, t: { value: 0 }, hurt: { value: 0 }, bright: { value: 1 }, grain: { value: 0.045 } }, vertexShader: plateVert, depthTest: false, depthWrite: false,
+    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.rt.texture }, plate: { value: null }, amb: { value: null }, mean: { value: new THREE.Vector3() }, expo: { value: 1.3 }, here: { value: 0.05 }, comp: { value: 1 }, t: { value: 0 }, hurt: { value: 0 }, bright: { value: 1 }, grain: { value: 0.026 } }, vertexShader: plateVert, depthTest: false, depthWrite: false,
       fragmentShader: `uniform sampler2D map, plate, amb; uniform vec3 mean; uniform float t, hurt, bright, grain, comp, expo, here; varying vec2 vUv;
         const vec3 LU = vec3(0.2126, 0.7152, 0.0722);
         float n(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t) * 43758.5453); }
         vec3 film(vec3 x){ x = max(mix(vec3(dot(x, LU)), x, 0.88), 0.0); x = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14); float l = clamp(dot(x, LU), 0.0, 1.0), d = 1.0 - l; return clamp(x + d * d * d * vec3(-0.002, 0.004, 0.009) + l * vec3(0.010, 0.003, -0.012), 0.0, 1.0); }
         vec4 shot(vec2 uv){
           vec4 m = texture2D(map, uv); if (comp < 0.5) return vec4(m.rgb, 1.0);
-          vec2 px = vec2(1.0 / 1280.0, 1.0 / 720.0); vec2 o = px * 0.62;
+          vec2 px = 1.0 / vec2(textureSize(plate, 0)); vec2 o = px * 0.42;
           vec4 s = (m * 2.0 + texture2D(map, uv + vec2(o.x, o.y)) + texture2D(map, uv + vec2(-o.x, o.y)) + texture2D(map, uv + vec2(o.x, -o.y)) + texture2D(map, uv - o)) / 6.0;
           if (s.a < 0.004) return vec4(m.rgb, 0.0);
           vec3 bg = texture2D(plate, uv).rgb, A = texture2D(amb, uv).rgb; float a = clamp(s.a, 0.0, 1.0), la = dot(A, LU), lm = dot(mean, LU);
           vec3 fg = max((s.rgb - bg * (1.0 - a)) / a, 0.0); if (a < 0.35) fg = mix(s.rgb, fg, a / 0.35);
           fg *= clamp(pow((la + 0.012) / (here + 0.012), 0.30), 0.72, 1.30); fg *= mix(vec3(1.0), clamp(A / (la + 0.004), 0.55, 1.45), 0.14);
           fg = film(fg * expo);
-          float w = 0.0; for (int i = 0; i < 8; i++) { float k = float(i) * 0.785398; w += texture2D(map, uv + vec2(cos(k), sin(k)) * px * 5.0).a; } w = 1.0 - w / 8.0;
+          float w = 0.0; for (int i = 0; i < 8; i++) { float k = float(i) * 0.785398; w += texture2D(map, uv + vec2(cos(k), sin(k)) * px * 5.0 * float(textureSize(plate, 0).x) / 1280.0).a; } w = 1.0 - w / 8.0;
           fg = mix(fg, A * 1.15, 0.02) + A * w * 0.14; vec2 q = uv * 2.0 - 1.0; fg *= 1.0 - 0.32 * pow(clamp(dot(q, q) * 0.5, 0.0, 1.0), 1.3);
           return vec4(mix(min(m.rgb, bg * 1.02 + 0.02), fg, a), a); }
-        void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec4 s = shot(vUv); vec3 k = s.rgb; if (s.a < 0.004) { vec2 o = c * r2 * 0.006; k.r = texture2D(map, vUv + o).r; k.b = texture2D(map, vUv - o).b; }
+        void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec4 s = shot(vUv); vec3 k = s.rgb; if (s.a < 0.004) { vec2 o = c * r2 * 0.0035; k.r = texture2D(map, vUv + o).r; k.b = texture2D(map, vUv - o).b; }
           k *= 1.0 - 0.35 * r2; k = mix(k, k * vec3(1.0, 0.25, 0.2) + vec3(0.10, 0.0, 0.0), hurt * smoothstep(0.05, 0.5, r2) );
           gl_FragColor = vec4(k * bright, 1.0);
           #include <colorspace_fragment>
-          gl_FragColor.rgb += (n(floor(vUv * vec2(960.0, 540.0))) - 0.5) * grain + (n(floor(vUv * vec2(1280.0, 720.0)) + 3.0) - 0.5) * 0.030 * s.a; }` });
+          gl_FragColor.rgb += (n(floor(gl_FragCoord.xy)) - 0.5) * grain + (n(floor(gl_FragCoord.xy) + 3.0) - 0.5) * 0.012 * s.a; }` });
     this.scene = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); q.frustumCulled = false; this.scene.add(q); this.cam = new THREE.Camera();
   }
   size(w, h) { this.rt.setSize(w, h); }

@@ -74,55 +74,173 @@ def weave(a, scale, wear, seed):
 RED, NAVY, IVORY, GOLD, GREEN, DARK = (112, 22, 20), (22, 26, 48), (196, 176, 134), (164, 116, 48), (52, 66, 46), (32, 12, 12)
 
 
-def rug(name, W, H, field, ground, seed, scale=2):
-    rnd = random.Random(seed)
-    q = Image.new("RGB", (W, H), DARK)
-    d = ImageDraw.Draw(q)
-    border(d, W, H, 6, 14, GOLD, (RED, IVORY, NAVY), 16)
-    border(d, W, H, 20, 44, ground, (IVORY, field, GOLD), 46)
-    border(d, W, H, 64, 14, IVORY, (NAVY, GOLD, RED), 16)
-    d.rectangle([80, 80, W, H], fill=field)
-    for k in range(7):                                             # scrolling vines in the field
-        x, y = rnd.uniform(90, W), rnd.uniform(90, H)
-        a, pts = rnd.uniform(0, 6.28), []
-        for i in range(40):
-            pts.append((x, y))
-            a += 0.16 * math.sin(i * .28 + k)
-            x, y = x + 6 * math.cos(a), y + 6 * math.sin(a)
-        vine(d, [p for p in pts if p[0] > 86 and p[1] > 86] or [(100, 100), (101, 101)], GOLD, GREEN, rnd)
-    for _ in range(26):
-        flower(d, rnd.uniform(96, W), rnd.uniform(96, H), rnd.uniform(9, 21), rnd.choice([(IVORY, ground, GOLD), (GOLD, IVORY, NAVY), (ground, GOLD, IVORY)]), rnd.choice([6, 8]))
-    for k, c in ((1.0, GOLD), (.94, ground), (.74, IVORY), (.70, field), (.46, GOLD), (.42, ground)):   # medallion at the centre corner
-        R = 0.74 * (W - 80) * k
-        pts = [(W + R * (1 + .10 * math.cos(16 * t)) * math.cos(t), H + R * 1.25 * (1 + .10 * math.cos(16 * t)) * math.sin(t)) for t in (math.pi + i * math.pi / 2 / 60 for i in range(61))]
-        d.polygon(pts + [(W, H)], fill=c)
-        if k in (.94, .70):
-            for i in range(1, 7):
-                t = math.pi + (i - .5) * math.pi / 12
-                flower(d, W + R * .86 * math.cos(t), H + R * 1.08 * math.sin(t), 11, (IVORY, GOLD, RED), 6)
-    flower(d, W, H, 0.24 * (W - 80), (IVORY, GOLD, RED), 16)
-    weave(mirror(q), scale, .55, seed).save(out / f"{name}.jpg", quality=90)
+# ---- knotted carpets: drawn at 2 px a knot, one quarter mirrored; guard stripes, a meander border of palmettes, a lattice field of blossoms and curled leaves
+def leaf(d, x, y, r, a, bend, cols):
+    """Long curled leaf with a rib and saw-toothed outer edge."""
+    P, Q = [], []
+    for i in range(15):
+        t = i / 14
+        b = a + bend * t
+        x, y = x + math.cos(b) * r / 14, y + math.sin(b) * r / 14
+        w = r * .17 * math.sin(math.pi * min(1, t * 1.05)) ** .8 * (1.0 + (.18 if i % 2 else 0))
+        P.append((x + math.cos(b + 1.57) * w, y + math.sin(b + 1.57) * w)), Q.append((x - math.cos(b + 1.57) * w * .55, y - math.sin(b + 1.57) * w * .55))
+    d.polygon(P + Q[::-1], fill=cols[0])
+    d.line([((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in zip(P, Q)], fill=cols[1], width=max(1, int(r / 22)))
 
 
-rug("rug_red", 256, 372, RED, NAVY, 3)
-rug("rug_blue", 256, 372, (28, 40, 52), (92, 26, 22), 8)
+def palmette(d, x, y, r, a, cols):
+    """Fan blossom seen from the side: rings of petals from the outside in, a calyx and a stalk."""
+    dark, pale, mid, core = cols
+    for k, (rr, col, n, w) in enumerate(((1.0, dark, 9, .20), (.90, pale, 9, .15), (.70, mid, 7, .15), (.52, dark, 7, .10), (.44, core, 5, .12), (.24, pale, 3, .10))):
+        for i in range(n):
+            t = a + (i / (n - 1) - .5) * (3.7 - k * .25)
+            petal(d, x, y, r * rr * (1 - .22 * abs(i / (n - 1) - .5) * 2), t, r * w, col)
+    for s in (-1, 1):
+        petal(d, x, y, r * .50, a + math.pi + s * .75, r * .11, mid)
+    d.ellipse([x - r * .13, y - r * .13, x + r * .13, y + r * .13], fill=core)
+
+
+def rosette(d, x, y, r, cols, n=8):
+    dark, pale, mid, core = cols
+    for rr, col, w, o in ((1.0, dark, .30, 0), (.90, pale, .22, 0), (.62, mid, .17, .5), (.42, dark, .13, 0)):
+        for i in range(n):
+            petal(d, x, y, r * rr, (i + o) * 2 * math.pi / n, r * w, col)
+    d.ellipse([x - r * .20, y - r * .20, x + r * .20, y + r * .20], fill=core), d.ellipse([x - r * .09, y - r * .09, x + r * .09, y + r * .09], fill=dark)
+
+
+def stem(d, pts, col, w=3):
+    d.line(pts, fill=col, width=w, joint="curve")
+
+
+def band(d, W, H, inset, width, bg, draw, step, line=IVORY):
+    """Border stripe along the left and top of the quarter; draw(put, k) gets local coordinates: s along, t across (0 to 1)."""
+    d.rectangle([inset, inset, W, inset + width], fill=bg), d.rectangle([inset, inset, inset + width, H], fill=bg)
+    for q in (inset, inset + width):
+        d.rectangle([q - 1, q - 1, W, q + 1], fill=line), d.rectangle([q - 1, q - 1, q + 1, H], fill=line)
+    for L_, f, turn in ((W, lambda s, t: (inset + s, inset + t * width), 0), (H, lambda s, t: (inset + t * width, inset + s), 1)):
+        n = max(2, round((L_ - inset - width) / step))
+        st = (L_ - inset - width) / n
+        for k in range(n):
+            draw(f, width + (k + .5) * st, st, k, turn)
+
+
+def small(cols, r=.36):
+    return lambda f, s, st, k, turn: (rosette(ImageDraw_[0], *f(s, .5), st * r, cols, 6), [petal(ImageDraw_[0], *f(s + st * .5, .5), st * .20, a, st * .06, cols[2]) for a in (0, 1.57, 3.14, 4.71)])
+
+
+ImageDraw_ = [None]
+
+
+def meander(cols, width, leafc, vinec):
+    def go(f, s, st, k, turn):
+        d, up = ImageDraw_[0], 1 if k % 2 else -1
+        stem(d, [f(s + (i / 16 - .5) * st, .5 + up * .30 * math.cos(math.pi * (i / 16 - .5))) for i in range(17)], vinec, 4)
+        x, y = f(s, .5 - up * .06)
+        a = (math.pi / 2 if up < 0 else -math.pi / 2) if not turn else (0 if up < 0 else math.pi)
+        palmette(d, x, y, width * .40, a, cols)
+        for e in (-1, 1):
+            q = f(s + e * st * .36, .5 + up * .16)
+            b = a + math.pi + e * (.9 if not turn else -.9)
+            leaf(d, *q, width * .42, b, e * 1.1, leafc), rosette(d, *f(s + e * st * .5, .5), width * .15, (cols[0], cols[1], cols[3], cols[2]), 6)
+    return go
+
+
+def lattice(d, x0, y0, W, H, pal, u, rnd, keepout=None):
+    """Field: rosettes on a diamond lattice, four palmettes between them, curled leaves round each diamond."""
+    dark, ivory, gold, green, accent, vinec = pal
+    nx, ny = int((W - x0) / u) + 3, int((H - y0) / (u * .625)) + 3
+    for lay in range(3):
+        for j in range(-1, ny):
+            for i in range(-1, nx):
+                x, y = W - i * u - (u / 2 if j % 2 else 0), H - j * u * 1.25 / 2 * 1.0
+                if x < x0 - u or y < y0 - u:
+                    continue
+                if lay == 0:
+                    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+                        pts = [(x + sx * u / 2 * t + sy * sx * 12 * math.sin(math.pi * 2 * t), y + sy * u * .625 * t + 8 * math.sin(math.pi * 2 * t)) for t in (k / 14 for k in range(15))]
+                        stem(d, pts, vinec, 3)
+                        q = pts[7]
+                        rosette(d, *q, u * .055, (dark, accent, gold, ivory), 5)
+                elif lay == 1:
+                    for sx in (-1, 1):
+                        leaf(d, x + sx * u * .20, y - u * .22, u * .40, math.pi / 2 + sx * .5, -sx * 1.0, (green if (i + j) % 2 else gold, dark))
+                    for sy in (-1, 1):
+                        for sx in (-1, 1):
+                            leaf(d, x + sx * u * .06, y + sy * u * .24, u * .16, sy * 1.57 + sx * .9, sx * .8, (vinec, dark))
+                else:
+                    if j % 2:
+                        rosette(d, x, y, u * .165, (dark, ivory, accent, gold), 8)
+                    else:
+                        palmette(d, x, y + u * .02, u * .19, -math.pi / 2 if (i + j // 2) % 2 else math.pi / 2, (dark, accent if (i + j // 2) % 3 else ivory, gold, ivory))
+
+
+def knots(a, scale, wear, seed, pile=(1.0, 1.0)):
+    """Rows of knots, abrash (dye lots changing across the rows), a worn path down the middle and bare warp in the worst places."""
+    im = Image.fromarray(a.astype(np.uint8)).resize((a.shape[1] * scale, a.shape[0] * scale), Image.LANCZOS)
+    f = np.asarray(im).astype(np.float32)
+    h, w = f.shape[:2]
+    r = np.random.default_rng(seed)
+    y, x = np.mgrid[:h, :w]
+    k = .78 + .15 * np.sin(x * 2 * np.pi / 4) * np.sin(y * 2 * np.pi / 4 + (x // 4 % 2) * np.pi) + .16 * r.random((h, w))
+    rows = np.repeat(np.cumsum(r.normal(0, .02, h // 24 + 1)), 24)[:h]
+    f *= (k * (1 + np.clip(rows - rows.mean(), -.14, .14))[:, None])[..., None]
+    def cloud(c, s):
+        return np.asarray(Image.fromarray((np.random.default_rng(s).random((h // c + 2, w // c + 2)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)) / 255.
+    n = .55 * cloud(150, seed + 1) + .3 * cloud(50, seed + 2) + .15 * cloud(16, seed + 3)
+    path = np.exp(-(((x / w - .5) / .30) ** 2))
+    worn = np.clip((n + .30 * path - .70) * 4.0, 0, 1) * wear
+    warp = np.array([122, 106, 82]) * (.62 + .38 * (x // 3 % 2))[..., None]
+    f = f * (1 - worn[..., None]) + warp * worn[..., None] * .8
+    return Image.fromarray(np.clip(f, 0, 255).astype(np.uint8))
+
+
+RUST, SAND, TEAL, OLIVE, BLACKR = (146, 58, 32), (206, 186, 142), (40, 78, 78), (84, 92, 52), (22, 14, 16)
+
+
+def rug(name, field, ground, accent, seed):
+    W, H = 768, 1116                                                        # one quarter of 1.5 x 2.2 m
+    q = Image.new("RGB", (W, H), field)
+    d = ImageDraw_[0] = ImageDraw.Draw(q)
+    lattice(d, 236, 236, W, H, (BLACKR, SAND, GOLD, OLIVE, accent, (150, 104, 52)), 132, random.Random(seed))
+    med = lambda k: [(W + 330 * k * (1 + .085 * math.cos(16 * t)) * math.cos(t), H + 452 * k * (1 + .085 * math.cos(16 * t)) * math.sin(t)) for t in (math.pi + i * math.pi / 2 / 90 for i in range(91))] + [(W, H)]
+    d.polygon(med(1.05), fill=BLACKR), d.polygon(med(1.0), fill=SAND), d.polygon(med(.965), fill=ground)
+    for i in range(6):                                                      # medallion: a wreath, then a paler heart
+        t = math.pi + (i + .5) * math.pi / 12
+        x, y = W + 262 * math.cos(t), H + 360 * math.sin(t)
+        palmette(d, x, y, 58, t, (BLACKR, SAND, accent, GOLD)), leaf(d, x, y, 84, t + 1.9, 1.0, (OLIVE, BLACKR)), leaf(d, x, y, 84, t - 1.9, -1.0, (OLIVE, BLACKR))
+    d.polygon(med(.60), fill=GOLD), d.polygon(med(.575), fill=field)
+    for i in range(4):
+        t = math.pi + (i + .5) * math.pi / 8
+        rosette(d, W + 142 * math.cos(t), H + 196 * math.sin(t), 34, (BLACKR, SAND, GOLD, accent))
+    d.polygon(med(.27), fill=SAND), d.polygon(med(.25), fill=ground), rosette(d, W, H, 84, (BLACKR, SAND, accent, GOLD), 16)
+    d.rectangle([0, 0, W, 235], fill=BLACKR), d.rectangle([0, 0, 235, H], fill=BLACKR)
+    band(d, W, H, 14, 30, accent, small((BLACKR, SAND, GOLD, BLACKR)), 34), band(d, W, H, 52, 134, ground, meander((BLACKR, SAND, accent, GOLD), 134, (OLIVE, BLACKR), (176, 132, 70)), 132), band(d, W, H, 194, 34, SAND, small((BLACKR, field, ground, GOLD)), 40)
+    knots(mirror(q), 1, .75, seed).save(out / f"{name}.jpg", quality=92)
+
+
+rug("rug_red", (104, 22, 20), (20, 28, 52), (150, 62, 36), 3)
+rug("rug_blue", (24, 40, 56), (98, 28, 24), (146, 92, 46), 8)
 
 
 def runner():
-    W, H = 128, 128
-    q = Image.new("RGB", (W, H), DARK)
-    d = ImageDraw.Draw(q)
-    d.rectangle([5, 0, W, H], fill=GOLD)
-    d.rectangle([9, 0, W, H], fill=NAVY)
-    for i in range(3):
-        flower(d, 24, (i + .5) * H / 3, 12, (GOLD, IVORY, RED), 6)
-    d.rectangle([39, 0, 42, H], fill=GOLD)
-    d.rectangle([43, 0, W, H], fill=(96, 18, 17))
-    for s in (0, 1):
-        vine(d, [(62 + 13 * math.sin(i / 24 * 3.14 + s * 3.14), i / 24 * H) for i in range(25)], GOLD, (130, 84, 36), random.Random(2 + s))
-    flower(d, W, H, 40, ((130, 84, 36), IVORY, NAVY), 12)
-    flower(d, W, 0, 24, (GOLD, (96, 18, 17), IVORY), 8)
-    weave(mirror(q), 3, .55, 5).save(out / "runner.jpg", quality=90)
+    """Repeat of the corridor runner, 1.15 m square: field of the same lattice between two borders."""
+    W, H = 512, 512
+    q = Image.new("RGB", (W, H), (96, 20, 18))
+    d = ImageDraw_[0] = ImageDraw.Draw(q)
+    lattice(d, 150, -40, W, H, (BLACKR, SAND, GOLD, OLIVE, RUST, (150, 104, 52)), 163.84, random.Random(5))
+    cols, n = (BLACKR, SAND, RUST, GOLD), 4
+    for x0, x1, bg in ((0, 14, BLACKR), (14, 40, RUST), (40, 128, (20, 28, 52)), (128, 154, SAND)):
+        d.rectangle([x0, 0, x1, H], fill=bg)
+    [d.rectangle([x - 1, 0, x + 1, H], fill=SAND) for x in (14, 40, 128)], d.rectangle([153, 0, 156, H], fill=BLACKR)
+    for k in range(-1, 14):
+        rosette(d, 27, (k + .5) * H / 13, 13, (BLACKR, SAND, GOLD, BLACKR), 6), rosette(d, 141, (k + .5) * H / 13, 13, (BLACKR, (96, 20, 18), (20, 28, 52), GOLD), 6)
+    for k in range(-1, n + 1):
+        up, y, st = 1 if k % 2 else -1, (k + .5) * H / n, H / n
+        stem(d, [(84 + up * 26 * math.cos(math.pi * (i / 16 - .5)), y + (i / 16 - .5) * st) for i in range(17)], (176, 132, 70), 4)
+        palmette(d, 84 - up * 5, y, 36, 0 if up < 0 else math.pi, cols)
+        for e in (-1, 1):
+            leaf(d, 84 + up * 14, y + e * st * .36, 40, (math.pi if up < 0 else 0) - e * .9 * -up, e * 1.0, (OLIVE, BLACKR)), rosette(d, 84, y + e * st * .5, 13, (BLACKR, SAND, GOLD, RUST), 6)
+    knots(mirror(q), 2, .75, 5).save(out / "runner.jpg", quality=92)
 
 
 runner()

@@ -51,7 +51,7 @@ def printed(name, file, rough=0.8, tint=1.0, emit=0.0, coat=0.0, dirt=0.35, bump
     return m
 
 
-PAPERS = {"wall_olive.jpg": ((.115, .088, .040), (.300, .235, .120)), "wall_green.jpg": ((.030, .052, .036), (.120, .150, .095)), "wall_red.jpg": ((.105, .018, .014), (.270, .085, .045))}
+PAPERS = {"wall_olive.jpg": ((.080, .058, .024), (.330, .260, .135)), "wall_green.jpg": ((.030, .052, .036), (.120, .150, .095)), "wall_red.jpg": ((.105, .018, .014), (.270, .085, .045))}
 
 
 def wallpaper(name, file, peel=0.5, tint=(1, 1, 1), width=0.62, plaster="damaged_plaster"):
@@ -113,7 +113,7 @@ def polished(name, tex, size, tint, rough=(0.22, 0.55), coat=0.3, axis=None):
     pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
     dirt = n.ramp(n.noise(pos, 1.7, 7), 0.40, 0.72)
     raw = boxed(im("Diffuse"))                                               # deeper grain: the dark pores drop, the light bands stay
-    raw = n.mix(1.0, raw, n.new("ShaderNodeMapRange", {0: n.math("DIVIDE", n.new("ShaderNodeRGBToBW", {0: raw}).outputs[0], surface._mean(tex)), 1: .55, 2: 1.45, 3: .55, 4: 1.45}).outputs[0], "MULTIPLY")
+    raw = n.mix(1.0, raw, n.new("ShaderNodeMapRange", {0: n.math("DIVIDE", n.new("ShaderNodeRGBToBW", {0: raw}).outputs[0], surface._mean(tex)), **({1: .80, 2: 1.20, 3: .30, 4: 1.75} if "veneer" in tex or tex == "dark_wood" else {1: .55, 2: 1.45, 3: .55, 4: 1.45})}).outputs[0], "MULTIPLY")
     col = n.mix(1.0, raw, (*tint, 1), "MULTIPLY")
     col = n.mix(n.math("MULTIPLY", dirt, 0.40), col, (0.018, 0.013, 0.008, 1))
     r = n.new("ShaderNodeMix", {0: n.math("ADD", n.math("MULTIPLY", dirt, 0.8), n.math("MULTIPLY", n.noise(pos, 24, 6), 0.2)), 2: rough[0], 3: rough[1]}).outputs[0]

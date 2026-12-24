@@ -69,6 +69,7 @@ class Figure:
             if not len(idx): continue
             Fv = f[tri]; P = (v[Fv] * bary[..., None]).sum(1); Ln = unit((ln[Fv] * bary[..., None]).sum(1)); hn = p['n'] if 'n' in p else normals(p['v'], p['f']); D, I = cKDTree(p['v']).query(P + 0 * Ln, k=4, workers=-1); wt = 1 / (D ** 2 + 2.5e-7) * np.maximum((hn[I] * Ln[:, None]).sum(2), .02); wt /= wt.sum(1, keepdims=True); pick = lambda a: (a[I] * (wt[..., None] if a.ndim > 1 else wt)).sum(1)
             Hn = unit(pick(hn)); Hp = pick(p['v']); slide = P - Hp; slide = slide - Ln * (slide * Ln).sum(1)[:, None]; slide *= np.minimum(1, .02 / np.maximum(np.linalg.norm(slide, axis=1), 1e-9))[:, None]; q = dict(P=Hp + slide, N=Hn, rest=pick(p['rest']) + slide, ao=pick(p['ao']), **{k: pick(a) for k, a in p['attrs'].items()}); r = p['paint'](q)
+            from paint import mat_of; mt = r.get('mat', mat_of(p['name'])); mv = np.broadcast_to(mt, len(P))[cKDTree(P).query(v)[1]] if np.ndim(mt) else np.full(len(v), mt)
             iy, ix = idx // R, idx % R; C[iy, ix] = np.clip(r['col'], 0, 1); S[iy, ix, 0] = q['ao']; S[iy, ix, 1] = r.get('rough', .8); S[iy, ix, 2] = r.get('tint', 0); mask[iy, ix] = True
             # tangent frame exactly as the renderer rebuilds it from uv derivatives
             a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]; ua, ub, uc = uv[:, 0], uv[:, 1], uv[:, 2]; du = np.stack([ub - ua, uc - ua], 2); det = du[:, 0, 0] * du[:, 1, 1] - du[:, 0, 1] * du[:, 1, 0]; det = np.where(np.abs(det) < 1e-14, 1e-14, det); e1, e2 = b - a, c - a
@@ -82,7 +83,7 @@ class Figure:
             M[:, ban] = 0; M /= np.maximum(M.sum(1, keepdims=True), 1e-6)
             if p['bone']: M[:] = 0; M[:, names.index(p['bone'])] = 1
             if p.get('wfix'): p['wfix'](v, M, names)
-            (layers.setdefault(p['layer'], []) if p.get('layer') else geo).append((v, ln, uv, f, M))
+            (layers.setdefault(p['layer'], []) if p.get('layer') else geo).append((v, ln, uv, f, M, mv))
         s.log('baked')
         di, (jy, jx) = distance_transform_edt(~mask, return_indices=True); Hf = Hm[jy, jx]; gx = (np.roll(Hf, -1, 1) - np.roll(Hf, 1, 1)) * .5; gy = (np.roll(Hf, -1, 0) - np.roll(Hf, 1, 0)) * .5; same = mask & np.roll(mask, 1, 0) & np.roll(mask, -1, 0) & np.roll(mask, 1, 1) & np.roll(mask, -1, 1); N[..., 0] -= gx * same; N[..., 1] -= gy * same; N = unit(N); C, N, S = C[jy, jx], N[jy, jx], S[jy, jx]
         from PIL import Image; down = lambda A: A.reshape(res, ss_, res, ss_, 3).mean((1, 3)); img = lambda A: Image.fromarray((np.clip(A[::-1], 0, 1) * 255 + .5).astype(np.uint8)); N = unit(down(N)) * .5 + .5
@@ -95,7 +96,7 @@ class Figure:
                 M = s.weights(p['v']); 
                 if p['bone']: M[:] = 0; M[:, names.index(p['bone'])] = 1
                 if p.get('wfix'): p['wfix'](p['v'], M, names)
-                g.append((p['v'], p['attrs']['n'], p['attrs']['uv'][p['f']], p['f'], M))
+                g.append((p['v'], p['attrs']['n'], p['attrs']['uv'][p['f']], p['f'], M, np.zeros(len(p['v']))))
             meshes.append(weld(g)); s.tags.append('hair')
         for k, g in layers.items(): meshes.append(weld(g)); s.tags.append(k)
         write(f'{out}/{s.name}.bin', s, names, meshes); s.log('written', [len(m[0]) for m in meshes], [len(m[4]) // 3 for m in meshes])
@@ -129,17 +130,17 @@ def atlas(parts, margin=.0035):
 
 def weld(geo):
     """Corners -> unique vertices (position, normal, uv, 4 strongest weights)."""
-    P, N, U, J, Wt, I, n = [], [], [], [], [], [], 0
-    for v, ln, uv, f, M in geo:
-        c = f.ravel(); key = np.c_[c, np.round(uv.reshape(-1, 2) * 65535).astype(int)]; u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vi = u[:, 0]; P.append(v[vi]); N.append(ln[vi]); U.append(uv.reshape(-1, 2)[first]); m = M[vi]; o = np.argsort(-m, 1)[:, :4]; w = np.take_along_axis(m, o, 1); w[w < .01] = 0; w /= np.maximum(w.sum(1, keepdims=True), 1e-6); J.append(o); Wt.append(w); I.append(inv.ravel() + n); n += len(u)
-    return [np.concatenate(a) for a in (P, N, U, np.zeros((0,)) if 0 else J, I)][:4] + [np.concatenate(I), np.concatenate(Wt)]
+    P, N, U, J, Wt, I, K, n = [], [], [], [], [], [], [], 0
+    for v, ln, uv, f, M, mv in geo:
+        c = f.ravel(); key = np.c_[c, np.round(uv.reshape(-1, 2) * 65535).astype(int)]; u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vi = u[:, 0]; K.append(mv[vi]); P.append(v[vi]); N.append(ln[vi]); U.append(uv.reshape(-1, 2)[first]); m = M[vi]; o = np.argsort(-m, 1)[:, :4]; w = np.take_along_axis(m, o, 1); w[w < .01] = 0; w /= np.maximum(w.sum(1, keepdims=True), 1e-6); J.append(o); Wt.append(w); I.append(inv.ravel() + n); n += len(u)
+    return [np.concatenate(a) for a in (P, N, U, np.zeros((0,)) if 0 else J, I)][:4] + [np.concatenate(I), np.concatenate(Wt), np.concatenate(K)]
 
 def write(path, s, names, meshes):
     """Layout: u32 header length, JSON header, then quantised buffers (4-byte aligned)."""
     buf = b''; info = []
-    for (P, N, U, J, I, W), tag in zip(meshes, s.tags):
-        lo, hi = P.min(0), P.max(0); e = {'n': len(P), 'i': len(I), 'lo': [round(float(x), 5) for x in lo], 'hi': [round(float(x), 5) for x in hi], 'at': len(buf), **({'tag': tag} if tag else {})}
+    for (P, N, U, J, I, W, K), tag in zip(meshes, s.tags):
+        lo, hi = P.min(0), P.max(0); e = {'n': len(P), 'i': len(I), 'lo': [round(float(x), 5) for x in lo], 'hi': [round(float(x), 5) for x in hi], 'at': len(buf), 'mat': 1, **({'tag': tag} if tag else {})}
         w = np.round(W * 255).astype(int); w[:, 0] += 255 - w.sum(1)
-        for a in (np.round((P - lo) / (hi - lo) * 65535).astype('<u2'), np.round(U * 65535).astype('<u2'), np.round(N * 127).astype('i1'), J.astype('u1'), np.clip(w, 0, 255).astype('u1'), I.astype('<u2' if len(P) < 65536 else '<u4')): b = a.tobytes(); buf += b + b'\0' * (-len(b) % 4)
+        for a in (np.round((P - lo) / (hi - lo) * 65535).astype('<u2'), np.round(U * 65535).astype('<u2'), np.round(N * 127).astype('i1'), J.astype('u1'), np.clip(w, 0, 255).astype('u1'), I.astype('<u2' if len(P) < 65536 else '<u4'), K.astype('u1')): b = a.tobytes(); buf += b + b'\0' * (-len(b) % 4)
         info.append(e)
     h = json.dumps({'bones': [[n, s.B[n][0], [round(float(x), 4) for x in s.B[n][1]]] for n in names], 'meshes': info, **getattr(s, 'meta', {})}).encode(); h += b' ' * (-len(h) % 4); open(path, 'wb').write(struct.pack('<I', len(h)) + h + buf)

@@ -15,7 +15,7 @@ const cv = new THREE.Vector3();
 /** Contact shadows that follow a skeleton: one under each foot, a wide one under the body. */
 export class Grounding {
   constructor(rig, names, r = 0.3) { this.rig = rig; this.list = names.filter((n) => rig.b[n]).map((n) => { const f = /foot|hand/.test(n), m = contact(0, 0, 0, f ? 0.17 : r, 0); rig.root.add(m); return { n, f, r, m }; }); }
-  update(floor) { const R = this.rig.root; for (const { n, f, r, m } of this.list) { this.rig.b[n].getWorldPosition(cv); const h = Math.max(0, cv.y - floor - (f ? 0.08 : 0.12)); R.worldToLocal(cv); m.position.set(cv.x, floor - R.position.y + 0.012, cv.z + (f ? 0.05 : 0)); m.material.opacity = f ? 0.72 * Math.max(0, 1 - h / 0.22) : 0.34 + 0.34 * Math.max(0, 1 - h / 0.7); if (!f) m.scale.setScalar(r * 2 * (1 + h * 0.4)); } }
+  update(floor) { const R = this.rig.root; for (const { n, f, r, m } of this.list) { this.rig.b[n].getWorldPosition(cv); const h = Math.max(0, cv.y - floor - (f ? 0.08 : 0.12)); R.worldToLocal(cv); m.position.set(cv.x, floor - R.position.y + 0.012, cv.z + (f ? 0.05 : 0)); m.material.opacity = f ? 0.88 * Math.max(0, 1 - h / 0.22) : 0.46 + 0.34 * Math.max(0, 1 - h / 0.7); if (!f) m.scale.setScalar(r * 2 * (1 + h * 0.4)); } }
 }
 
 export class Fx {

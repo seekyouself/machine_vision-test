@@ -49,7 +49,7 @@ def _bump(n, h, dist, strength=1.0, normal=None):
 
 
 def cloth(n, b, col, name):
-    tex, size, depth = next((v for k, v in WEAVE.items() if name.startswith(k)), ("hessian_230", .85, 2.6))
+    tex, size, depth = next((v for k, v in WEAVE.items() if name.startswith(k)), ("hessian_230", .70, 2.6))
     pos = n.new("ShaderNodeTexCoord").outputs["Object"]
     vec = _scaled(n, pos, size)
     lum = n.math("DIVIDE", n.new("ShaderNodeRGBToBW", {0: _tex(n, tex, "Diffuse", vec)}).outputs[0], _mean(tex))

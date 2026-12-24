@@ -79,9 +79,13 @@ def skin(H=None, claw=None, base='#b98a6e', dead=0, lips='#8f4f48', hair='#2b1a1
         if wounds: m = wound_mask(P, wounds); col, rough, h = flesh(P, col, rough, h, m); near = wound_mask(P, [(c, r * 1.7, s_) for c, r, s_ in wounds], 26); col = mix(col, hexc('#4d0c08'), near * (1 - m) * .55)
         if blood_: col, rough = blood(P, col, rough, blood_, seed)
         if gore and H is not None: d = np.linalg.norm((P - head_at - H.lm[17]) * [1, .55, .9], axis=1); m = ss(.046, .014, d + (N1(P * [1, .4, 1], 90, 3) - .5) * .060) * ss(.30, .50, N3(P * [1, .5, 1], 130, 2) + ss(.030, .010, d) * .4); col = mix(col, mix(hexc('#5a100b'), hexc('#230604'), N2(P, 60)), m * gore * .92); rough = rough + (.46 - rough) * m * gore
-        return dict(col=col * (.62 + .38 * ss(0, .75, ao))[:, None], rough=np.clip(rough, .2, 1), h=h)
+        return dict(col=col * (.62 + .38 * ss(0, .75, ao))[:, None], rough=np.clip(rough, .2, 1), h=h, mat=MAT['skin'])
     return f
 
+MAT = dict(none=0, skin=1, plain=2, denim=3, knit=4, canvas=5, leather=6, metal=7)          # tiles of detail.py; the game gives each its own grain and gloss
+def mat_of(name):
+    """For painters that do not say what they paint."""
+    k = name.lower(); return 0 if k in ('dog', 'eye', 'teeth', 'lash', 'hair', 'brow') else 1 if k.startswith(('head', 'hand', 'body', 'small', 'sturgeon', 'arm', 'stump', 'growth', 'item', 'gut', 'tent', 'spike', 'claw', 'maw')) else 6 if k.startswith(('boot', 'belt', 'strap', 'holster', 'knee', 'shoe', 'gear', 'mask', 'vest', 'glove', 'pouch', 'sole')) else 2
 EAR = 0                                                                                 # 1: the hair is cut round the ear (clipped heads)
 def scalp_mask(p, H, low=0):
     """1 where head hair grows."""
@@ -102,7 +106,7 @@ def cloth(c1, c2=None, weave='plain', dirt=.4, wear=.4, tint=0, bloods=0, seed=0
         for c0, r0 in gore_at: d0 = np.linalg.norm((P - c0) * [1, .62, 1], axis=1) / r0; dn = np.linalg.norm((P - c0 + [0, r0 * .7, 0]) * [1.5, .40, 1.5], axis=1) / r0; m = ss(1.0, .55, np.minimum(d0, dn) + (N1(P * [1, .5, 1], 26, 3) - .5) * 1.0); th = ss(.3, 1, m); col = mix(col, mix(hexc('#4b0c08'), hexc('#1d0504'), th * (.5 + .5 * b)), m * .93); ro = ro + (.66 - ro) * m
         if bloods: col, ro = blood(P, col, ro, bloods, seed, dry=.66)
         if wet: ro -= wet * ss(.4, .7, a); col *= (1 - .25 * wet * ss(.4, .7, a))[:, None]
-        return dict(col=np.clip(col, 0, 1) * (.42 + .58 * ss(0, .85, ao))[:, None], rough=np.clip(ro, .25, 1), h=h, tint=np.full(n, float(tint)))
+        return dict(col=np.clip(col, 0, 1) * (.42 + .58 * ss(0, .85, ao))[:, None], rough=np.clip(ro, .25, 1), h=h, tint=np.full(n, float(tint)), mat=MAT[weave])
     return f
 
 def leather(c1, rough=.5, dirt=.4, wear=.5, seed=0, bloods=0, regions=()):
@@ -110,10 +114,11 @@ def leather(c1, rough=.5, dirt=.4, wear=.5, seed=0, bloods=0, regions=()):
     A = hexc(c1)
     def f(q):
         P, ao = q['P'], q['ao']; n = len(P); a, b, c = N1(P + seed, 14, 3), N2(P + seed, 70, 3), N3(P + seed, 420, 2); col = np.tile(A, (n, 1)) * (1 + .22 * (b - .5) + .14 * (c - .5))[:, None]; ro = np.full(n, rough) + .16 * (b - .5); cr = ss(.03, .0, np.abs(N1(P, 85, 2) - .5)); h = (c - .5) * .0004 - cr * .0004
-        for fn, cc, r in regions: m = fn(P); col = mix(col, hexc(cc) * (1 + .25 * (b - .5))[:, None], m); ro = ro + (r - ro) * m
+        mt = np.full(n, MAT['leather'])
+        for fn, cc, r in regions: m = fn(P); mt = np.where((m > .5) & (r <= .42), MAT['metal'], mt); col = mix(col, hexc(cc) * (1 + .25 * (b - .5))[:, None], m); ro = ro + (r - ro) * m
         col = mix(col, np.clip(col * 1.7 + .05, 0, 1), wear * ss(.80, 1, ao) * ss(.45, .65, b) * .7); d = ss(.40, .70, a) + ss(.16, .0, P[:, 1]) * .5; col = mix(col, hexc('#3a3022'), dirt * np.clip(d, 0, 1) * .55); ro += dirt * .2 * np.clip(d, 0, 1)
         if bloods: col, ro = blood(P, col, ro, bloods, seed)
-        return dict(col=np.clip(col, 0, 1) * (.45 + .55 * ss(0, .85, ao))[:, None], rough=np.clip(ro, .15, 1), h=h)
+        return dict(col=np.clip(col, 0, 1) * (.45 + .55 * ss(0, .85, ao))[:, None], rough=np.clip(ro, .15, 1), h=h, mat=mt)
     return f
 
 def flat(c, rough=.5, noise=.1):

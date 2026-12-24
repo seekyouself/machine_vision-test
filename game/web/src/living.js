@@ -33,13 +33,13 @@ export class Light {
     const el = Math.max(0.42, Math.min(0.95, sum ? Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) : 0.7)), t = v3().set(Math.sin(base + az) * Math.cos(el), Math.sin(el), Math.cos(base + az) * Math.cos(el)), q = dt ? 1 - Math.exp(-dt * 3) : 1; this.from.lerp(t, q).normalize();
     const m = amb.mean, mt = Math.max(m.x, m.y, m.z, 1e-4), tone = new THREE.Color(m.x / mt, m.y / mt, m.z / mt), key = sum ? new THREE.Color(col[0] / sum, col[1] / sum, col[2] / sum).lerp(tone, 0.25) : tone.clone(); const kt = Math.max(key.r, key.g, key.b, 1e-4); key.multiplyScalar(1 / kt).lerp(new THREE.Color('#fff'), 0.30); this.color.lerp(key, q);
     this.key.color.copy(this.color); this.key.intensity = 4.2 * (sum ? 0.35 + 0.65 * gain / sum : 1); this.key.target.position.copy(P); this.key.position.copy(P).addScaledVector(this.from, 11);
-    this.back.set(Math.sin(base - sd * 2.45) * 0.8, 0.62, Math.cos(base - sd * 2.45) * 0.8); this.rim.color.copy(tone).lerp(new THREE.Color('#cfe0ff'), 0.45); this.rim.intensity = 3.0; this.rim.target.position.copy(P); this.rim.position.copy(P).addScaledVector(this.back, 8);
-    w.fill.color.copy(tone).lerp(new THREE.Color('#fff'), 0.4); w.fill.intensity = 0.42;
+    this.back.set(Math.sin(base - sd * 2.45) * 0.8, 0.62, Math.cos(base - sd * 2.45) * 0.8); this.rim.color.copy(tone).lerp(new THREE.Color('#cfe0ff'), 0.45); this.rim.intensity = 4.6; this.rim.target.position.copy(P); this.rim.position.copy(P).addScaledVector(this.back, 8);
+    w.fill.color.copy(tone).lerp(new THREE.Color('#fff'), 0.4); w.fill.intensity = 0.30;
     // half a stop above the floor, and never below what can be read
-    const want = Math.max(0.050, Math.min(0.20, floor * 1.41 + 0.012)); this.want = want; let lo = 0, hi = 4; for (let i = 0; i < 18; i++) { const x = (lo + hi) / 2; (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14) < want ? (lo = x) : (hi = x); } this.expo += (Math.max(0.7, Math.min(3.2, lo / Light.MEAN)) - this.expo) * (dt ? 1 - Math.exp(-dt * 2.5) : 1); const g = around(s, foot.x, foot.y); this.here += (g - this.here) * q;
+    const want = Math.max(0.078, Math.min(0.20, floor * 1.41 + 0.020)); this.want = want; let lo = 0, hi = 4; for (let i = 0; i < 18; i++) { const x = (lo + hi) / 2; (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14) < want ? (lo = x) : (hi = x); } this.expo += (Math.max(0.42, Math.min(3.2, lo / Light.MEAN)) - this.expo) * (dt ? 1 - Math.exp(-dt * 2.5) : 1); const g = around(s, foot.x, foot.y); this.here += (g - this.here) * q;
   }
 }
-Light.MEAN = 0.105;                                                      // linear brightness of a dressed figure under these lamps, measured with test/figure.mjs
+Light.MEAN = 0.125;                                                      // linear brightness of a dressed figure under these lamps, measured with test/figure.mjs
 
 // ---- things that move
 const N = 8, KIND = { flame: 1, flicker: 2, screen: 3, swing: 4 };

@@ -14,7 +14,7 @@ while time.time()<end:
         if c and j.get('look2') and time.time()-os.path.getmtime(f)>600: todo.append((key(j['id']),j['id'],c))
     if not todo: print('nothing to do'); break
     _,r,c=min(todo); t=time.time(); c=c[:4]
-    try: p=subprocess.run(['nice','-n','12',S+'venv/bin/python',G+'tools/render_rooms.py',S+'assets',O[:-1],'--cam',*[ST.get(x,x) for x in c],'--size','1280x720','--samples','24','--threads','4'],cwd=S,env=env,capture_output=True,text=True,timeout=1500); e=p.stderr[-300:]
+    try: p=subprocess.run(['nice','-n','12',S+'venv/bin/python',G+'tools/render_rooms.py',S+'assets',O[:-1],'--cam',*[ST.get(x,x) for x in c],'--size','1600x900','--samples','16','--threads','4'],cwd=S,env=env,capture_output=True,text=True,timeout=1500); e=p.stderr[-300:]
     except subprocess.TimeoutExpired: e='timeout'
     for x in c:
         for z in('.exr','.json'):
