@@ -1733,6 +1733,6 @@ I.FLOOR_Y["under"] = lambda x, z: 0.0
 grade.LOOKS["under"] = dict(target=.17, fog=.012, sat=1.05, black=.011, warm=1.1)
 
 
-for _k in ("rooms_bw_city", "rooms_bw_tv", "rooms_bw_sub", "rooms_bw_park", "rooms_bw_hosp"):                     # Blackwater City's own rooms, kept out of the shared list
+for _k in ("rooms_bw_city", "rooms_bw_tv", "rooms_bw_sub", "rooms_bw_park", "rooms_bw_hosp", "rooms_bw_lab"):                     # Blackwater City's own rooms, kept out of the shared list
     if (Path(__file__).parent / f"{_k}.py").exists():
         __import__(_k)

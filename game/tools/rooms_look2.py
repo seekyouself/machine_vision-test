@@ -15,6 +15,9 @@ COLD, MOON, WARM, SODIUM, RED, GREEN = (.80, .90, 1), (.64, .78, 1), (1, .80, .5
 
 def rig(rid, V3):
     """Turns the even light of a finished set down and puts the key lights in."""
+    for o in bpy.data.objects:                                                    # flat stains must not count as cover for the grime in corners: it drew their outline as a dark rectangle
+        if o.type == "MESH" and len(o.data.polygons) < 9 and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith(("blood", "drag", "puddle", "damp", "soot", "slime", "oil", "ash", "mk_", "scorch", "hand")):
+            o.visible_shadow = False
     s = L2.get(rid)
     if not s:
         return
@@ -106,3 +109,12 @@ L2["m_beds"]["em"] = .6
 _f = Path(__file__).with_name("rooms_look2_cams.json")                            # viewpoints chosen from the search: {room: {"cams": [...], "done": true}}
 for _k, _v in (json.loads(_f.read_text()) if _f.exists() else {}).items():
     L2.setdefault(_k, {}).update(_v)
+
+# aquarium: the tanks are the light; everything else steps back
+for _r, _d, _k in (("q_hall", (.35, .8, .6), ()), ("q_office", (.2, .4, 1.0), ()), ("q_shop", (.25, .45, .9), (SP((2.6, 2.6, 0), (-.6, 0, .4), 420, (.70, .92, .95), .1, 62),)), ("q_tunnel", (.8, .8, .7), ()), ("q_ctrl", (.2, .4, .9), ()),
+                   ("q_touch", (.35, .7, .8), ()), ("q_lab", (.25, .35, .9), ()), ("sewer", (.6, .7, .9), ()), ("basin", (.6, .7, .9), ()), ("q_tank", (.6, .8, .7), ()), ("q_sky", (.55, .6, .9), ()),
+                   ("l_waste", (.45, .5, 1.0), ()), ("testroom", (.6, .5, 1.0), ()), ("l_rail", (.6, .7, 1.0), ())):
+    light(_r, *_k, dim=_d, em=.8)
+# viewpoints set by hand; the search fills in around them
+for _k, _v in {"m_cctv": [((-2.4, 1.45, 2.5), (3.4, .95, -.8), 33)]}.items():
+    L2[_k]["pre"] = _v

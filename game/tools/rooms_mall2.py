@@ -862,7 +862,7 @@ def records(M, w, d, h, full=.8, size=None):
 
 def bin_(M, w=1.5):
     """Browser bin with record sleeves leaning back."""
-    box(M, (-w / 2, -.42, 0), (w / 2, .42, .62), MATS["mblack"], .01), box(M, (-w / 2 - .02, -.44, .62), (w / 2 + .02, .44, .80), MATS["bench"], .01), box(M, (-w / 2 + .03, -.40, .64), (w / 2 - .03, .40, .801), MATS["hole"])
+    box(M, (-w / 2, -.42, 0), (w / 2, .42, .62), MATS["mwalnut"], .01), box(M, (-w / 2 - .02, -.44, .62), (w / 2 + .02, .44, .80), MATS["bench"], .01), box(M, (-w / 2 + .03, -.40, .64), (w / 2 - .03, .40, .801), MATS["hole"])
     for c in range(int(w / .36)):
         x = -w / 2 + .20 + c * .36
         for k in range(11):

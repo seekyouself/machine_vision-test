@@ -166,13 +166,16 @@ def sheet(M, name, w, tilt=0.0, curl=0.0, emit=0.0):
 GOODSC = ((.20, .045, .035), (.045, .08, .14), (.24, .17, .06), (.05, .11, .07), (.27, .25, .20), (.12, .055, .10), (.05, .12, .13), (.20, .13, .08))
 
 
-def scan(name, tex, size, col, rough=(.3, .7), coat=.0, depth=1.2, keep=.0, axis=None):
+def scan(name, tex, size, col, rough=(.3, .7), coat=.0, depth=1.2, keep=.0, axis=None, vary=False):
     """A scanned surface in a colour of its own: the scan gives cracks, joints, wear and relief, `col` the paint; keep = share of the scan's own colour."""
     m, n = new_mat(name)
     vec = n.new("ShaderNodeVectorMath", {0: n.new("ShaderNodeTexCoord").outputs["Object"], 1: (1 / size,) * 3}, operation="MULTIPLY").outputs[0]
     if axis:
         vec = n.new("ShaderNodeVectorRotate", {"Vector": vec, "Angle": math.pi / 2}, rotation_type=f"{axis}_AXIS").outputs[0]
-    tx = lambda k: I.surface._tex(n, tex, k, vec)
+    pos = n.new("ShaderNodeNewGeometry").outputs["Position"]                     # a second, turned copy in broad patches hides the repeat of the scan
+    v2 = n.new("ShaderNodeVectorMath", {0: n.new("ShaderNodeVectorMath", {0: vec, 1: (-.83, -.83, .83)}, operation="MULTIPLY").outputs[0], 1: (.37, .19, .43)}, operation="ADD").outputs[0]
+    patch = n.ramp(n.noise(pos, .55, 3), .49, .53)
+    tx = lambda k: n.mix(patch, I.surface._tex(n, tex, k, vec), I.surface._tex(n, tex, k, v2)) if vary else I.surface._tex(n, tex, k, vec)
     raw, pos, mean = tx("Diffuse"), n.new("ShaderNodeNewGeometry").outputs["Position"], I.surface._mean(tex)
     lum = n.math("MINIMUM", n.math("POWER", n.math("DIVIDE", n.new("ShaderNodeRGBToBW", {0: raw}).outputs[0], mean), 1.35), 1.9)
     c = n.mix(1.0, (*col, 1), n.new("ShaderNodeCombineColor", {0: lum, 1: lum, 2: lum}).outputs[0], "MULTIPLY")
@@ -201,7 +204,7 @@ def mats():
     # large surfaces get scans: panelled, papered, tiled and boarded walls, painted iron, board, enamelled shelving
     scan("miron", "green_metal_rust", .9, (.016, .042, .034), (.22, .5), .4, 1.6), scan("mcard", "concrete_wall_008", 1.1, (.27, .175, .095), (.7, .95), 0, 1.0)
     plain("mplas", (.52, .47, .40), .30, coat=.35)
-    scan("mwallw", "peeling_painted_wall", 1.9, (.46, .47, .42), (.30, .75), .15, 1.8, .35), scan("mwallg", "peeling_painted_wall", 1.9, (.27, .37, .30), (.28, .75), .2, 1.8, .3), scan("mwallb", "worn_plaster_wall", 2.2, (.36, .32, .25), (.5, .9), 0, 1.2, .5)
+    scan("mwallw", "peeling_painted_wall", 1.9, (.46, .47, .42), (.30, .75), .15, 1.8, .35, vary=True), scan("mwallg", "peeling_painted_wall", 1.9, (.27, .37, .30), (.28, .75), .2, 1.8, .3, vary=True), scan("mwallb", "worn_plaster_wall", 2.2, (.36, .32, .25), (.5, .9), 0, 1.2, .5, vary=True)
     scan("mtilew", "long_white_tiles", 1.5, (.44, .46, .43), (.06, .36), .4, 1.6), scan("mtilet", "long_white_tiles", 1.3, (.03, .19, .18), (.05, .32), .6, 1.6), scan("mtileg", "long_white_tiles", 1.3, (.20, .27, .17), (.06, .36), .5, 1.6)
     I.polished("mwalnut", "european_walnut_veneer_05", 1.2, (.46, .33, .22), (.14, .46), .5, "Y"), I.polished("mebony", "black_walnut_veneer_01", 1.2, (.30, .23, .19), (.10, .42), .6, "Y"), I.polished("moakb", "european_walnut_veneer_05", 1.2, (.16, .24, .32), (.16, .5), .4, "Y")
     I.wallpaper("mpapc", "wall_olive.jpg", .30, (1.15, 1.10, 1.0)), I.wallpaper("mpapr", "wall_red.jpg", .30), I.wallpaper("mpapg", "wall_green.jpg", .35, (1.4, 1.35, 1.25)), I.wallpaper("mpapb", "wall_blue.jpg", .30, (.30, .48, .72)), I.wallpaper("mpaps", "wall_sand.jpg", .35, (1.35, 1.30, 1.2))
@@ -461,6 +464,8 @@ def gondola(M, w=2.4, h=1.45, n=3, mat="mwhite", full=.7, **k):
     """Free-standing double-sided shelf along x."""
     for r in (0, 180):
         shelf(M @ RZ(r), w, .36, h, n, mat, full, **k)
+    for q in (-1, 1):                                                             # end panels with a rounded cap and a steel kick plate
+        box(M, (q * w / 2 - .012, -.375, .0), (q * w / 2 + .022, .375, h + .03), MATS[mat], .010), box(M, (q * w / 2 - .016, -.38, 0), (q * w / 2 + .026, .38, .11), MATS["steel"], .004)
 
 
 def counter(M, w=2.4, d=.6, h=.98, body="panelwood", top="mahogany", kick="black", glass=False):

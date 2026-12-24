@@ -42,7 +42,7 @@ function decode(bytes) {
 
 /** Painted surface; the blue channel of the surface sheet marks the cloth that `tint` may recolour. */
 function skinMaterial(P, tint, live) {
-  const m = new THREE.MeshStandardMaterial({ map: P.c, normalMap: P.n, roughnessMap: P.s, aoMap: P.s, aoMapIntensity: 1.5, normalScale: new THREE.Vector2(1.7, 1.7), roughness: 1, side: THREE.DoubleSide }), u = { tintC: { value: new THREE.Color(tint ?? '#ffffff') }, detail };
+  const m = new THREE.MeshStandardMaterial({ map: P.c, normalMap: P.n, roughnessMap: P.s, aoMap: P.s, aoMapIntensity: 1.2, normalScale: new THREE.Vector2(1.25, 1.25), roughness: 1, side: THREE.DoubleSide }), u = { tintC: { value: new THREE.Color(tint ?? '#ffffff') }, detail };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float mat; varying vec3 vRest, vRestN; flat varying int vMat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vRestN = normal; vMat = int(mat + 0.5);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>

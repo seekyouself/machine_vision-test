@@ -246,12 +246,14 @@ export class Post {
           vec4 s = (m * 2.0 + texture2D(map, uv + vec2(o.x, o.y)) + texture2D(map, uv + vec2(-o.x, o.y)) + texture2D(map, uv + vec2(o.x, -o.y)) + texture2D(map, uv - o)) / 6.0;
           if (s.a < 0.004) return vec4(m.rgb, 0.0);
           vec3 bg = texture2D(plate, uv).rgb, A = texture2D(amb, uv).rgb; float a = clamp(s.a, 0.0, 1.0), la = dot(A, LU), lm = dot(mean, LU);
-          vec3 fg = max((s.rgb - bg * (1.0 - a)) / a, 0.0); if (a < 0.35) fg = mix(s.rgb, fg, a / 0.35);
+          vec3 fg = max((s.rgb - bg * (1.0 - a)) / a, 0.0);
+          if (a < 0.985) { vec4 q = vec4(0.0); for (int i = 0; i < 9; i++) { vec2 v = uv + px * 1.1 * vec2(float(i % 3 - 1), float(i / 3 - 1)); vec4 e = texture2D(map, v); q += vec4(clamp(e.rgb - texture2D(plate, v).rgb * (1.0 - e.a), 0.0, 0.55 * e.a / expo), e.a) * e.a * e.a * e.a; } fg = q.rgb / max(q.a, 0.002); }   // an edge takes its colour from the whole pixels beside it: divided by its own thin share it would sparkle
+          vec3 under = m.a < 0.004 ? m.rgb : m.a > 0.98 ? bg : clamp((m.rgb - fg * m.a) / (1.0 - m.a), bg * 0.30, bg * 1.02 + 0.02);      // the plate behind an edge, with any shadow on it
           fg *= clamp(pow((la + 0.012) / (here + 0.012), 0.30), 0.72, 1.30); fg *= mix(vec3(1.0), clamp(A / (la + 0.004), 0.55, 1.45), 0.14);
           fg = film(fg * expo);
           float w = 0.0; for (int i = 0; i < 8; i++) { float k = float(i) * 0.785398; w += texture2D(map, uv + vec2(cos(k), sin(k)) * px * 5.0 * float(textureSize(plate, 0).x) / 1280.0).a; } w = 1.0 - w / 8.0;
           fg = mix(fg, A * 1.15, 0.02) + A * w * 0.14; vec2 q = uv * 2.0 - 1.0; fg *= 1.0 - 0.32 * pow(clamp(dot(q, q) * 0.5, 0.0, 1.0), 1.3);
-          return vec4(mix(min(m.rgb, bg * 1.02 + 0.02), print(fg), a), a); }
+          return vec4(mix(under, print(fg), a), a); }
         void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec4 s = shot(vUv); vec3 k = s.rgb; if (s.a < 0.004) { vec2 o = c * r2 * 0.0035; k.r = texture2D(map, vUv + o).r; k.b = texture2D(map, vUv - o).b;
             if (wash.w > 0.0) { vec3 P = texture2D(plate, vUv).rgb, D = k - P; float g = dot(max(D, 0.0), LU); k = P + min(D, 0.0) + mix(max(D, 0.0), g * wash.rgb, 0.45 * (1.0 - smoothstep(0.5, 0.85, (max(D.r, max(D.g, D.b)) - max(min(D.r, min(D.g, D.b)), 0.0)) / max(max(D.r, max(D.g, D.b)), 0.004)))); k = max(k, min(P, pow(0.028 * wash.rgb, vec3(2.2))) * wash.w); } }                        // light laid over the plate is dyed too; no shadow is blacker than the print
           k *= 1.0 - 0.35 * r2; k = mix(k, k * vec3(1.0, 0.25, 0.2) + vec3(0.10, 0.0, 0.0), hurt * smoothstep(0.05, 0.5, r2) );

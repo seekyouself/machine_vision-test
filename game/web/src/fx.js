@@ -3,8 +3,10 @@ import * as THREE from 'three';
 const radial = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); stops.forEach(([o, s]) => g.addColorStop(o, s)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };
 const splat = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.28, r = Math.pow(Math.random(), 1.6) * 52, s = (1 - r / 62) * 17 * (0.4 + Math.random() * 0.7) + 1.5; x.globalAlpha = 0.9; x.beginPath(); x.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, s, 0, 7); x.fill(); } return new THREE.CanvasTexture(c); };
 
+/** The floor in the photographs is only known to a centimetre or two: what lies on it is compared as if it were 5 cm closer, or it shows in stripes. */
+const nearer = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.05 / length(mvPosition.xyz)), 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }'); };
 /** The alpha channel marks what was drawn live over the photograph. See-through things (shadows, blood, smoke) must leave it alone. */
-export function overlay(m, add) { Object.assign(m, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: add ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); return m; }
+export function overlay(m, add) { Object.assign(m, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: add ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); if (m.polygonOffset) { m.onBeforeCompile = nearer; m.customProgramCacheKey = () => 'nearer'; } return m; }
 let blob; const blobMat = {};
 /** Soft dark patch where something rests on the floor: the part of the shadow no lamp explains. */
 export function contact(x, y, z, r, a = 0.62) {
