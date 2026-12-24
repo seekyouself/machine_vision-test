@@ -8,6 +8,7 @@ export { overlay };
 import { PLATES } from './plates.js';
 import VIS from './vis.json';
 import { FLOW } from './campaign.js';
+import { Light, Living, LIVE_GLSL, LIVE_UNIFORMS, survey } from './living.js';
 
 export const ASPECT = 16 / 9, NEAR = 0.1, FAR = 90;
 const gv = new THREE.Vector3(), loader = new THREE.TextureLoader();
@@ -47,11 +48,12 @@ const spark = (map, color, k = 1) => { const m = new THREE.Sprite(overlay(new TH
 
 const plateVert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const plateMat = () => new THREE.ShaderMaterial({
-  uniforms: { map: { value: null }, depth: { value: null }, zn: { value: 0.5 }, near: { value: NEAR }, far: { value: FAR }, gain: { value: 1 }, eye: { value: new THREE.Vector3() }, rx: { value: new THREE.Vector3() }, ry: { value: new THREE.Vector3() }, rz: { value: new THREE.Vector3() }, bed: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, lit: { value: new THREE.Vector4() } }, vertexShader: plateVert, depthFunc: THREE.AlwaysDepth,
+  uniforms: { map: { value: null }, depth: { value: null }, zn: { value: 0.5 }, near: { value: NEAR }, far: { value: FAR }, gain: { value: 1 }, eye: { value: new THREE.Vector3() }, rx: { value: new THREE.Vector3() }, ry: { value: new THREE.Vector3() }, rz: { value: new THREE.Vector3() }, bed: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, lit: { value: new THREE.Vector4() }, ...LIVE_UNIFORMS() }, vertexShader: plateVert, depthFunc: THREE.AlwaysDepth,
   fragmentShader: `uniform sampler2D map, depth; uniform float zn, near, far, gain; uniform vec3 eye, rx, ry, rz; uniform vec2 bed[4]; uniform vec4 lit; varying vec2 vUv;
+    ${LIVE_GLSL}
     void main(){ vec2 d = texture2D(depth, vUv).rg; float inv = max((d.r * 255.0 * 256.0 + d.g * 255.0) / 65535.0 / zn, 1.0 / far);
-      gl_FragDepth = (inv - 1.0 / near) / (1.0 / far - 1.0 / near); vec3 c = texture2D(map, vUv).rgb * gain; vec2 q = vUv * 2.0 - 1.0;
-      if (dot(lit, lit) > 0.0) { float z = (eye + (rz + rx * q.x + ry * q.y) / inv).z, k = 0.0; for (int i = 0; i < 4; i++) k += lit[i] * smoothstep(bed[i].x - 0.35, bed[i].x + 0.35, z) * (1.0 - smoothstep(bed[i].y - 0.35, bed[i].y + 0.35, z)); c *= mix(vec3(1.0), vec3(3.0, 2.5, 3.5), k); }   // grow lights, laid over a picture taken in the dark
+      gl_FragDepth = (inv - 1.0 / near) / (1.0 / far - 1.0 / near); vec2 q = vUv * 2.0 - 1.0; vec3 at = eye + (rz + rx * q.x + ry * q.y) / inv, c = alive(texture2D(map, vUv + shimmer(at, vUv)).rgb, at) * gain;
+      if (dot(lit, lit) > 0.0) { float z = at.z, k = 0.0; for (int i = 0; i < 4; i++) k += lit[i] * smoothstep(bed[i].x - 0.35, bed[i].x + 0.35, z) * (1.0 - smoothstep(bed[i].y - 0.35, bed[i].y + 0.35, z)); c *= mix(vec3(1.0), vec3(3.0, 2.5, 3.5), k); }   // grow lights, laid over a picture taken in the dark
       gl_FragColor = vec4(c, 0.0); }`,
 });
 const toThree = new THREE.Matrix4().makeRotationX(-Math.PI / 2);       // Blender z-up to three y-up
@@ -69,7 +71,7 @@ export class World {
     (async () => { for (const r of next) for (const k of of(r)) { if (this.id !== id && this.id !== undefined && !this.hold) { await new Promise((q) => setTimeout(q, 60)); } await this.fetch(k); } })();
   }
   load(id, state) {
-    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null; this.camAge = 9; this.guide = null; this.pin = null; this.key = this.stock = null;
+    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null; this.camAge = 9; this.guide = null; this.pin = null; this.stock = null; this.look = null; this.was = null;
     const k = (this.kit = new Kit(this, this.scene)); this.def.build(k, state);
     const q = (this.plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), plateMat())); q.frustumCulled = false; q.renderOrder = -1000; this.scene.add(q);
     if (!this.def.catchers) this.floorCatcher(...this.def.bounds); for (const [x0, z0, x1, z1, y] of this.def.catchers ?? []) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
@@ -78,6 +80,7 @@ export class World {
     this.fill = new THREE.DirectionalLight('#c8d4e0', (this.def.fill ?? 0.55) * 1.7); this.scene.add(this.fill, this.fill.target);   // keeps figures readable from the camera side
     this.props = {}; for (const p of this.def.props ?? []) if (!state?.rooms?.[id]?.props?.[p.id]) this.addProp(p);
     this.buildNav(); settle(this, this.def); if (this.def.live) this.mock();
+    this.own = []; this.scene.traverse((o) => { if (o.isLight && o !== this.fill) this.own.push([o, o.intensity, o.castShadow]); }); this.light = new Light(this, this.scene); this.living = new Living(this, this.scene, this.def); this.known = null; this.dimmed = false;
   }
   /** A room nobody has photographed yet: floor, walls, furniture and door frames as plain solids. */
   /** The height of the ground, down to the bed of a sunk basin. */
@@ -174,12 +177,14 @@ export class World {
   // ---- cameras
   /** How well a camera shows someone standing there: what the pre-computed grid says (0 to 8 parts of the body visible), a bonus where the
    *  camera is meant to be used, and a bonus for the one already running so that the picture does not flicker between two. */
-  /** A room that came without lamps takes its light from its own photograph: the colour from the mean of the picture, the side it falls from where the picture is brightest; one of them throws a shadow. */
-  relight({ mean, side }) {
-    const c = new THREE.Color(mean.x, mean.y, mean.z), top = Math.max(c.r, c.g, c.b, 1e-4), tone = c.multiplyScalar(1 / top).lerp(new THREE.Color('#ffffff'), 0.42), e = new THREE.Vector3(), u = new THREE.Vector3(), b = new THREE.Vector3(); this.camera.updateMatrixWorld(); this.camera.matrixWorld.extractBasis(e, u, b); b.y = 0; b.normalize();
-    if (!this.key) { const k = (this.key = new THREE.DirectionalLight('#fff', 1)); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.bias = -0.0006; k.shadow.normalBias = 0.03; k.shadow.radius = 5; Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 16 }); this.scene.add(k, k.target); }
-    this.key.from = new THREE.Vector3(0, 1.5, 0).addScaledVector(e, Math.max(-1, Math.min(1, side * 2.4)) || 0.4).addScaledVector(b, 0.25).normalize(); this.key.color.copy(tone); this.key.intensity = 2.9; this.fill.color.copy(tone); this.fill.intensity = 0.55; for (const [l, i] of this.stock) { l.color.copy(tone); if (l.groundColor) l.groundColor.copy(tone).multiplyScalar(0.35); l.intensity = i; }
+  /** Lamps and figures' light from the photographs: the lamps the room was built with step back, and only the key throws a shadow. */
+  relight(plate, p) {
+    const cams = [...new Set(this.def.cams.map((c) => c.plate))]; for (const k of cams) { const q = this.plates[k]; if (!q?.c) continue; q.known ??= survey(q.c.image, q.d.image, q.j.near, this.basis(q.j)); this.living.learn(k, q.known); } this.known = p.known;
+    if (!this.dimmed) { this.dimmed = true; for (const [l, i] of this.own) { if (l.intensity === i) l.intensity = i * 0.22; l.castShadow = false; } for (const f of this.flicker) f.base *= 0.22; this.light.visible(true); }
+    this.light.update(this.living.lamps, this.known, p.amb, 0);
   }
+  /** Eye and picture plane of a photograph, the way the plate shader wants them. */
+  basis(j) { const s = new THREE.Vector3(), q = new THREE.Quaternion(), o = { eye: new THREE.Vector3(), rx: new THREE.Vector3(), ry: new THREE.Vector3(), rz: new THREE.Vector3() }, t = Math.tan(j.fovX * Math.PI / 360); new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(o.eye, q, s); new THREE.Matrix4().makeRotationFromQuaternion(q).extractBasis(o.rx, o.ry, o.rz); o.rx.multiplyScalar(t); o.ry.multiplyScalar(t / ASPECT); o.rz.negate(); return o; }
   camScore(c, p, at) { if (c.eye && !c.zone) return this.frames(c, p) + (c === this.cam ? 1.2 : 0); const v = VIS[FLOW.rooms[this.id].old]?.[c.plate], z = c.zone, home = z && p.x >= z[0] && p.z >= z[1] && p.x <= z[2] && p.z <= z[3]; return (v ? +v[at] || 0 : home ? 8 : 0) + (home ? 3 : 0) + (c === this.cam ? 2.5 : 0); }
   /** The same judgement worked out on the spot, for rooms without a grid: head and feet in the frame, nothing tall in between, not too far. */
   frames(c, p) {
@@ -189,15 +194,15 @@ export class World {
   }
   updateCamera(p, force, dt = 0) {
     if (this.pin) { const c = this.def.cams.find((q) => q.plate === this.pin); return this.cam !== c && this.setCam(c); }   // a scene, or the second half of a fight, holds the camera
-    this.camAge += dt; const [i, j] = this.cell(p), at = j * this.nav.w + i, cams = this.def.cams.filter((c) => !c.cine), now = this.cam ? this.camScore(this.cam, p, at) : -1; let c = null, best = -1;
-    for (const q of cams) { const s = this.camScore(q, p, at); if (s > best + 1e-6) { best = s; c = q; } }
-    if (!force && this.cam && (c === this.cam || (this.camAge < 0.5 && now > 5))) return false;
+    this.camAge += dt; const [i, j] = this.cell(p), at = j * this.nav.w + i, cams = this.def.cams.filter((c) => !c.cine), now = this.cam ? this.camScore(this.cam, p, at) : -1, back = this.was?.t > 0 ? this.was.c : null; if (this.was) this.was.t -= dt; let c = null, best = -1;
+    for (const q of cams) { const s = this.camScore(q, p, at) - (q === back && !force ? 3 : 0); if (s > best + 1e-6) { best = s; c = q; } }
+    if (!force && this.cam && (c === this.cam || (this.camAge < 0.8 && now > 5))) return false;                        // and the one just left does not come straight back
     return this.setCam(c ?? cams[0]);
   }
   setCam(c) {
-    this.cam = c; this.camAge = 0;
+    if (this.cam && c !== this.cam) this.was = { c: this.cam, t: 2 }; this.cam = c; this.camAge = 0;
     const p1 = this.plates[c.plate], { c: col, d, j } = PLATES[c.plate] && !(c.eye && this.def.live) ? p1 : { j: c.eye }; this.aim(j); if (!col && j === c.eye) { this.plate.visible = false; this.look = null; this.scene.fog.color.set('#07090a'); return true; } if (!col) { this.plate.visible = false; this.look = null; this.fetch(c.plate).then(() => this.cam === c && this.setCam(c)); return true; }
-    const u = this.plate.material.uniforms; this.plate.visible = true; u.map.value = col; u.depth.value = d; u.zn.value = j.near; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1); if (this.stock) this.relight(p1.amb);
+    const u = this.plate.material.uniforms; this.plate.visible = true; u.map.value = col; u.depth.value = d; u.zn.value = j.near; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1); this.relight(c.plate, p1);
     return true;
   }
   /** Put the live camera where the photograph was taken from. */
@@ -206,10 +211,9 @@ export class World {
     if (j.pos) { this.camera.position.set(...j.pos); this.camera.up.set(0, 1, 0); this.camera.lookAt(...j.look); this.camera.scale.set(1, 1, 1); } else new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
     this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true);
     const u = this.plate?.material.uniforms; if (u) { const t = Math.tan(this.camera.fov * Math.PI / 360); this.camera.matrixWorld.extractBasis(u.rx.value, u.ry.value, u.rz.value); u.rx.value.multiplyScalar(t * ASPECT); u.ry.value.multiplyScalar(t); u.rz.value.negate(); u.eye.value.copy(this.camera.position); }
-    if (this.key?.visible) { const f = this.focus ?? this.fill.target.position; this.key.target.position.copy(f); this.key.position.copy(f).addScaledVector(this.key.from, 7); }
     this.fill.position.copy(this.camera.position); this.camera.getWorldDirection(this.fill.target.position).add(this.camera.position);
   }
-  tick(dt, t) { this.glints(dt); for (const f of this.flicker) { f.t -= dt; if (f.t < 0) { f.t = Math.random() < 0.85 ? 0.05 + Math.random() * 0.1 : 1 + Math.random() * 3; f.l.intensity = f.base * (f.t > 0.5 ? 1 : 0.25 + Math.random() * 0.8); } } this.def.tick?.(this, dt, t); }
+  tick(dt, t) { this.glints(dt); if (this.living) { const lit = this.look && this.plate.visible; this.living.tick(dt, lit ? this.plate.material.uniforms : null, this.look); if (lit && this.known) { this.light.update(this.living.lamps, this.known, this.look, dt); this.look.expo = this.light.expo; this.look.here = this.light.here; } } for (const f of this.flicker) { f.t -= dt; if (f.t < 0) { f.t = Math.random() < 0.85 ? 0.05 + Math.random() * 0.1 : 1 + Math.random() * 3; f.l.intensity = f.base * (f.t > 0.5 ? 1 : 0.25 + Math.random() * 0.8); } } this.def.tick?.(this, dt, t); }
 }
 
 /** Offscreen render, then one pass that puts the live figures through the same film as the photograph behind them (tools/grade.py):
@@ -217,8 +221,8 @@ export class World {
 export class Post {
   constructor(renderer) {
     this.r = renderer; this.rt = new THREE.WebGLRenderTarget(16, 9, { type: THREE.HalfFloatType, samples: 4 });
-    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.rt.texture }, plate: { value: null }, amb: { value: null }, mean: { value: new THREE.Vector3() }, comp: { value: 1 }, t: { value: 0 }, hurt: { value: 0 }, bright: { value: 1 }, grain: { value: 0.045 } }, vertexShader: plateVert, depthTest: false, depthWrite: false,
-      fragmentShader: `uniform sampler2D map, plate, amb; uniform vec3 mean; uniform float t, hurt, bright, grain, comp; varying vec2 vUv;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.rt.texture }, plate: { value: null }, amb: { value: null }, mean: { value: new THREE.Vector3() }, expo: { value: 1.3 }, here: { value: 0.05 }, comp: { value: 1 }, t: { value: 0 }, hurt: { value: 0 }, bright: { value: 1 }, grain: { value: 0.045 } }, vertexShader: plateVert, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D map, plate, amb; uniform vec3 mean; uniform float t, hurt, bright, grain, comp, expo, here; varying vec2 vUv;
         const vec3 LU = vec3(0.2126, 0.7152, 0.0722);
         float n(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t) * 43758.5453); }
         vec3 film(vec3 x){ x = max(mix(vec3(dot(x, LU)), x, 0.88), 0.0); x = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14); float l = clamp(dot(x, LU), 0.0, 1.0), d = 1.0 - l; return clamp(x + d * d * d * vec3(-0.002, 0.004, 0.009) + l * vec3(0.010, 0.003, -0.012), 0.0, 1.0); }
@@ -229,10 +233,10 @@ export class Post {
           if (s.a < 0.004) return vec4(m.rgb, 0.0);
           vec3 bg = texture2D(plate, uv).rgb, A = texture2D(amb, uv).rgb; float a = clamp(s.a, 0.0, 1.0), la = dot(A, LU), lm = dot(mean, LU);
           vec3 fg = max((s.rgb - bg * (1.0 - a)) / a, 0.0); if (a < 0.35) fg = mix(s.rgb, fg, a / 0.35);
-          fg *= clamp(pow((la + 0.012) / (lm + 0.012), 0.38), 0.62, 1.45); fg *= mix(vec3(1.0), clamp(A / (la + 0.004), 0.55, 1.45), 0.24); fg = mix(vec3(dot(fg, LU)), fg, 0.84);
-          fg = film(fg * 1.34);
+          fg *= clamp(pow((la + 0.012) / (here + 0.012), 0.30), 0.72, 1.30); fg *= mix(vec3(1.0), clamp(A / (la + 0.004), 0.55, 1.45), 0.14);
+          fg = film(fg * expo);
           float w = 0.0; for (int i = 0; i < 8; i++) { float k = float(i) * 0.785398; w += texture2D(map, uv + vec2(cos(k), sin(k)) * px * 5.0).a; } w = 1.0 - w / 8.0;
-          fg = mix(fg, A * 1.15, 0.045) + A * w * 0.28; vec2 q = uv * 2.0 - 1.0; fg *= 1.0 - 0.32 * pow(clamp(dot(q, q) * 0.5, 0.0, 1.0), 1.3);
+          fg = mix(fg, A * 1.15, 0.02) + A * w * 0.14; vec2 q = uv * 2.0 - 1.0; fg *= 1.0 - 0.32 * pow(clamp(dot(q, q) * 0.5, 0.0, 1.0), 1.3);
           return vec4(mix(min(m.rgb, bg * 1.02 + 0.02), fg, a), a); }
         void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec4 s = shot(vUv); vec3 k = s.rgb; if (s.a < 0.004) { vec2 o = c * r2 * 0.006; k.r = texture2D(map, vUv + o).r; k.b = texture2D(map, vUv - o).b; }
           k *= 1.0 - 0.35 * r2; k = mix(k, k * vec3(1.0, 0.25, 0.2) + vec3(0.10, 0.0, 0.0), hurt * smoothstep(0.05, 0.5, r2) );
@@ -242,5 +246,5 @@ export class Post {
     this.scene = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); q.frustumCulled = false; this.scene.add(q); this.cam = new THREE.Camera();
   }
   size(w, h) { this.rt.setSize(w, h); }
-  render(scene, camera, look) { const u = this.mat.uniforms; u.comp.value = look ? 1 : 0; if (look) { u.plate.value = look.plate; u.amb.value = look.tex; u.mean.value.copy(look.mean); } this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(scene, camera); this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
+  render(scene, camera, look) { const u = this.mat.uniforms; u.comp.value = look ? 1 : 0; if (look) { u.plate.value = look.plate; u.amb.value = look.tex; u.mean.value.copy(look.mean); u.expo.value = look.expo ?? 1.3; u.here.value = look.here ?? 0.05; } this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(scene, camera); this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
 }

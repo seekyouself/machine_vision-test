@@ -10,6 +10,7 @@ import aftermath as A
 import bpy
 import grade
 import interiors as I
+import rooms_look2 as LK
 import kit
 import sets as K
 import victims
@@ -663,6 +664,40 @@ def fill(x0, z0, x1, z1, H, k=1.1, col=(.74, .84, 1.0)):
     o.visible_camera = o.visible_glossy = False
 
 
+def joinery(F, L_, H, gaps, lower, split, base, seed):
+    """What keeps a wall from being a plain sheet: skirting, cornice and raised panels in the shops, conduits and bumper rails in the back rooms."""
+    r = __import__("random").Random(seed)                                        # own dice: the shared ones place the furniture
+    cut, x = [], 0.0
+    for g in sorted(gaps, key=lambda g: g[0]):
+        cut.append((x, g[0] - g[1] / 2 - .14)), (x := g[0] + g[1] / 2 + .14)
+    cut.append((x, L_))
+    cut = [(a, b) for a, b in cut if b - a > .3]
+    fine = lower in ("panelwood", "mahogany", "mcreamst", "mcream", "mteal", "mblack", "mcA", "mcB", "mdark")
+    if fine:
+        m = {"panelwood": "mahogany", "mahogany": "mahogany", "mblack": "mblack", "mteal": "mgold" if 0 else "mcreamst"}.get(lower, "mcreamst")
+        I.moulding(F, 0, L_, H - .20, ((.05, .03), (.06, .06), (.09, .11)), m)
+        for a, b in cut:
+            n = max(1, round((b - a) / 1.15))
+            w = (b - a) / n
+            I.moulding(F, a, b, H - .52, ((.03, .02), (.025, .035)), m), I.moulding(F, a, b, 0, ((.13, .022), (.02, .03)), base if base in MATS else "black"), I.moulding(F, a, b, split - .02, ((.025, .02), (.035, .045), (.02, .03)), m)
+            for i in range(n):
+                u, v = a + i * w + .09, a + (i + 1) * w - .09
+                for z0_, z1_, d in ((split + .14, H - .64, .020), (.24, split - .12, .016)):
+                    if v - u > .25 and z1_ - z0_ > .3:
+                        boxes(F, [(u, -d, z0_, v, 0, z0_ + .035), (u, -d, z1_ - .035, v, 0, z1_), (u, -d, z0_, u + .035, 0, z1_), (v - .035, -d, z0_, v, 0, z1_)], m)
+        return
+    for a, b in cut:
+        box(F, (a, -.035, .82), (b, 0, .96), MATS["stainless" if lower in ("mwhite", "stainless", "tilesq") else "ironplate"], .008), I.moulding(F, a, b, 0, ((.10, .02), (.03, .035)), "black")
+        z = min(H - .35, 2.55)
+        for k in range(r.choice((1, 2, 3))):
+            tube([F @ Vector((a, -.045, z + k * .055)), F @ Vector((b, -.045, z + k * .055))], .016, MATS[r.choice(("steel", "steel", "rust"))])
+        for u in [a + .25 + i * 1.3 for i in range(int((b - a) / 1.3) + 1) if a + .25 + i * 1.3 < b]:
+            box(F, (u - .02, -.07, z - .03), (u + .02, 0, z + .16), MATS["steel"], .004)
+        if b - a > 1.6:
+            u = r.uniform(a + .4, b - .4)
+            box(F, (u - .13, -.13, 1.25), (u + .13, 0, 1.62), MATS[r.choice(("ironplate", "bluemetal", "mwhite"))], .012), tube([F @ Vector((u, -.05, 1.62)), F @ Vector((u, -.05, z))], .014, MATS["steel"]), box(F, (u + .05, -.145, 1.38), (u + .09, -.13, 1.50), MATS["black"], .004)
+
+
 def shell(x0, z0, x1, z1, H, lower, upper=None, split=1.1, fl="lino", gaps=None, band=None, ceil=True, cmat="ceil", missing=.10, base="black"):
     """Plain shop box: floor, ceiling grid and four walls. gaps = {"N": [(x or z of the middle, width, height, kind, ...)]}.
     Returns W(side, x or z, height): a frame on that wall, looking into the room."""
@@ -672,6 +707,7 @@ def shell(x0, z0, x1, z1, H, lower, upper=None, split=1.1, fl="lino", gaps=None,
     I.floor(x0, z0, x1, z1, fl)
     for s in "NSWE":
         K.slab(F[s], x1 - x0 if s in "NS" else z1 - z0, H + (.5 if ceil else 0), lower, upper, split, G.get(s, ()), band=band, base=base)
+        joinery(F[s], x1 - x0 if s in "NS" else z1 - z0, H, G.get(s, ()), lower, split, base, f"{x0}{z0}{H}{s}{lower}")
     if ceil is True:
         K.tile_ceiling(x0, z0, x1, z1, H, missing=missing, drooping=.02, mat=cmat)
     elif ceil:
@@ -706,7 +742,7 @@ def d_shut(F, w, h):
 
 
 # ================================================================= registration
-META = {}
+META, OFF = {}, {}
 JS = {}
 
 
@@ -714,6 +750,8 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
     """Rooms may be written around their own origin; `off` moves the finished set, its cameras and data into mall coordinates."""
     ox, oz = off
     r2 = lambda v: round(v, 2)
+    l2 = LK.L2.get(rid, {})
+    cams = l2.get("cams") or cams
     key = rid + ("_" if rid[-1].isdigit() else "")                                # camera names are the room key plus a number
     for i, c in enumerate(cams):
         p, t, lens, *roll = c
@@ -722,18 +760,21 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
     if floory:
         I.FLOOR_Y[rid] = (lambda x, z: floory(x - ox, z - oz)) if (ox or oz) else floory
     I.WEATHER[rid] = weather or dict(dust=.45, grime=.55, fade=.15)
-    grade.LOOKS[key] = dict(target=.17, fog=.008, sat=1.0, black=.011, warm=1.1, **{}) | (look or {})
+    grade.LOOKS[key] = dict(target=.17, fog=.008, sat=1.0, black=.011, warm=1.1) | (look or {}) | l2.get("look", {})
     data = {"id": rid, "name": name, "level": level, "walk": I.WALK[rid], "floorY": js,
             "doors": [dict(to=d[0], x=r2(d[1] + ox), z=r2(d[2] + oz), yaw=d[3], w=d[4] if len(d) > 4 else 1.1) for d in doors],
             "cams": [dict(id=f"{key}{i + 1}", pos=[r2(v) for v in I.CAMERAS[f"{key}{i + 1}"][0]], look=[r2(v) for v in I.CAMERAS[f"{key}{i + 1}"][1]], lens=c[2]) for i, c in enumerate(cams)],
             "items": [dict(x=r2(a + ox), z=r2(b + oz), h=h, where=w) for a, b, h, w in items], "examine": [dict(x=r2(a + ox), z=r2(b + oz), what=w) for a, b, w in examine],
             "enemies": [dict(x=r2(a + ox), z=r2(b + oz)) for a, b in enemies], "live": list(live), "look": grade.LOOKS[key], "py": py}
-    META[rid] = data
+    if l2.get("done"):
+        data["look2"] = True
+    META[rid], OFF[rid] = data, off
 
     def build():
         _stamps.clear()
         mats()
         fn()
+        LK.rig(rid, V3)
         if ox or oz:                                                              # lamps get their aim after placing: settle first
             bpy.context.view_layer.update()
             for o, w in [(o, o.matrix_world.copy()) for o in bpy.context.scene.collection.all_objects if o.parent is None]:

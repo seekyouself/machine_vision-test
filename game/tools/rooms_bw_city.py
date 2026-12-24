@@ -80,6 +80,8 @@ def lines(*rows):
 # ---------------------------------------------------------------- registration: picture data for the renderer, room data for the game
 def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live=(), floory=None, js="0", weather=None, look=None, py="rooms_bw_city.py"):
     """cams: (position, target, lens[, roll]); doors: (to, x, z, yaw[, width]); yaw is where somebody coming in looks: 0 south, 90 east, 180 north, -90 west."""
+    import rooms_bw_look as LK
+    fn, cams, look, look2 = LK.apply(rid, fn or (I.ROOMS.get(rid) if rid in LK.LOOK else None), cams, look or grade.LOOKS.get(rid))
     c_ = rid + "_" if rid[-1].isdigit() else rid                             # apt304 -> apt304_1: the renderer finds the room by cutting the number off
     for k in [k for k in I.CAMERAS if k.rstrip("0123456789") == c_]:
         del I.CAMERAS[k]
@@ -98,6 +100,11 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
                 cams=[dict(id=f"{c_}{i + 1}", pos=list(c[0]), look=list(c[1]), lens=c[2]) for i, c in enumerate(cams)],
                 items=[dict(x=a, z=b, h=h, where=w) for a, b, h, w in items], examine=[dict(x=a, z=b, what=w) for a, b, w in examine],
                 enemies=[dict(x=a, z=b) for a, b in enemies], live=list(live), py=py)
+    if look2:
+        data["look2"] = True
+    old = OUT / f"{rid}.json"
+    if old.exists() and "states" in (o := json.loads(old.read_text())):      # later states are added by the room's own file; keep them so that nothing is written twice
+        data["states"] = o["states"]
     s, p = json.dumps(data, ensure_ascii=False, indent=1), OUT / f"{rid}.json"
     if OUT.exists() and (not p.exists() or p.read_text() != s):
         p.write_text(s)

@@ -548,7 +548,8 @@ if _p.exists():                                                            # the
     _d = json.loads(_p.read_text())
     _d["states"] = {"moved": dict(cams="subwayb1..7（7 在车厢内）", walk=I.WALK["subwayb"], floorY=f"({_js0})，车厢内（x {CAR_X - 4.2:.1f}..{CAR_X + 4.2:.1f}, z>-2.9）为 0", car=dict(x=[CAR_X - 4.2, CAR_X + 4.2], z=[-2.85, -.16], doors_x=[CAR_X - 2.8, CAR_X + 2.8])),
                     "reaper2": dict(cams="subwayc1..7", walk=I.WALK["subwayc"], car=dict(x=[CAR_X - 7.8, CAR_X + .6], z=[-2.85, -.16]), note="车厢向西滑 3.6 米，顶在尽头挡墙上")}
-    _p.write_text(json.dumps(_d, ensure_ascii=False, indent=1))
+    if _p.read_text() != json.dumps(_d, ensure_ascii=False, indent=1):
+        _p.write_text(json.dumps(_d, ensure_ascii=False, indent=1))
 reg("s_disp", "站长调度室（存档）", room_s_disp, [((2.95, 2.4, 2.2), (-1.5, .75, -1.0), 23), ((-2.95, 2.4, -1.6), (1.7, .65, 1.0), 23)], [[-3.2, -2.5, 3.2, 2.5]],
     [("subway", 2.15, -2.4, 0, 1.0), ("tunnel", 3.1, 1.1, -90, 1.0)], [(-2.4, -.1, .8, "办公桌上"), (2.7, -.45, .6, "木箱上"), (-.55, 2.2, .6, "床头柜上")],
     [(-.6, -1.9, "道岔手柄：甲、乙、丙"), (-3.1, -.6, "线路盘"), (-2.7, -2.4, "道岔说明"), (-2.4, .8, "内线电话"), (-2.4, .3, "磁带录音机（存档）"), (-.5, 2.2, "韦恩的照片")], [], ["三根道岔手柄（x -1.4, -0.6, 0.2；z -1.95）", "电话指示灯"], weather=dict(dust=.2, grime=.35, fade=.1), look=dict(target=.17, fog=.004, sat=1.0, black=.012, warm=1.15))

@@ -27,7 +27,7 @@ const fresh = () => ({ v: VERSION, room: START.room, pos: START.pos, yaw: START.
 class Game {
   constructor(root) {
     this.root = root; const r = (this.r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(r.domElement);
-    this.opt = { vol: 0.7, bright: 1, q: 1, tips: true, guide: true, ...store.get('opt') }; this.input = new Input(root); this.audio = new Audio(); this.input.onFirst = () => this.audio.start(); this.ui = new UI(this, root); this.fx = new Fx(); this.post = new Post(r); this.world = new World(r); this.world.g = this;
+    this.opt = { vol: 0.7, bright: 1, q: 1, more: false, ...store.get('opt') }; this.input = new Input(root); this.audio = new Audio(); this.input.onFirst = () => this.audio.start(); this.ui = new UI(this, root); this.fx = new Fx(); this.post = new Post(r); this.world = new World(r); this.world.g = this;
     this.enemies = []; this.hazards = []; this.shots = []; this.s = fresh(); this.hurtFx = 0; this.shakeV = 0; this.state = 'boot'; this.cheat = {}; this.lock = 0; this.waits = []; this.t = 0; addEventListener('resize', () => this.resize());
   }
   applyOptions() { this.audio.setVolume(this.opt.vol); this.post.mat.uniforms.bright.value = this.opt.bright; store.set('opt', this.opt); this.resize(); }
@@ -44,7 +44,7 @@ class Game {
     for (;;) { const c = await this.ui.title(); if (c === 0) return this.begin(fresh()); if (c === 1) { const s = await this.pickSave('load'); if (s) return this.begin(s); } if (c === 2) await this.ui.controls(); if (c === 3) await this.ui.settings(); }
   }
   async pickSave() { if (!this.saveList().some(Boolean)) return null; for (;;) { const i = await this.ui.slots('load'); if (i < 0) return null; const s = store.get('save' + i); if (!s || s.v === VERSION) return s; await this.ui.say(['这是旧版本留下的记录。', '城里的路已经改了，这份记录读不了。请开始新游戏。']); } }
-  async begin(s) { this.lock++; this.waits = []; await this.ui.fadeTo(1, 500); this.s = clone(s); await this.world.need(s.room); this.player.reset(); this.player.rig.root.visible = true; this.player.equipModel(); this.enter(s.room, s.pos, s.yaw); this.state = 'play'; this.retry = s.retry ? s : null; this.fight = null; await this.ui.fadeTo(0, 700); this.lock--; if (!s.time) this.place(this.s.room); if (!s.time || s.retry) { this.lock++; try { await this.world.def.onEnter?.(this); } finally { this.lock--; } } }
+  async begin(s) { this.lock++; this.waits = []; await this.ui.fadeTo(1, 500); this.s = clone(s); this.s.files = this.s.files.filter((k) => FILES[k]); await this.world.need(s.room); this.player.reset(); this.player.rig.root.visible = true; this.player.equipModel(); this.enter(s.room, s.pos, s.yaw); this.state = 'play'; this.retry = s.retry ? s : null; this.fight = null; await this.ui.fadeTo(0, 700); this.lock--; if (!s.time) this.place(this.s.room); if (!s.time || s.retry) { this.lock++; try { await this.world.def.onEnter?.(this); } finally { this.lock--; } } }
 
   // ---- rooms
   /** pos is a place, or the id of the door she comes through; null is the middle of the room. */
@@ -107,11 +107,14 @@ class Game {
   /** A few times a second: what is next, which way it lies, and what is within reach. */
   direct(dt) {
     if ((this.goalT -= dt) > 0) return; this.goalT = 0.15; const o = objective(this), id = this.s.room; this.goal = o; if (o.text !== this.s.goal) { this.s.goal = o.text; this.ui.goalToast(o.text); }
+    // the picture stays clean: the arrow comes when she has got nowhere for a minute, or when asked for
+    const mark = `${o.text}|${Object.keys(this.s.visited).length}|${Object.keys(this.s.flags).length}|${this.s.rooms[id] ? Object.keys(this.s.rooms[id].taken).length : 0}|${id === this.path?.[1]?.room}`; if (mark !== this.lost?.mark) this.lost = { mark, t: 0 }; else if (!this.lock) this.lost.t += 0.15; this.ask = Math.max(0, (this.ask ?? 0) - 0.15); const lead = this.opt.more || this.ask > 0 || this.lost.t > 60;
     this.path = way(this, id, o.room); const here = o.room === id, D = this.world.def, door = this.path?.[0]?.door ?? (here && o.door && D.doors.find((d) => d.id === o.door)), it = here && o.item && !this.s.rooms[id]?.taken[o.item] && D.items.find((i) => i.id === o.item), sp = here && o.spot && D.spots.find((s) => s.id === o.spot);
-    const boss = this.enemies.some((e) => e.def.boss && !e.dead); { const P = this.player.pos, near = this.enemies.reduce((n, e) => n + (!e.dead && e.awake && !e.def.boss && !e.held && ['chase', 'charge', 'ready', 'leap', 'lunge', 'swipe', 'aim', 'load', 'grab'].includes(e.mode) && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 9 ? (e.def.gun || e.def.speed > 1.5 ? 1.5 : 1) : 0), 0); this.fear = near >= 2.5 ? 4 : Math.max(0, (this.fear ?? 0) - 0.15); this.audio.hunted(this.fear > 0 && !boss && !D.safe && !this.player.deadT); } this.world.mark(!this.opt.guide || boss ? null : door ? door.at : it ? (it.mark ??= [it.pos[0], it.pos[2]]) : sp ? sp.at : null, door ? 2.2 : it ? it.pos[1] + 0.62 : 1.9);
+    const boss = this.enemies.some((e) => e.def.boss && !e.dead); { const P = this.player.pos, near = this.enemies.reduce((n, e) => n + (!e.dead && e.awake && !e.def.boss && !e.held && ['chase', 'charge', 'ready', 'leap', 'lunge', 'swipe', 'aim', 'load', 'grab'].includes(e.mode) && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 9 ? (e.def.gun || e.def.speed > 1.5 ? 1.5 : 1) : 0), 0); this.fear = near >= 2.5 ? 4 : Math.max(0, (this.fear ?? 0) - 0.15); this.audio.hunted(this.fear > 0 && !boss && !D.safe && !this.player.deadT); } this.world.mark(!lead || boss ? null : door ? door.at : it ? (it.mark ??= [it.pos[0], it.pos[2]]) : sp ? sp.at : null, door ? 2.2 : it ? it.pos[1] + 0.62 : 1.9);
     const c = this.lock || this.player.deadT || this.player.grab || this.player.aimT > 0 ? null : this.reach()[0]; let t = '';
-    if (c) { const [, k, q] = c; if (k === 'item') t = q.file ? '查看文件' : `拾取　${ITEMS[q.item].name}`; else if (k === 'spot') t = q.id === 'type' ? '录音机' : q.id === 'box' ? '储物箱' : q.label ?? '调查'; else { const shut = !unlocked(this, q), n = this.s.visited[q.to.room] ? ROOMS[q.to.room].name : '门'; t = n + (shut && this.flag('saw_' + q.id) ? '<i>锁着</i>' : '') + (q === door && this.opt.guide ? '<u>◆</u>' : ''); } }
-    this.ui.prompt(this.opt.tips ? t : '');
+    if (c) { const [, k, q] = c; if (k === 'item') t = q.file ? '查看文件' : `拾取　${ITEMS[q.item].name}`; else if (k === 'spot') t = q.id === 'type' ? '录音机' : q.id === 'box' ? '储物箱' : q.label ?? '调查'; else { const shut = !unlocked(this, q), n = this.s.visited[q.to.room] ? ROOMS[q.to.room].name : '门'; t = n + (shut && this.flag('saw_' + q.id) ? '<i>锁着</i>' : '') + (q === door && lead ? '<u>◆</u>' : ''); } }
+    // prompts teach each kind of thing three times and then keep quiet
+    const T = (this.s.taught ??= {}), kind = c?.[1], show = t && (lead || (T[kind] ?? 0) < 3 || T.now === c[2].id); if (show && !lead && T.now !== c[2].id) { T[kind] = (T[kind] ?? 0) + 1; T.now = c[2].id; } if (!t) T.now = null; this.ui.prompt(show ? t : '');
   }
   async pickup(o, R) {
     this.player.pick = 0.01; this.player.pickLow = !(o.pos?.[1] - this.player.pos.y > 0.45); await this.wait(0.35); if (o.file) { this.audio.play('slot'); await this.readFile(o.file); this.addFile(o.file); R.taken[o.id] = 1; this.world.removeItem(o.id); return; }
@@ -168,7 +171,7 @@ class Game {
     if (this.cut) { this.cut.t += dt; this.ui.doorFrame(this.cut.style, (this.cut.t - 0.25) / 1.7); }
     if (run) {
       const P = this.player, idle = this.lock > 0;
-      if (!idle) { this.s.time += dt; if (this.fight) this.fight.t += dt; this.fever(dt); if (!P.deadT && !P.grab) { if (this.input.pressed('inv')) this.ui.inventory(0); else if (this.input.pressed('map')) this.ui.inventory(2); else if (this.input.pressed('pause')) this.pauseMenu(); } if (this.input.pressed('debug')) testMenu(this); }
+      if (!idle) { this.s.time += dt; if (this.fight) this.fight.t += dt; this.fever(dt); if (!P.deadT && !P.grab) { if (this.input.pressed('inv')) this.ui.inventory(0); else if (this.input.pressed('map')) this.ui.inventory(2); else if (this.input.pressed('pause')) this.pauseMenu(); } if (this.input.pressed('lead')) { this.ask = 6; this.goalT = 0; if (this.goal) this.ui.goalToast(this.goal.text); } if (this.input.pressed('debug')) testMenu(this); }
       if (!this.ui.busy && this.movers?.length) { for (const m of this.movers) m.step(dt); this.movers = this.movers.filter((m) => !m.gone); }
       if (!this.ui.busy) {
         if (!idle || P.deadT || P.pick) P.update(dt, this.input); else P.pose(dt, {}); if (!idle || P.deadT) for (const e of [...this.enemies]) e.update(dt);

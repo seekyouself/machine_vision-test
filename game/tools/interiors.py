@@ -51,6 +51,9 @@ def printed(name, file, rough=0.8, tint=1.0, emit=0.0, coat=0.0, dirt=0.35, bump
     return m
 
 
+PAPERS = {"wall_olive.jpg": ((.115, .088, .040), (.300, .235, .120)), "wall_green.jpg": ((.030, .052, .036), (.120, .150, .095)), "wall_red.jpg": ((.105, .018, .014), (.270, .085, .045))}
+
+
 def wallpaper(name, file, peel=0.5, tint=(1, 1, 1), width=0.62, plaster="damaged_plaster"):
     """Printed paper over plaster: peels in ragged patches, water-stained from the ceiling and the skirting."""
     m, n = new_mat(name)
@@ -58,7 +61,12 @@ def wallpaper(name, file, peel=0.5, tint=(1, 1, 1), width=0.62, plaster="damaged
     sep = n.new("ShaderNodeSeparateXYZ", {0: obj})
     img = lambda f, vec, non=False: _img(n, f, vec, non)
     uv = n.new("ShaderNodeCombineXYZ", {0: n.math("DIVIDE", sep.outputs[0], width), 1: n.math("DIVIDE", sep.outputs[2], width * 2)}).outputs[0]
-    pat = n.mix(1.0, img(PRINTS / file, uv), (*tint, 1), "MULTIPLY")
+    ground, figure = PAPERS.get(file, ((.18, .15, .09), (.34, .28, .16)))
+    dv = n.new("ShaderNodeCombineXYZ", {0: n.math("DIVIDE", sep.outputs[2], .46), 1: n.math("DIVIDE", sep.outputs[0], .46)}).outputs[0]
+    fig = n.ramp(n.new("ShaderNodeRGBToBW", {0: img(kit.ASSETS / "textures" / "floral_jacquard_Diffuse.jpg", dv)}).outputs[0], .043, .066)
+    pat = n.mix(1.0, n.mix(fig, (*ground, 1), (*figure, 1)), (*tint, 1), "MULTIPLY")
+    seam = n.ramp(n.math("ABSOLUTE", n.math("SUBTRACT", n.math("FRACT", n.math("DIVIDE", sep.outputs[0], .53)), .5)), .4965, .499)
+    pat = n.mix(n.math("MULTIPLY", seam, .6), pat, (.03, .022, .012, 1))
     pv = n.new("ShaderNodeCombineXYZ", {0: n.math("DIVIDE", sep.outputs[0], 1.8), 1: n.math("DIVIDE", sep.outputs[2], 1.8)}).outputs[0]
     root = kit.ASSETS / "textures"
     pla = n.mix(1.0, img(root / f"{plaster}_Diffuse.jpg", pv), (0.62, 0.56, 0.46, 1), "MULTIPLY")
@@ -76,8 +84,10 @@ def wallpaper(name, file, peel=0.5, tint=(1, 1, 1), width=0.62, plaster="damaged
     col = n.mix(n.math("MULTIPLY", n.ramp(n.noise(pos, 0.9, 6), 0.42, 0.72), 0.45), col, (0.030, 0.024, 0.014, 1))
     h = n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", 1.0, gone), 0.5), n.math("MULTIPLY", lip, 0.9))
     h = n.math("ADD", h, n.math("MULTIPLY", n.noise(pos, 30, 5), 0.25))
+    h = n.math("ADD", h, n.math("MULTIPLY", n.math("MULTIPLY", fig, n.math("SUBTRACT", 1.0, gone)), 0.22))
     nor = n.new("ShaderNodeBump", {"Height": h, "Strength": 0.7, "Distance": 0.006}).outputs[0]
     rough = n.new("ShaderNodeMix", {0: n.ramp(streak, 0.46, 0.7), 2: 0.72, 3: 0.40}).outputs[0]
+    rough = n.math("SUBTRACT", rough, n.math("MULTIPLY", fig, .26))
     n.surface(n.new("ShaderNodeBsdfPrincipled", {"Base Color": col, "Roughness": rough, "Normal": nor}))
     return m
 
@@ -102,10 +112,12 @@ def polished(name, tex, size, tint, rough=(0.22, 0.55), coat=0.3, axis=None):
     boxed = lambda i: n.new("ShaderNodeTexImage", {"Vector": vec}, image=i, projection="BOX", projection_blend=0.08).outputs[0]
     pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
     dirt = n.ramp(n.noise(pos, 1.7, 7), 0.40, 0.72)
-    col = n.mix(1.0, boxed(im("Diffuse")), (*tint, 1), "MULTIPLY")
+    raw = boxed(im("Diffuse"))                                               # deeper grain: the dark pores drop, the light bands stay
+    raw = n.mix(1.0, raw, n.new("ShaderNodeMapRange", {0: n.math("DIVIDE", n.new("ShaderNodeRGBToBW", {0: raw}).outputs[0], surface._mean(tex)), 1: .55, 2: 1.45, 3: .55, 4: 1.45}).outputs[0], "MULTIPLY")
+    col = n.mix(1.0, raw, (*tint, 1), "MULTIPLY")
     col = n.mix(n.math("MULTIPLY", dirt, 0.40), col, (0.018, 0.013, 0.008, 1))
     r = n.new("ShaderNodeMix", {0: n.math("ADD", n.math("MULTIPLY", dirt, 0.8), n.math("MULTIPLY", n.noise(pos, 24, 6), 0.2)), 2: rough[0], 3: rough[1]}).outputs[0]
-    nor = n.new("ShaderNodeNormalMap", {"Color": boxed(nrm), "Strength": 0.7}).outputs[0]
+    nor = n.new("ShaderNodeNormalMap", {"Color": boxed(nrm), "Strength": 1.3}).outputs[0]
     n.surface(n.new("ShaderNodeBsdfPrincipled", {"Base Color": col, "Roughness": r, "Normal": nor, "Coat Weight": coat, "Coat Roughness": 0.25}))
     return m
 
@@ -1098,6 +1110,7 @@ def build(room, assets):
     A.materials(), A.extras()
     printed("tv_static", "static.jpg", .3, emit=2.6), printed("sg_subway_lit", "sg_subway.jpg", .4, emit=1.3)
     ROOMS[room]()
+    surface.apply()
     decay.weather(**WEATHER.get(room, {}))
 
 
@@ -1137,3 +1150,4 @@ def main():
 
 import aftermath as A  # noqa: E402  (both modules build on the helpers above)
 import decay  # noqa: E402
+import surface  # noqa: E402
