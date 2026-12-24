@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/546979038065/scratchpad; LIMIT=900 ./prev.sh -d atrium3 atrium4 atrium8 | grep -v rw-; ./prev.sh -d h_dir6 | grep -v rw-; plan/rooms.sh records h_chem h_xray h_chapel h_rx h_amb h_frig

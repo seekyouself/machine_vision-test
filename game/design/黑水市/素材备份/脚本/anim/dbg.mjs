@@ -1,0 +1,5 @@
+const W='/home/user/machine_vision-test/.claude/worktrees/agent-acc9add68e2c707ca/game/web/';
+const THREE = await import(W+'node_modules/three/build/three.module.js'); const { readFileSync } = await import('node:fs'); const A = await import(W+'src/anim.js'); const { play } = await import(W+'test/states.mjs');
+export const [kind,name,when,...names]=process.argv.slice(2), raw = readFileSync(W+`assets/people/${kind}.bin`), { bones } = JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString());
+const b = {}, at = {}, root = new THREE.Group(); for (const [n, up, p] of bones) { const o = (b[n] = new THREE.Bone()), q = up ? at[up] : [0, 0, 0]; at[n] = p; o.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); o.userData.rest = o.position.clone(); (up ? b[up] : root).add(o); }
+const r=new A.Rig({root,b,kind}); r.seed=5; play(A,r,kind,name,(x)=>{ if(when.split(',').some(w=>Math.round(w*60)===x)) console.log((x/60).toFixed(2), names.map(n=>n+' '+b[n].getWorldPosition(new THREE.Vector3()).sub(root.position).toArray().map(v=>v.toFixed(2)).join(',')).join(' | ')); });
