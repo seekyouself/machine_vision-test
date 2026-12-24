@@ -239,6 +239,13 @@ def room_kitchen():
     A.mark(S @ T((L_ - (-21.4 - X0), -.03, 1.35)), "handdrag", .5, 4)
     pendant(-21.50, -13.20, H, 2.35, 44), pendant(-27.60, -12.60, H, 2.35, 30), pendant(-18.60, -14.80, H, 2.35, 0, False)
     lamp("AREA", P(-23.0, -14.0, H - .25), 40, (.86, .84, .72), 6.0, aim=P(-23.0, -14.0, 0))
+    WH = wall_frame("N", X0, Z0, X1, Z1) @ T((-23.40 - X0, 0, 1.95))      # caged inspection lamp on its hook: what lights the far end
+    tube([WH @ Vector((0, 0, .30)), WH @ Vector((0, -.26, .22)), WH @ Vector((0, -.26, 0))], .009, MATS["black"])
+    lathe(WH @ T((0, -.26, -.04)), [(0, 0), (.085, .05), (.085, .13), (0, .14)], MATS["enamel"], 16)
+    for k in range(6):
+        q = (.07 * math.cos(k * 1.05), -.26 + .07 * math.sin(k * 1.05))
+        tube([WH @ Vector((q[0], q[1], -.14)), WH @ Vector((q[0], q[1], -.02))], .004, MATS["chrome"])
+    lamp("SPOT", WH @ Vector((0, -.26, .09)), 150, (1, .86, .62), .07, aim=(wall_frame("N", X0, Z0, X1, Z1) @ T((-26.60 - X0, -4.2, .2))).translation, angle=120, blend=.55)
     fill(X0, Z0, X1, Z1, H, 34)
 
 
@@ -313,6 +320,10 @@ def room_drug():
     put("folding_wooden_stool", (-29.6, 3.9)), put("potted_plant_01", (-24.1, 3.8), s=.8)
     for x, z, e in ((-27.4, 5.2, 46), (-27.4, 8.0, 30), (-24.6, 6.4, 0)):
         pendant(x, z, H, 2.30, e, e > 0)
+    TQ = at(-28.55, 7.80, .035, 24) @ RY(90)                                # the torch somebody dropped when the queue went over
+    lathe(TQ, [(0, 0), (.032, 0), (.032, .17), (.042, .19), (.042, .215), (0, .22)], MATS["chrome"], 18)
+    cylinder(TQ @ T((0, 0, .218)), .040, .006, MATS["opal"], n=20)
+    lamp("SPOT", at(-28.40, 7.86, .045).translation, 130, (1, .90, .70), .05, aim=at(-25.20, 8.70, .12).translation, angle=50, blend=.35)
     fill(X0, Z0, X1, Z1, H, 30)
 
 
@@ -338,13 +349,18 @@ def room_upper():
     # ---------------------------------------------------------------- walls. (side, fixed, from, to, [(where, kind, number)])
     def run(F, a, b, doors=()):
         K.slab(F, b - a, H, "panelwood", "paperolive", 1.10, [(d[0] - a, 1.0, 2.25, d[1], *d[2:]) for d in doors], band="mahogany")
-    def numbered(F, x, n, open_=False):
+    def numbered(F, x, n, open_=False, glow=0):
         quad(F @ T((x, -.045, 2.42)), .20, .13, "bw_doc2" if "bw_doc2" in MATS else "doc2")
         text(F @ T((x, -.05, 2.42)), n, .085, MATS["ink"], depth=.0015)
         box(F, (x - .50, -.03, 2.30), (x + .50, 0, 2.62), MATS["dirtyglass"])        # the fanlight over every door
         box(F, (x - .52, 0, 2.28), (x + .52, .22, 2.64), MATS["black"])              # the room behind it is dark, not sky
         if open_:
             lamp("AREA", F @ Vector((x, -.55, 1.30)), 42, (1, .78, .46), .9, aim=F @ Vector((x, -3.2, .3)))
+        if glow:                                                            # somebody left a lamp on behind a locked door
+            box(F, (x - .50, -.028, 2.30), (x + .50, -.024, 2.62), MATS["opal"])
+            lamp("AREA", F @ Vector((x, -.30, 2.46)), glow, (1, .80, .50), .8, aim=F @ Vector((x, -2.6, 1.0)))
+            box(F, (x - .48, -.10, .004), (x + .48, -.02, .030), MATS["opal"])
+            lamp("AREA", F @ Vector((x, -.26, .055)), glow * .5, (1, .78, .46), .5, aim=F @ Vector((x, -2.2, .10)))
     # outer face: the rooms on the street and the alley
     NW = wall_frame("N", -25.81, -20.98, -10.36, -19.08)                    # north leg, outer side
     run(NW, 0, 15.45, [(x + 25.81, "wood", ) for x in (-22.5, -19.5, -16.6, -13.6, -11.2)] + [(-15.59 + 25.81, "metal")])
@@ -371,13 +387,16 @@ def room_upper():
     NI2 = wall_frame("N", -24.86 - W_, 3.26, -10.195, 5.16)
     run(NI2, 0, 14.665, [(x + 25.81, "wood") for x in (-20.0, -16.0, -13.0)])
     for x, n in ((-20.0, "215"), (-16.0, "217"), (-13.0, "219")):
-        numbered(NI2, x + 25.81, n)
+        numbered(NI2, x + 25.81, n, glow=24 if n == "217" else 0)
     WS = wall_frame("W", -12.095, -5.81, -10.195, 3.26)                   # outer side of the south leg: this was the hole the sky came through
     run(WS, 0, 9.07)
     EI = wall_frame("E", -12.095, -5.81, -10.195, 5.16)
     run(EI, 0, 10.97, [(z + 5.81, "wood") for z in (0.5, -3.0)])
     for z, n in ((0.5, "220"), (-3.0, "201")):
-        numbered(EI, z + 5.81, n)
+        numbered(EI, z + 5.81, n, glow=26 if n == "201" else 0)
+    XS = EI @ T((9.9, -.06, 2.26))                                          # 安全出口 over the corner, the only sign in the dark legs
+    box(XS, (-.33, -.05, -.11), (.33, 0, .11), MATS["enamelred"], .01), quad(XS @ T((0, -.052, 0)), .62, .20, "zh_sg_exit" if "zh_sg_exit" in MATS else "sg_exit")
+    lamp("AREA", XS @ Vector((0, -.22, 0)), 34, (1, .52, .26), .5, aim=EI @ Vector((9.9, -2.4, .4)))
     box(Matrix(), (-10.36, 20.98, 0), (-10.20, 19.08, H), MATS["paperolive"])        # the dead end
     # short returns at the corners and the ends
     for x0, z0, x1, z1 in ((4.33, -7.71, 4.49, -5.81), (-25.81, -20.98, -25.65, 5.16), (-12.095, -7.71, -11.93, -6.90)):
@@ -423,7 +442,21 @@ def room_upper():
     fill(-25.81, -20.98, 4.49, 5.16, H, 26)
 
 
-def hotel_room(paper, number, bath=True, rect=(-3.2, -2.5, 3.2, 2.5), door=1.3, win=3.0, bathx=5.55, dw="S", ww="N"):
+def in_block(fn, dx, dz):
+    """Build a room in its own local frame, then move everything into the hotel block's frame (origin: the main entry
+    axis x the lobby column line). One frame per building; the room's own code stays readable."""
+    import bpy
+
+    def go():
+        before = {o.name for o in bpy.data.objects}
+        fn()
+        for o in bpy.data.objects:
+            if o.name not in before:
+                o.matrix_world = T(Vector((dx, -dz, 0))) @ o.matrix_world
+    return go
+
+
+def hotel_room(paper, number, bath=True, rect=(-3.2, -2.5, 3.2, 2.5), door=1.3, win=3.0, bathx=5.55, dw="S", ww="N", bathopen=False):
     """One hotel bedroom. rect comes from HABS CA-2781 sheet 5; door and win are measured along the wall from its start."""
     side_extras()
     x0, z0, x1, z1 = rect
@@ -433,7 +466,7 @@ def hotel_room(paper, number, bath=True, rect=(-3.2, -2.5, 3.2, 2.5), door=1.3, 
     g = {k: [] for k in "NSWE"}
     g[ww].append((win, 1.3, 1.35, "window", .85, .35, "curtain"))
     if bath:
-        g["N"].append((bathx, .85, 2.05, "wood", None, 1, False, 40))
+        g["N"].append((bathx, 1.05, 2.25, "open") if bathopen else (bathx, .85, 2.05, "wood", None, 1, False, 40))
     g[dw].append((door, 1.0, 2.25, "wood", number, 1))
     I.wall(N, x1 - x0, H, paper, g["N"]), I.wall(S, x1 - x0, H, paper, g["S"]), I.wall(W, z1 - z0, H, paper, g["W"]), I.wall(E, z1 - z0, H, paper, g["E"])
     I.sky((-1.2, 2.9, .5), (.9, 2.95, 2.7)), moon(-.2, -3.1, 1.9, .2, .6, 120, 1.0)
@@ -441,7 +474,7 @@ def hotel_room(paper, number, bath=True, rect=(-3.2, -2.5, 3.2, 2.5), door=1.3, 
 
 
 def room_r203a():
-    N, S, W, E, H = hotel_room("papergreen", "203", True, (-2.53, -2.18, 2.52, 2.17), door=1.67, win=2.20, bathx=3.90, dw="N", ww="W")
+    N, S, W, E, H = hotel_room("papergreen", "203", True, (-2.53, -2.18, 2.52, 2.17), door=1.67, win=2.20, bathx=3.90, dw="N", ww="W", bathopen=True)
     # the pharmacist lay down here and waited
     put("old_bed_frame", (-2.2, -1.15, 0, 0))
     box(at(-2.2, -1.1), (-.42, -.96, .40), (.42, .96, .56), MATS["mattress"], .06), A.garment(-2.1, -.7, "linen", 0, .57, 2.0), A.corpse("supine_man", -2.2, -1.1, 180, y=.56), A.mark(W @ T((3.7, -.05, 1.5)), "spatter0", .8), A.mark(W @ T((2.0, -.05, 1.75)), "w_sorry", 1.2, -3)
@@ -653,6 +686,7 @@ def room_voss():
     K.tube_light(at(-.6, .3, H), 1.2, .85), K.tube_light(at(1.9, .3, H), 1.2, .3), K.beacon(S @ T((5.0, -.02, 2.3)) @ RX(90), 12), lamp("AREA", at(2.6, 2.0, 2.5).translation, 22, (.4, 1, .65), .8, aim=at(0, 0, 0).translation), lamp("POINT", at(2.2, -1.2, 1.9).translation, 8, (1, .72, .45), .15)
 
 
-I.ROOMS.update(diner=room_diner, kitchen=room_kitchen, drug=room_drug, upper=room_upper, r203a=room_r203a, r206a=room_r206a, flat=room_flat, chief=room_chief, records=room_records, pump=room_pump, voss=room_voss)
+I.ROOMS.update(diner=room_diner, kitchen=room_kitchen, drug=room_drug, upper=room_upper,
+               r203a=in_block(room_r203a, -12.995, -16.905), r206a=in_block(room_r206a, -27.975, -8.295), flat=room_flat, chief=room_chief, records=room_records, pump=room_pump, voss=room_voss)
 I.WEATHER.update(diner=dict(dust=.45, grime=.75, fade=.32), kitchen=dict(dust=.35, grime=.9, fade=.32), drug=dict(dust=.5, grime=.75, fade=.34), upper=dict(dust=.6, grime=.65, fade=.32), r203a=dict(dust=.6, grime=.65, fade=.34), r206a=dict(dust=.55, grime=.6, fade=.32),
                  flat=dict(dust=.6, grime=.6, fade=.34), chief=dict(dust=.55, grime=.6, fade=.32), records=dict(dust=.55, grime=.7, fade=.36), pump=dict(dust=.2, grime=.95, fade=.3), voss=dict(dust=.3, grime=.6, fade=.28))
