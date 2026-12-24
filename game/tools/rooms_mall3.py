@@ -649,7 +649,7 @@ def phleb(x, z, rot=0, bloody=False):
 
 def room_blood():
     H = 3.0
-    W = shell(-6, -4, 6, 4, H, "mwhite", "mwhite", 1.0, "mfloorw", {"N": [(-1.65, 1.2, 2.2, d_steel, "ml_blood", "stainless")], "E": [(0, 1.1, 2.1, hole)]}, band="wbB", missing=.04)
+    W = shell(-6, -4, 6, 4, H, "mwhite", "mwhite", 1.0, "mfloorw", {"N": [(-1.65, 1.2, 2.2, d_steel, "ml_blood", "stainless")], "E": [(0, 1.1, 2.1, hole)]}, band="wbB", missing=.04, insert=True)
     sheet(W("N", 1.9, 2.3), "ml_screen3", 2.4) if "ml_screen3" in R1.PRINTS else None
     # four stations in a row between curtains, all clean but one
     for i, x in enumerate((-4.6, -2.4, -.2, 2.0)):
@@ -714,7 +714,7 @@ reg("m_blood", "抽血站", room_blood,
 
 def room_iso():
     H = 2.8
-    W = shell(-4.4, -3.5, 4.4, 3.5, H, "mwhite", "mwhite", 1.0, "mfloorw", {"N": [(.2, 1.2, 2.2, d_steel, "ml_bio", "stainless")], "W": [(.5, 1.1, 2.1, hole)]}, band="wbY", missing=.05)
+    W = shell(-4.4, -3.5, 4.4, 3.5, H, "mwhite", "mwhite", 1.0, "mfloorw", {"N": [(.2, 1.2, 2.2, d_steel, "ml_bio", "stainless")], "W": [(.5, 1.1, 2.1, hole)]}, band="wbY", missing=.05, insert=True)
     # observation window to the gallery on the left of the door
     G = W("N", -2.6, 1.0)
     box(G, (-1.15, -.05, -.06), (1.15, .02, 1.16), MATS["stainless"], .01), box(G, (-1.06, -.055, 0), (1.06, -.05, 1.08), MATS["mdusk"]), box(G, (-.02, -.07, 0), (.02, -.05, 1.08), MATS["stainless"]), A.mark(G @ T((0, -.06, .5)), "hands", 1.3)

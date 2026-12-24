@@ -567,3 +567,48 @@ def linesfloor(x0, x1, z=.0, cols=("lineR", "lineG", "lineB"), gap=.13):
             n = rnd.uniform(.8, 2.6)
             box(at(0, 0), (x, -(z + i * gap) - .028, .001), (min(x1, x + n), -(z + i * gap) + .028, .0042), MATS[c])
             x += n + (rnd.uniform(.05, .5) if rnd.random() < .5 else .01)
+
+
+# ---------------------------------------------------------------- what stands close to the lens
+def near_props(rect, cams, kinds=(), off=.60, dist=1.25):
+    """One thing within about 1.3 m of each camera, at the edge of its frame, so that every picture has a near layer.
+    kinds: one entry per camera, "-" leaves a camera alone; default cycles through the list below."""
+    import aftermath as A
+    x0, z0, x1, z1 = rect[:4]
+    for i, c in enumerate(cams):
+        k = kinds[i] if i < len(kinds) else ("stand", "cable", "screen", "hook", "stand", "rail", "cable", "screen")[i % 8]
+        if k == "-":
+            continue
+        (px, py, pz), (tx, ty, tz) = c[0], c[1]
+        dx, dz = tx - px, tz - pz
+        n = math.hypot(dx, dz) or 1
+        dx, dz = dx / n, dz / n
+        side = 1 if i % 2 else -1
+        x, z = px + dx * dist - dz * side * off, pz + dz * dist + dx * side * off
+        if not (x0 + .32 < x < x1 - .32 and z0 + .32 < z < z1 - .32):
+            x, z = px + dx * dist + dz * side * off, pz + dz * dist - dx * side * off
+        if not (x0 + .32 < x < x1 - .32 and z0 + .32 < z < z1 - .32):
+            continue
+        rot = math.degrees(math.atan2(-dx, -dz)) + rnd.uniform(-20, 20)
+        H = rect[4] or 3.4
+        if k == "stand":
+            A.iv_stand(x, z, rot)
+        elif k == "cable":                                                  # flex and a bare holder hanging out of the ceiling rose
+            lathe(at(x, z, H - .04), [(0, 0), (.07, 0), (.055, .04), (0, .04)], MATS["hplaster"], 18)
+            y = py + rnd.uniform(.25, .55)
+            tube([at(x, z, H - .03).translation, at(x + .04, z + .03, (H + y) / 2).translation, at(x, z, y + .09).translation], .008, MATS["black"])
+            lathe(at(x, z, y), [(0, 0), (.035, .01), (.035, .09), (.022, .09)], MATS["oldbrass"], 16), lathe(at(x, z, y - .085), [(0, 0), (.045, .03), (.035, .08), (0, .09)], MATS["globeoff"], 18)
+        elif k == "screen":
+            screenfold(x, z, rot + 90, 2)
+        elif k == "hook":                                                   # drip bag on a ceiling hook, tube hanging down
+            tube([at(x, z, H - .02).translation, at(x, z, py + .62).translation], .007, MATS["hsteel"])
+            box(at(x, z, py + .30), (-.055, -.012, 0), (.055, .012, .30), MATS["vial3" if "vial3" in MATS else "pane"], .01)
+            tube([at(x, z, py + .30).translation, at(x + .05, z + .04, py - .15).translation, at(x - .02, z + .02, py - .55).translation], .005, MATS["hrubber"])
+        elif k == "rail":                                                   # sheet hanging from a rail
+            A.curtain_rail(x - .5, z, x + .5, z, min(H - .5, 2.25), "linen", (0, .8))
+            for q in (-.5, .5):
+                tube([at(x + q, z, min(H - .5, 2.25)).translation, at(x + q, z, H).translation], .006, MATS["chrome"])
+        elif k == "trolley":
+            trolley(at(x, z, 0, rot))
+        elif k == "oxy":
+            oxygen(x, z, rot, 2)

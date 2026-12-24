@@ -129,7 +129,7 @@ def corners(rid):
 
 def finish(rid, fn):
     """Materials first, the set, then the scans in place of flat paint and the narrowed light colours (rooms_bw_look)."""
-    LK.LOOK[rid] = dict(cams=CAMS[rid], keys=(), dim=1.0, keep=(), dress=None, done=rid in DONE, tubes=False, grade=None, area="hosp")
+    LK.LOOK[rid] = dict(cams=CAMS[rid], keys=(), dim=1.0, keep=(), dress=lambda: HK.near_props(RECT[rid], LK.LOOK[rid]["cams"], NEAR.get(rid, ())), done=rid in DONE, tubes=False, grade=None, area="hosp")
     return lambda: (HK.mats(), fn())
 
 
@@ -155,6 +155,17 @@ _WASH = {(.86, 1.05, .92): ("h_corr", "h_corr2", "hstair", "hstairc", "h_iso", "
 for _w, _r in _WASH.items():
     for _k in _r:
         LOOKS[_k] = dict(LOOK, wash=_w)
+# what stands close to the lens in each picture; "-" leaves that camera alone (it has its own foreground)
+NEAR = dict(h_corr=("-", "cable", "stand", "-", "-", "-", "stand", "-", "cable"), hospital=("stand", "cable", "hook", "stand", "-", "-", "stand", "cable"),
+            h_wait=("stand", "cable", "-", "hook", "cable", "stand", "-", "cable"), atrium=("-", "stand", "cable", "hook", "stand", "cable", "-", "stand"),
+            h_nurse=("cable", "-", "stand", "cable"), records=("cable", "stand", "-", "cable", "stand"), h_chapel=("-", "cable", "rail", "cable"), h_rx=("cable", "-", "stand"),
+            h_wash=("rail", "cable", "-", "rail", "cable", "-"), h_amb=("stand", "-", "oxy"), hstair=("-", "cable", "stand", "-"), hstairc=("-", "cable", "-", "stand", "cable"),
+            h_corr2=("stand", "cable", "-", "hook", "stand", "-", "cable", "stand", "cable", "-"), ward=("stand", "cable", "-", "hook", "stand", "cable", "-", "stand"),
+            pharm=("cable", "-", "stand", "cable", "-"), h_mix=("cable", "stand", "-", "cable", "-"), h_chem=("stand", "-", "cable", "hook", "stand", "-", "cable", "stand"),
+            h_xray=("cable", "-", "stand", "-", "cable", "stand", "-", "cable"), theatre=("-", "stand", "cable", "-"), h_prep=("cable", "-"),
+            h_iso=("stand", "cable", "-", "-", "-", "-", "-", "-", "hook", "-", "-", "-", "cable"), h_dir=("cable", "-", "stand", "cable", "-", "cable"),
+            h_store=("cable", "stand", "-", "cable", "stand", "-", "cable", "-", "stand", "cable", "-", "stand"), morgue=("stand", "cable", "-", "hook", "stand", "-", "cable"),
+            h_frig=("cable", "-", "stand", "cable", "-", "cable", "stand", "-", "-"), h_cold=("stand", "cable", "-", "stand", "cable", "-", "hook", "-", "cable", "stand"))
 DONE = set()                                                                   # finished rooms: only these get a final render
 for m in (G1, G2, G3, G4):
     CAMS.update(m.CAMS)

@@ -895,7 +895,7 @@ META, OFF = {}, {}
 JS = {}
 
 
-def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live=(), floory=None, js="0", weather=None, look=None, off=(0, 0), level=1, py="rooms_mall.py"):
+def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live=(), floory=None, js="0", weather=None, look=None, off=(0, 0), level=1, py="rooms_mall.py", extra=None):
     """Rooms may be written around their own origin; `off` moves the finished set, its cameras and data into mall coordinates."""
     ox, oz = off
     r2 = lambda v: round(v, 2)
@@ -915,6 +915,8 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
             "cams": [dict(id=f"{key}{i + 1}", pos=[r2(v) for v in I.CAMERAS[f"{key}{i + 1}"][0]], look=[r2(v) for v in I.CAMERAS[f"{key}{i + 1}"][1]], lens=c[2]) for i, c in enumerate(cams)],
             "items": [dict(x=r2(a + ox), z=r2(b + oz), h=h, where=w) for a, b, h, w in items], "examine": [dict(x=r2(a + ox), z=r2(b + oz), what=w) for a, b, w in examine],
             "enemies": [dict(x=r2(a + ox), z=r2(b + oz)) for a, b in enemies], "live": list(live), "look": grade.LOOKS[key], "py": py}
+    if extra:
+        data.update(extra)
     if l2.get("done"):
         data["look2"] = True
     META[rid], OFF[rid] = data, off

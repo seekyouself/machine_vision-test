@@ -46,6 +46,37 @@ def disc(x, z, a, b, y, mat, n=44):
     mesh("disc", [(a * math.cos(2 * math.pi * i / n), b * math.sin(2 * math.pi * i / n), y) for i in range(n)], [tuple(range(n))], at(x, z), MATS[mat])
 
 
+def ringpath(a, b, r=.45, n=96):
+    """Points round a rectangle 2a x 2b with rounded corners: the pool of the drawing, not an oval."""
+    pts = []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        c, s_ = math.cos(t), math.sin(t)
+        k = min((a - r) / abs(c) if abs(c) > 1e-9 else 1e9, (b - r) / abs(s_) if abs(s_) > 1e-9 else 1e9)
+        x, z = (a - r) * (1 if c > 0 else -1) if abs(c) * k >= a - r - 1e-6 else k * c, (b - r) * (1 if s_ > 0 else -1) if abs(s_) * k >= b - r - 1e-6 else k * s_
+        x, z = max(-(a - r), min(a - r, k * c)), max(-(b - r), min(b - r, k * s_))
+        d = math.hypot(k * c - x, k * s_ - z)
+        pts.append((x + (r * (k * c - x) / d if d > 1e-9 else 0), z + (r * (k * s_ - z) / d if d > 1e-9 else 0)))
+    return pts
+
+
+def ring(x, z, a, b, prof, mat, n=96):
+    """oval() for a rounded rectangle: prof = [(outset from the rim, height)]."""
+    pts = ringpath(a, b, .45, n)
+    m = len(prof)
+    v = []
+    for px, pz in pts:
+        q = math.hypot(px, pz) or 1
+        nx, nz = px / max(abs(px), 1e-9) if abs(px) > abs(pz) else 0, pz / max(abs(pz), 1e-9) if abs(pz) >= abs(px) else 0
+        v += [(px + o * nx, pz + o * nz, h) for o, h in prof]
+    f = [(i * m + j, ((i + 1) % n) * m + j, ((i + 1) % n) * m + j + 1, i * m + j + 1) for i in range(n) for j in range(m - 1)]
+    return mesh("ring", v, f, at(x, z), MATS[mat], True)
+
+
+def pan(x, z, a, b, y, mat):
+    mesh("pan", [(a, b, y), (-a, b, y), (-a, -b, y), (a, -b, y)], [(0, 1, 2, 3)], at(x, z), MATS[mat])
+
+
 def star(x, z, y, r=.07, mat="mcE"):
     v = [(0, 0, .02)] + [((r if i % 2 == 0 else r * .4) * math.cos(i * math.pi / 5), (r if i % 2 == 0 else r * .4) * math.sin(i * math.pi / 5), 0) for i in range(10)]
     mesh("star", v, [(0, i + 1, (i + 1) % 10 + 1) for i in range(10)], at(x, z, y, rnd.uniform(0, 72)), MATS[mat])
@@ -213,18 +244,17 @@ reg("basin", "过滤池", room_filter,
 
 
 # ================================================================= the main tank
-PX, PZ, PD = 4.5, 3.0, 2.8                                                       # pool half axes and depth
+PX, PZ, PD = 11.25, 5.6, 2.8                                                   # pool half sizes (22.5 x 12.5 m on the drawing) and depth                                                       # pool half axes and depth
 
 
 def room_tank():
     amats()
-    H, n = 5.8, 96
-    X, Z = 7.05, 6.0
-    E_, RIM = [], []
+    H, n = 6.4, 96
+    X, Z = 14.3, 7.45                                                            # hall 28.6 x 14.9 m, as sheet 5 of HAER PA-51
+    E_, RIM = ringpath(PX, PZ, .45, n), []
     for i in range(n):
         t = 2 * math.pi * i / n
         c, s = math.cos(t), math.sin(t)
-        E_.append((PX * c, PZ * s))
         k = min(X / abs(c) if abs(c) > 1e-6 else 1e9, Z / abs(s) if abs(s) > 1e-6 else 1e9)
         RIM.append((k * c, k * s))
     v = [(x, -z, 0) for x, z in E_] + [(x, -z, 0) for x, z in RIM]
@@ -233,26 +263,27 @@ def room_tank():
     K.slab(F["N"], 2 * X, H, "tilesq", "mcream", 2.2, [(1.45 + X, 1.2, 2.15, d_steel, "ml_staff", "rustgreen")], band="mteal"), K.slab(F["S"], 2 * X, H, "tilesq", "mcream", 2.2, band="mteal"), K.slab(F["W"], 2 * Z, H, "tilesq", "mcream", 2.2, [(Z - 0, 1.4, 2.3, d_steel, None, "rustpaint")], band="mteal"), K.slab(F["E"], 2 * Z, H, "tilesq", "mcream", 2.2, [(2.5 + Z, 1.3, 2.2, d_steel, "qa_keep", "rustgreen")], band="mteal")
     I.ceiling(-X, -Z, X, Z, H, "concbase")
     # the pool, dry: tiled wall with scum lines, silted floor, drains, copper grid, the plaque under everything
-    oval(0, 0, PX, PZ, [(0, 0), (-.02, -PD)], "tilesq", 96), disc(0, 0, PX, PZ, -PD, "tiledirty", 96), oval(0, 0, PX, PZ, [(.34, .0), (.34, .16), (.30, .20), (.02, .20), (-.02, .16), (-.02, -.10)], "concgrey", 96), oval(0, 0, PX, PZ, [(.345, .03), (.345, .13)], "yellowline", 96)
+    ring(0, 0, PX, PZ, [(0, 0), (-.02, -PD)], "tilesq", 96), pan(0, 0, PX, PZ, -PD, "tiledirty"), ring(0, 0, PX, PZ, [(.34, .0), (.34, .16), (.30, .20), (.02, .20), (-.02, .16), (-.02, -.10)], "concgrey", 96), ring(0, 0, PX, PZ, [(.345, .03), (.345, .13)], "yellowline", 96)
     for y, w in ((-.35, .10), (-1.2, .07), (-2.05, .07)):                         # three marks where the water stands
-        oval(0, 0, PX, PZ, [(-.012, y), (-.03, y - .02), (-.03, y - w), (-.012, y - w - .02)], "slime", 96)
+        ring(0, 0, PX, PZ, [(-.012, y), (-.03, y - .02), (-.03, y - w), (-.012, y - w - .02)], "slime", 96)
     for x, z, a, b in ((-1.2, .5, 3.4, 2.0), (1.9, -.6, 3.0, 2.2), (.2, 1.4, 3.6, 1.6)):
         flat(x, z, -PD + .006, a, b, "puddle", 20 * x), flat(x * .9, z - .4, -PD + .008, a * .7, b * .6, "slimestain", 40 * z)
     for x in (-3.2, 0, 3.2):
         cylinder(at(x, 0 if x else -.9, -PD + .01), .30, .015, MATS["gridrust"], n=28)
     for k in range(-4, 5):                                                       # maintenance grid: copper bars on insulators
         x = k * .95
-        h = PZ * math.sqrt(max(0, 1 - (x / PX) ** 2)) - .15
-        if h > .3:
+        x *= 2.3
+        h = PZ - .5
+        if abs(x) < PX - .5:
             tube([V3(x, -PD + .07, -h), V3(x, -PD + .07, h)], .016, MATS["qcopper"])
-    for z in (-1.6, 0, 1.6):
-        h = PX * math.sqrt(1 - (z / PZ) ** 2) - .2
+    for z in (-3.4, 0, 3.4):
+        h = PX - .5
         tube([V3(-h, -PD + .09, z), V3(h, -PD + .09, z)], .016, MATS["qcopper"])
     P = at(.7, .55, -PD + .10, -8)
     box(P @ RX(-62), (-.85, -.04, -.27), (.85, 0, .27), MATS["mgold"], .01), sheet(P @ RX(-62) @ T((0, -.045, 0)), "qa_plaque", 1.6)
     for k in range(16):
         t, q = rnd.uniform(0, 6.28), rnd.uniform(.45, .9)
-        rock(PX * q * math.cos(t), PZ * q * math.sin(t), -PD, rnd.uniform(.10, .34))
+        rock(PX * q * math.cos(t), PZ * q * math.sin(t), -PD, rnd.uniform(.14, .44))
     for k in range(12):
         t = rnd.uniform(0, 6.28)
         flat(PX * .75 * math.cos(t), PZ * .75 * math.sin(t), -PD + .012, .9, .22, "slimestain", rnd.uniform(0, 180))
@@ -270,7 +301,7 @@ def room_tank():
             tube([V3(x, .15, z), V3(x, 1.08, z)], .024, MATS["chrome"])
         tube([V3(x, 1.08, z) for x, z in pts], .024, MATS["mgold"])
     # painted walking line, tread plate at the crossings
-    oval(0, 0, PX + 1.75, PZ + 1.72, [(0, .004), (.07, .004)], "wbY", 96)
+    ring(0, 0, PX + 1.75, PZ + 1.72, [(0, .004), (.07, .004)], "wbY", 96)
     # drain valves: stand, pipe down, dial, lamp box (the lamp's colour and the wheel are live)
     for (x, z, a), t in (((-2.6, -5.45, 0), "1"), ((6.5, -2.2, -90), "2"), ((-6.5, 3.2, 90), "3")):
         M = at(x, z, 0, a)
@@ -315,14 +346,19 @@ def room_tank():
 
 
 reg("q_tank", "主水箱大厅（首领）", room_tank,
-    [((.4, 5.1, 5.7), (-.2, -.9, -1.4), 19), ((3.4, 3.6, -5.7), (-1.0, -.3, 1.6), 19), ((6.7, 3.5, 5.6), (-1.6, -.4, -1.0), 19), ((-6.7, 3.5, -5.6), (1.6, -.4, 1.0), 19), ((-6.7, 3.4, 5.6), (1.4, -.4, -1.2), 19)],
-    [[-6.75, -5.7, 6.75, -3.25], [-6.75, 3.25, 6.75, 5.7], [-6.75, -5.7, -4.75, 5.7], [4.75, -5.7, 6.75, 5.7]],
-    [("q_tunnel", 7.05, 2.5, -90, 1.3), ("q_ctrl", 1.45, -6, 0, 1.2), ("q_sky", -7.05, 0, 90, 1.4)],
-    [(6.1, 5.0, 1.2, "喂食柜里"), (6.1, 4.8, .9, "喂食柜下层"), (4.6, -5.1, .1, "工人身边"), (-1.8, 1.0, -2.75, "池底（可选）")],
-    [(-2.6, -5.45, "排水阀一（北）"), (6.5, -2.2, "排水阀二（东）"), (-6.5, 3.2, "排水阀三（西）"), (0, 5.7, "电网开关（南边高台）"), (0, 0, "水池"), (6.5, 5.0, "喂食柜"), (.7, .55, "池底的牌子：古斯塔夫，别怕"), (0, 0, "喂食吊车")],
-    [], ["水面：椭圆 9×6，中心(0,0)，三档高 -.35 / -1.2 / -2.05，再到池底 -2.8", "三只阀轮：(-2.6,.60,-5.27) 朝南、(6.32,.60,-2.2) 朝西、(-6.32,.60,3.2) 朝东，直径 .42；每只上方高 1.68 的阀灯换颜色", "电网开关：(0,1.75,5.64) 朝北，手柄高 1.45–2.05", "喂食吊钩：从 (0,4.75,0) 垂链", "玻璃裂纹：四段斜角玻璃护栏，高 .2–1.05，椭圆外 .16", "电网通电时铜条发光（池底 -2.72）"],
-    floory=lambda x, z: 0 if z < 4.75 or abs(x) > 2.95 else .6 if abs(x) < 1.5 else .6 * (2.95 - abs(x)) / 1.45,
-    js="z>30.75?Math.max(0,Math.min(.6,.6*(2.95-Math.abs(x+4.45))/1.45)):0", level=1, weather=dict(dust=.2, grime=.7, fade=.1), look=dict(target=.19, fog=.01, sat=1.08, warm=.95), off=(-4.45, 26), py=PY)
+    [((13.6, 2.3, 6.6), (2.0, .4, -1.0), 30), ((13.4, 1.4, -6.9), (6.0, .9, -1.0), 32), ((-13.7, 2.4, 6.7), (-3.0, .5, -1.2), 30), ((-13.5, 2.6, -7.0), (-2.0, .6, .6), 32), ((-1.0, 1.1, 6.9), (-9.0, -1.4, 1.0), 34), ((8.0, -1.4, -3.0), (-4.0, -2.2, 1.0), 30), ((-7.4, 2.4, -7.0), (4.0, .4, 2.0), 34)],
+    [[-14.05, -7.2, 14.05, -6.05], [-14.05, 5.7, 14.05, 7.2], [-14.05, -7.2, -11.6, 7.2], [11.6, -7.2, 14.05, 7.2],
+     [-11.2, -5.55, 11.2, 5.55], [11.1, -3.4, 11.9, -2.1], [-11.9, 2.1, -11.1, 3.4]],
+    [("q_tunnel", 14.4, 2.55, -90, 1.5), ("q_ctrl", 14.4, -5.95, -90, 1.2), ("q_sky", -14.4, 2.35, 90, 1.3)],
+    [(13.9, 6.15, 1.2, "喂食柜里"), (13.9, 5.95, .9, "喂食柜下层"), (6.7, 7.05, .1, "工人身边"), (-1.3, -3.05, -2.75, "池底（可选）")],
+    [(-1.6, 7.5, "排水阀一（南，窗下）"), (14.2, -4.45, "排水阀二（东）"), (-14.3, -3.95, "排水阀三（西）"), (10.15, -.55, "电网开关（东北水缸间的窗口，看得见整个水池）"), (-1.3, -2.95, "水池"), (14.2, 6.05, "喂食柜"), (-2.6, -3.05, "池底的牌子：古斯塔夫，别怕"), (-1.3, -3.05, "喂食吊车")],
+    [], ["水面：矩形 arena.basin，三档高 -.35 / -1.2 / -2.05，再到池底 -2.8", "三只阀轮：南、东、西三处阀台上，高约 .95，手轮直径 .42；每只上方高 1.68 的阀灯换颜色",
+         "电网开关：东北水缸间窗口 (10.15,-.55)，手柄高 1.1–1.6", "喂食吊钩：从 (0,4.75,0) 垂链", "两道下池的梯步：东南 (11.3,-2.8) 向西下、西北 (-11.3,2.8) 向东下", "电网通电时铜条发光（池底 -2.72）"],
+    floory=lambda x, z: 0 if abs(x) > PX or abs(z) > PZ else -PD,
+    js="(Math.abs(x+61.9)>11.25||Math.abs(z+2.55)>5.6)?0:-2.8", level=1, weather=dict(dust=.2, grime=.7, fade=.1), look=dict(target=.19, fog=.01, sat=1.08, warm=.95), off=(-61.9, -2.55), py=PY,
+    extra={"arena": {"basin": {"x0": -73.15, "z0": -8.15, "x1": -50.65, "z1": 3.05, "top": -.35, "bed": -2.8},
+                     "stairs": [[-50.8, -5.35, -47.6, -4.05], [-73.0, -.45, -69.8, .85]],
+                     "cover": [[-66.0, -5.3, 1.6, .9], [-57.5, -1.0, 1.4, .8], [-63.5, 1.2, 1.3, .8]]}})
 
 
 # ================================================================= the glass bridge
