@@ -1,0 +1,2 @@
+import { launch, game } from '/home/user/machine_vision-test/game/web/test/lib.mjs'; import { writeFileSync } from 'node:fs';
+const b = await launch(), { page } = await game(b, { w: 160, h: 90 }); writeFileSync(process.argv[2], JSON.stringify(await page.evaluate(() => { put('street', -3, -8, 0); const N = __g.world.nav; return { w: N.w, h: N.h, x0: N.x0, z0: N.z0, s: N.s, g: [...N.g] }; }))); await b.close();

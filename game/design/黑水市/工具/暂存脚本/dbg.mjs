@@ -1,0 +1,3 @@
+import { launch, game } from '/home/user/machine_vision-test/game/web/test/lib.mjs';
+const b = await launch(), { page } = await game(b, { w: 320, h: 180 });
+console.log(await page.evaluate(() => { const g = window.__g; put('hotel', -3, 3.8, 3.14); const n = g.world.nav, o = []; for (let j = 0; j < n.h; j++) { let l = ''; for (let i = 0; i < n.w; i++) l += n.g[j * n.w + i] ? '#' : '.'; o.push(l + ' ' + (n.z0 + (j + .5) * n.s).toFixed(1)); } for (const [x, z] of [[.4, 2.95], [4.5, 3.7], [2.5, -3.3], [3.1, -3.3], [1.4, -3.3]]) o.push(x + ',' + z + ' ' + !!g.world.route(g.player.pos, { x, z })); return o.join('\n'); })); await b.close();

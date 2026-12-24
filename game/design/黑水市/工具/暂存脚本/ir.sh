@@ -1,0 +1,7 @@
+#!/bin/bash
+# ir.sh <samples> <threads> cams...
+S=/tmp/claude-0/s/546979038065/scratchpad; G=/home/user/machine_vision-test/game/tools; cd $S
+export PYTHONPATH=deps/numpy:deps/requests:deps/img PYTHONWARNINGS=ignore
+n=$1; th=$2; shift 2; l=out/ir_$1.log
+timeout ${LIMIT:-280} venv/bin/python $G/render_rooms.py assets out --cam "$@" --size ${SIZE:-960x540} --samples $n --threads $th > $l 2>&1 || grep -vE "render  |^$" $l | tail -8
+for c in "$@"; do timeout 30 venv/bin/python $G/grade.py out/$c.exr out/$c.png 2>&1 | tail -3; done

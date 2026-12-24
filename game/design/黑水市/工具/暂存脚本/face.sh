@@ -1,0 +1,2 @@
+cd /tmp/claude-0/s/546979038065/scratchpad; export PYTHONUNBUFFERED=1 PYTHONPATH=deps/numpy:deps/img:deps/geo; FACE=1 timeout 110 venv/bin/python /home/user/machine_vision-test/game/tools/people/cast.py player out/face > out/face/log 2>&1; grep Error out/face/log; tail -n1 out/face/log
+cd /home/user/machine_vision-test/game/web; node test/look.mjs /tmp/claude-0/s/546979038065/scratchpad/out/face /tmp/claude-0/s/546979038065/scratchpad/out/p/f1.jpg player:rest cpq

@@ -1,0 +1,2 @@
+import { launch, game } from '/home/user/machine_vision-test/game/web/test/lib.mjs';
+const b = await launch(), { page } = await game(b, { w: 160, h: 90 }); console.log(await page.evaluate(() => { const g = __g; put('sewer', 5.6, -4.0, Math.PI); for (let i = 0; i < 8; i++) g.s.inv[i] ??= { id: 'spray', n: 1 }; return JSON.stringify([g.reach().map((c) => [c[0].toFixed(2), c[1], c[2].id, c[2].item, c[2].file]), g.s.inv.map((x) => x?.id), g.world.def.items.map((i) => [i.id, i.at ?? i.pos])]); })); await b.close();

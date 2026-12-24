@@ -1,0 +1,2 @@
+import { launch, game } from '/home/user/machine_vision-test/game/web/test/lib.mjs';
+const b = await launch(), { page } = await game(b, { w: 320, h: 180 }); console.log(await page.evaluate(() => { const R = Object.values(__g.rooms), n = (k) => R.reduce((s, r) => s + (r[k]?.length ?? 0), 0); return { rooms: R.length, cams: n('cams'), spots: n('spots'), items: n('items'), enemies: n('enemies'), files: R.flatMap((r) => r.items).filter((i) => i.file).length }; })); await b.close();

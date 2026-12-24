@@ -1,0 +1,5 @@
+import { launch, game } from '/home/user/machine_vision-test/game/web/test/lib.mjs';
+const b = await launch(), out = process.argv[2];
+const J = [['leechA', async () => { const g = __g; put('basin', 3.4, 3.4, -1.2); for (let i = 0; i < 20; i++) step(0.1); const e = g.enemies[0]; for (let i = 0; i < 80 && e.mode !== 'chase'; i++) step(0.1); g.s.hp = 100; g.player.pos.y = 0; step(0.3); g.s.hp = 100; g.hurtFx = 0; g.draw(); return [e.mode, e.pos.toArray(), e.rise, g.world.cam.plate]; }],
+ ['blastA', async () => { const g = __g; put('theatre', 1.6, 0.6, -1.0); await skip(); const V = Object.values(g.world.props).map((p) => { const v = g.player.pos.clone().set(p.pos[0], 0.6, p.pos[1]).project(g.world.camera); return [p.id, v.x.toFixed(2), v.y.toFixed(2)]; }); const q = V.find((v) => Math.abs(v[1]) < 0.8 && Math.abs(v[2]) < 0.8); g.explode(q[0]); step(0.1); g.draw(); return V; }]];
+await Promise.all(J.map(async ([n, f]) => { const { page, errors } = await game(b, { w: 1280, h: 720 }); console.log(n, JSON.stringify(await page.evaluate(`(${f})()`)), errors.slice(0, 2)); await page.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 90 }); })); await b.close();

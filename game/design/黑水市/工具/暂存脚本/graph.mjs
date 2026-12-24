@@ -1,0 +1,2 @@
+import { launch, game } from '/home/user/machine_vision-test/game/web/test/lib.mjs';
+const b=await launch(); const {page}=await game(b,{w:160,h:90}); console.log(await page.evaluate(()=>{const g=__g,o=[];for(const [k,r] of Object.entries(g.rooms))o.push(`${k}|${r.name}|area ${r.area??''}|${(r.bounds??[]).map(v=>+v.toFixed(1))}|cams ${r.cams.length}|map ${r.map}| ${r.doors.map(d=>`${d.id}${d.key?'['+d.key+']':''}${d.lock?'{lock}':''}→${d.to?.room??'-'}`).join(' ')}`);return o.join('\n')})); await b.close();

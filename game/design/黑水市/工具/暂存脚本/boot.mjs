@@ -1,0 +1,3 @@
+import { launch } from '/home/user/machine_vision-test/game/web/test/lib.mjs';
+const b = await launch(), page = await b.newPage(); page.on('pageerror', (e) => console.log('ERR', e.stack?.slice(0, 600))); page.on('console', (m) => console.log(m.type(), m.text().slice(0, 300)));
+await page.goto('file:///home/user/machine_vision-test/game/web/dist/hollin-bay.html'); for (let i = 0; i < 10; i++) { await page.waitForTimeout(2500); const s = await page.evaluate(() => [window.__g?.state, window.__g?.ui?.busy, document.querySelector('#load')?.textContent?.slice(0, 200), document.querySelector('#load i')?.style.width]); console.log(JSON.stringify(s)); if (s[0] === 'title' && s[1]) break; } await b.close();
