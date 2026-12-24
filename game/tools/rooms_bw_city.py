@@ -162,7 +162,8 @@ def broken_window(F, w, h):
 def room_a_win():
     side_mats()
     I.DOORS["bw_window"] = broken_window
-    H = 2.75
+    H = 2.75                                                                # 图纸的二楼层高是 3.96 米，但抬高后这张基准画面的细节从 4.37 掉到 3.35，
+                                                                            # 花纹墙纸和壁灯的读数没了，所以这一间按总监督的意思保留旧层高
     I.floor(-5, -1.15, 5, 1.15, "hallfloor"), I.floor(-5, 1.15, -2.1, 4.6, "hallfloor"), I.runner_strip(-4.6, 0, 4.7, 0, 1.15)
     A.torn_ceiling(-5, -1.15, 5, 1.15, H, "ceilwet", [(.9, -.2, .55, .4)])
     box(at(-3.5, 2.9), (-1.6, -1.7, 5.4), (1.6, 1.75, 5.5), MATS["ceil"])
@@ -210,7 +211,7 @@ reg("a_win", "二楼走廊尽头", room_a_win, [((-4.6, 1.75, -.55), (4.6, .95, 
 def room_apt304():
     """Erin's flat: a policewoman on seven days' suspension, a sofa she sleeps on, and a case she was told to drop."""
     side_mats()
-    x0, z0, x1, z1, H = -3.4, -2.7, 3.4, 2.7, 2.7
+    x0, z0, x1, z1, H = -2.38, -2.31, 2.37, 2.31, 3.10               # 图纸的起居室 15'-7" x 15'-2"，三楼层高 11'-0 7/8"
     I.floor(x0, z0, x1, z1, "floorwood"), I.ceiling(x0, z0, x1, z1, H, "ceilwet")
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
     I.wall(N, 6.8, H, "paperolive", [(1.7, 1.4, 1.3, "window", .95, .15, "curtain")]), I.wall(S, 6.8, H, "paperolive"), I.wall(W, 5.4, H, "paperolive"), I.wall(E, 5.4, H, "paperolive", [(4.3, .95, 2.1, "wood", "304", 1)])
@@ -400,7 +401,8 @@ def room_hall_bw():
 
 I.ROOMS["hall"] = room_hall_bw
 _py = "interiors.py / rooms_side.py / rooms_civic.py"
-keep("astair", "楼梯间", [("apt304", -2.95, 1.9, 90, 1.0), ("flat", .15, -2.95, 0, 1.0), ("hall", -1.4, 2.9, 180, 1.0), ("a_win", 2.4, .45, 180, 1.4)], [(2.8, 2.5, .3, "花盆旁")], [(-.75, -2.85, "邻居摆的蜡烛和照片"), (.1, -.6, "倒在楼梯口的人"), (2.4, .1, "往二楼的楼梯")], [(.6, 1.4)], py="rooms_civic.py")
+keep("astair", "楼梯间", [("apt304", -2.20, 1.90, 90, 1.0), ("flat", 0.15, -2.40, 0, 1.0), ("hall", -1.40, 2.40, 180, 1.0), ("a_win", 2.25, 0.45, 180, 1.4)], [(1.9, 1.7, .3, "花盆旁")],
+     [(-.75, -2.30, "邻居摆的蜡烛和照片"), (.1, -.6, "倒在楼梯口的人"), (1.8, .1, "往二楼的楼梯")], [], walk=[[-2.25, -2.40, 2.25, 2.40]], py="rooms_civic.py")
 keep("hall", "一楼走廊", [("astair", -6.8, 0, 90), ("office", -5, .95, 180, 1.0), ("storage", 0, -.95, 0, 1.0), ("street", 5.9, -6.8, 0, 1.05)], [(-2.9, .8, .75, "玄关桌上")], [(5.9, -6.8, "管理员用铁链锁死的正门"), (3.3, .7, "自动售货机"), (-1.45, .86, "掩护邻居的警察"), (3.5, -1.0, "门上写着：别开，里面是死人")], [(1.0, 0), (5.9, -5.8)], walk=[[-7, -1.1, 7, 1.1], [4.8, -7, 7, -1.1]], py="interiors.py + rooms_bw_city.py")
 keep("office", "管理员室", [("hall", 2.8, .6, -90, 1.0)], [(-.9, -.9, .8, "书桌上")], [(-.9, -.9, "管理员的本子"), (2.6, -1.4, "钥匙板")], [], py="interiors.py")
 keep("storage", "仓库", [("hall", 0, 2.85, 180, 1.0)], [(-.5, -2.4, .9, "工作台上")], [(-.5, -2.5, "挂工具的板，撬棍的位置")], [(1.0, 0)], py="interiors.py")

@@ -303,9 +303,9 @@ def room_hstair():
 
 def room_astair():
     extras()
-    x0, z0, x1, z1, H = -3.2, -3.2, 3.2, 3.2, 5.6
-    N, S, W, E = shell(x0, z0, x1, z1, H, "panelwood", "paperolive", 1.05, "floorwood", (1.6, -3.2, 3.2, .3), {"N": [(3.35, .95, 2.1, "wood", "301", 1)], "W": [(1.3, .95, 2.1, "wood", "304", 1)], "S": [(4.6, 1.0, 2.1, "metal", "LOBBY")]}, "mahogany")
-    flight(at(-2.4, .1, 0, 0), 1.5, 12, mat="floorwood", rail=False), flight(at(2.4, .3, 0, 0), 1.5, 12, mat="floorwood", down=True, rail=False)
+    x0, z0, x1, z1, H = -2.40, -2.55, 2.40, 2.55, 6.60             # 图纸的主楼梯间约 4.8 x 5.1 米；两层层高 3.62 + 3.96
+    N, S, W, E = shell(x0, z0, x1, z1, H, "panelwood", "paperolive", 1.05, "floorwood", (1.2, -2.55, 2.40, .3), {"N": [(2.55, .95, 2.1, "wood", "301", 1)], "W": [(1.3, .95, 2.1, "wood", "304", 1)], "S": [(4.6, 1.0, 2.1, "metal", "LOBBY")]}, "mahogany")
+    flight(at(-1.55, .1, 0, 0), 1.4, 12, mat="floorwood", rail=False), flight(at(1.55, .3, 0, 0), 1.4, 12, mat="floorwood", down=True, rail=False)
     for i in range(13):
         I.baluster(at(-1.68, .1 - i * .255, .16 + i * .17), .85), I.baluster(at(1.62, .2 - i * .27, 0), .9)
     tube([at(-1.68, .2, 1.02).translation, at(-1.68, -3.0, 3.08).translation], .035, MATS["mahogany"]), tube([at(1.62, .3, .93).translation, at(1.62, -3.1, .93).translation], .035, MATS["mahogany"])

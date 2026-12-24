@@ -786,7 +786,7 @@ def vending_machine(M):
 
 
 def room_hall():
-    H = 2.75
+    H = 3.35                                                                # 一楼层高 11'-10 1/2" = 3.62 米（图纸第 2 张），减楼板得净高
     floor(-7, -1.1, 7, 1.1, "hallfloor"), floor(4.8, -7, 7, -1.1, "hallfloor")
     A.torn_ceiling(-7, -1.1, 7, 1.1, H, "ceilwet", [(-1.15, -0.35, 0.95, 0.60), (3.55, 0.3, 0.6, 0.45)]), A.torn_ceiling(4.8, -7, 7, -1.1, H, "ceilwet", [(6.35, -4.9, 0.5, 0.9)])
     SO = at(7, 1.1, 0, 180)                                                 # x here runs from 7 down to -7

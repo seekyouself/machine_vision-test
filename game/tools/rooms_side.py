@@ -532,7 +532,7 @@ def room_r206a():
 # ---------------------------------------------------------------- flat 301: the captain's own front door
 def room_flat():
     side_extras()
-    x0, z0, x1, z1, H = -3.4, -2.7, 3.4, 2.7, 2.7
+    x0, z0, x1, z1, H = -2.38, -2.31, 2.37, 2.31, 3.10               # 同 304，图纸的起居室尺寸
     floor(x0, z0, x1, z1, "floorwood"), A.torn_ceiling(x0, z0, x1, z1, H, "ceilwet", [(-.4, .7, .5, .35)])
     N, S, W, E = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
     I.wall(N, 6.8, H, "paperolive", [(1.7, 1.4, 1.3, "window", .95, .2, "curtain", 4), (5.6, .85, 2.05, "wood")]), I.wall(S, 6.8, H, "paperolive"), I.wall(W, 5.4, H, "paperolive"), I.wall(E, 5.4, H, "paperolive", [(4.3, .95, 2.1, "wood", "301", 1)])
