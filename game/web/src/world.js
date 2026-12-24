@@ -21,8 +21,8 @@ const loadTex = (url, data) => new Promise((ok, no) => loader.load(url, (t) => {
 function ambient(img) {
   const c = document.createElement('canvas'), s = document.createElement('canvas'); s.width = 32; s.height = 18; c.width = 32; c.height = 18; const x = s.getContext('2d'), y = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 32, 18);
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { y.globalAlpha = 1 / (1 + (i + 2) * 5 + j + 2); y.drawImage(s, i * 0.9, j * 0.9); }
-  const d = y.getImageData(0, 0, 32, 18).data, m = [0, 0, 0]; let n = 0; for (let k = 0; k < d.length; k += 4) if ((k / 4 / 32 | 0) > 5) { for (let q = 0; q < 3; q++) m[q] += Math.pow(d[k + q] / 255, 2.2); n++; }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return { tex: t, mean: new THREE.Vector3(...m.map((v) => v / n)) };
+  const d = y.getImageData(0, 0, 32, 18).data, m = [0, 0, 0]; let n = 0, side = 0, sum = 0; for (let k = 0; k < d.length; k += 4) { const l = Math.pow((d[k] + d[k + 1] * 2 + d[k + 2]) / 1020, 4); side += l * ((k / 4 % 32) / 15.5 - 1); sum += l; } for (let k = 0; k < d.length; k += 4) if ((k / 4 / 32 | 0) > 5) { for (let q = 0; q < 3; q++) m[q] += Math.pow(d[k + q] / 255, 2.2); n++; }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return { tex: t, side: sum ? side / sum : 0, mean: new THREE.Vector3(...m.map((v) => v / n)) };
 }
 
 /** Helpers handed to a room's build(). Everything solid also registers a collider. */
@@ -37,7 +37,7 @@ class Kit {
   }
   /** Trunk and typewriter: item box on the right, save on the left. */
   trunk(x, z, ry = 0) { const m = trunkModel(); m.position.set(x, this.w.floorY(x, z), z); m.rotation.y = ry; this.scene.add(m, contact(x, m.position.y, z, 0.95)); this.solid(x, z, 0.92, 0.50, 0.7, ry); }
-  ambient(sky, ground, i) { this.scene.add(new THREE.HemisphereLight(sky, ground, i)); }
+  ambient(sky, ground, i) { const l = new THREE.HemisphereLight(sky, ground, i); this.scene.add(l); return l; }
 }
 
 /** A four-pointed star, for the wink of light off something worth picking up. */
@@ -69,7 +69,7 @@ export class World {
     (async () => { for (const r of next) for (const k of of(r)) { if (this.id !== id && this.id !== undefined && !this.hold) { await new Promise((q) => setTimeout(q, 60)); } await this.fetch(k); } })();
   }
   load(id, state) {
-    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null; this.camAge = 9; this.guide = null; this.pin = null;
+    this.id = id; this.def = ROOMS[id]; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#000'); this.scene.fog = new THREE.Fog('#000', 3, 50); this.live = 0; this.cols = []; this.flicker = []; this.items = {}; this.cam = null; this.camAge = 9; this.guide = null; this.pin = null; this.key = this.stock = null;
     const k = (this.kit = new Kit(this, this.scene)); this.def.build(k, state);
     const q = (this.plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), plateMat())); q.frustumCulled = false; q.renderOrder = -1000; this.scene.add(q);
     if (!this.def.catchers) this.floorCatcher(...this.def.bounds); for (const [x0, z0, x1, z1, y] of this.def.catchers ?? []) { const s = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.rotation.x = -Math.PI / 2; s.position.set((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2); s.receiveShadow = true; this.scene.add(s); }
@@ -80,17 +80,19 @@ export class World {
     this.buildNav(); settle(this, this.def); if (this.def.live) this.mock();
   }
   /** A room nobody has photographed yet: floor, walls, furniture and door frames as plain solids. */
+  /** The height of the ground, down to the bed of a sunk basin. */
+  bedY(x, z) { const C = this.def.basin; return C && Math.hypot((x - C.x) / (C.a + 0.45), (z - C.z) / (C.b + 0.45)) < 1 ? C.bed - 0.02 : this.floorY(x, z); }
   mock() {
     const d = this.def, [x0, z0, x1, z1] = d.bounds, tone = ['#6b5a44', '#4c5560', '#7a7466', '#5e4a3a', '#4e564c', '#46523c', '#3c5a66', '#74807a', '#8c9494'][d.zone], m = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.02 }), wall = m(tone), low = m('#5a4c3a'), add = (g, q, x, y, z, ry = 0) => { const s = new THREE.Mesh(g, q); s.position.set(x, y, z); s.rotation.y = ry; s.receiveShadow = true; this.scene.add(s); return s; };
-    const n = Math.ceil((x1 - x0) / 0.5), k = Math.ceil((z1 - z0) / 0.5), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, k); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.floorY(p.getX(i), p.getZ(i))); g.computeVertexNormals(); add(g, m(new THREE.Color(tone).multiplyScalar(0.55)), 0, 0, 0); const grid = new THREE.GridHelper(Math.max(x1 - x0, z1 - z0) + 1, Math.ceil(Math.max(x1 - x0, z1 - z0)) + 1, '#1c1c1c', '#1c1c1c'); grid.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2); grid.material.transparent = true; grid.material.opacity = 0.35; if (d.open) this.scene.add(grid);
-    for (const c of this.cols.slice(0, -4)) { const h = Math.min(c.h, 2.7), y = this.floorY(c.x, c.z); add(new THREE.BoxGeometry(c.hw * 2, h, c.hd * 2), c.h > 1.3 ? wall : low, c.x, y + h / 2, c.z, Math.atan2(c.s, c.c)); }
+    const n = Math.ceil((x1 - x0) / 0.5), k = Math.ceil((z1 - z0) / 0.5), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, k); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.bedY(p.getX(i), p.getZ(i))); g.computeVertexNormals(); add(g, m(new THREE.Color(tone).multiplyScalar(0.55)), 0, 0, 0); const grid = new THREE.GridHelper(Math.max(x1 - x0, z1 - z0) + 1, Math.ceil(Math.max(x1 - x0, z1 - z0)) + 1, '#1c1c1c', '#1c1c1c'); grid.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2); grid.material.transparent = true; grid.material.opacity = 0.35; if (d.open) this.scene.add(grid);
+    for (const c of this.cols.slice(0, -4)) { if (d.basin && Math.abs(c.x - d.basin.x) < c.hw && Math.abs(c.z - d.basin.z) < c.hd) continue; const h = Math.min(c.h, 2.7), y = this.floorY(c.x, c.z); add(new THREE.BoxGeometry(c.hw * 2, h, c.hd * 2), c.h > 1.3 ? wall : low, c.x, y + h / 2, c.z, Math.atan2(c.s, c.c)); }
     for (const [x, z, w, l] of [[(x0 + x1) / 2, z0 - 0.06, x1 - x0 + 0.2, 0.1], [x0 - 0.06, (z0 + z1) / 2, 0.1, z1 - z0], [x1 + 0.06, (z0 + z1) / 2, 0.1, z1 - z0]]) add(new THREE.BoxGeometry(w, 2.7, l), wall, x, 1.35, z);
     const door = m('#3a2616', 0.6), frame = m('#b09a6c', 0.5); for (const q of d.doors) { const s = q.at[1] > z1 - 0.4 && d.open, y = this.floorY(...q.at); if (s) add(new THREE.BoxGeometry(1.1, 0.02, 0.3), frame, q.at[0], y + 0.02, q.at[1]); else { add(new THREE.BoxGeometry(1.2, 2.15, 0.1), frame, q.at[0], y + 1.07, q.at[1], q.yaw); add(new THREE.BoxGeometry(1.0, 2.02, 0.16), door, q.at[0], y + 1.01, q.at[1], q.yaw); } }
     const mark = m('#6f7f86', 0.4); for (const s of d.spots) if (!s.x && s.x !== 0 && !s.bare) add(new THREE.BoxGeometry(0.34, 0.8, 0.24), mark, s.at[0], this.floorY(...s.at) + 0.4, s.at[1], Math.atan2((x0 + x1) / 2 - s.at[0], (z0 + z1) / 2 - s.at[1]));
   }
   /** Shadows on a floor with steps and slopes: a fine sheet laid over floorY. */
   floorCatcher(x0, z0, x1, z1) {
-    const n = Math.ceil((x1 - x0) / 0.2), m = Math.ceil((z1 - z0) / 0.2), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, m); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.floorY(p.getX(i), p.getZ(i)) + 0.02); g.computeVertexNormals();
+    const n = Math.ceil((x1 - x0) / 0.2), m = Math.ceil((z1 - z0) / 0.2), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, m); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.bedY(p.getX(i), p.getZ(i)) + 0.02); g.computeVertexNormals();
     const s = new THREE.Mesh(g, overlay(new THREE.ShadowMaterial({ opacity: 0.68, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }))); s.receiveShadow = true; this.scene.add(s);
   }
   /** Dim or restore the picture; light parts of it by depth (four strips along z). */
@@ -172,6 +174,12 @@ export class World {
   // ---- cameras
   /** How well a camera shows someone standing there: what the pre-computed grid says (0 to 8 parts of the body visible), a bonus where the
    *  camera is meant to be used, and a bonus for the one already running so that the picture does not flicker between two. */
+  /** A room that came without lamps takes its light from its own photograph: the colour from the mean of the picture, the side it falls from where the picture is brightest; one of them throws a shadow. */
+  relight({ mean, side }) {
+    const c = new THREE.Color(mean.x, mean.y, mean.z), top = Math.max(c.r, c.g, c.b, 1e-4), tone = c.multiplyScalar(1 / top).lerp(new THREE.Color('#ffffff'), 0.42), e = new THREE.Vector3(), u = new THREE.Vector3(), b = new THREE.Vector3(); this.camera.updateMatrixWorld(); this.camera.matrixWorld.extractBasis(e, u, b); b.y = 0; b.normalize();
+    if (!this.key) { const k = (this.key = new THREE.DirectionalLight('#fff', 1)); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.bias = -0.0006; k.shadow.normalBias = 0.03; k.shadow.radius = 5; Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 16 }); this.scene.add(k, k.target); }
+    this.key.from = new THREE.Vector3(0, 1.5, 0).addScaledVector(e, Math.max(-1, Math.min(1, side * 2.4)) || 0.4).addScaledVector(b, 0.25).normalize(); this.key.color.copy(tone); this.key.intensity = 2.9; this.fill.color.copy(tone); this.fill.intensity = 0.55; for (const [l, i] of this.stock) { l.color.copy(tone); if (l.groundColor) l.groundColor.copy(tone).multiplyScalar(0.35); l.intensity = i; }
+  }
   camScore(c, p, at) { if (c.eye && !c.zone) return this.frames(c, p) + (c === this.cam ? 1.2 : 0); const v = VIS[FLOW.rooms[this.id].old]?.[c.plate], z = c.zone, home = z && p.x >= z[0] && p.z >= z[1] && p.x <= z[2] && p.z <= z[3]; return (v ? +v[at] || 0 : home ? 8 : 0) + (home ? 3 : 0) + (c === this.cam ? 2.5 : 0); }
   /** The same judgement worked out on the spot, for rooms without a grid: head and feet in the frame, nothing tall in between, not too far. */
   frames(c, p) {
@@ -189,7 +197,7 @@ export class World {
   setCam(c) {
     this.cam = c; this.camAge = 0;
     const p1 = this.plates[c.plate], { c: col, d, j } = PLATES[c.plate] && !(c.eye && this.def.live) ? p1 : { j: c.eye }; this.aim(j); if (!col && j === c.eye) { this.plate.visible = false; this.look = null; this.scene.fog.color.set('#07090a'); return true; } if (!col) { this.plate.visible = false; this.look = null; this.fetch(c.plate).then(() => this.cam === c && this.setCam(c)); return true; }
-    const u = this.plate.material.uniforms; this.plate.visible = true; u.map.value = col; u.depth.value = d; u.zn.value = j.near; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1);
+    const u = this.plate.material.uniforms; this.plate.visible = true; u.map.value = col; u.depth.value = d; u.zn.value = j.near; p1.amb ??= ambient(col.image); this.look = { plate: col, ...p1.amb }; this.scene.fog.color.setRGB(p1.amb.mean.x * 1.1, p1.amb.mean.y * 1.1, p1.amb.mean.z * 1.1); if (this.stock) this.relight(p1.amb);
     return true;
   }
   /** Put the live camera where the photograph was taken from. */
@@ -198,6 +206,7 @@ export class World {
     if (j.pos) { this.camera.position.set(...j.pos); this.camera.up.set(0, 1, 0); this.camera.lookAt(...j.look); this.camera.scale.set(1, 1, 1); } else new THREE.Matrix4().set(...j.matrix.flat()).premultiply(toThree).decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
     this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(true);
     const u = this.plate?.material.uniforms; if (u) { const t = Math.tan(this.camera.fov * Math.PI / 360); this.camera.matrixWorld.extractBasis(u.rx.value, u.ry.value, u.rz.value); u.rx.value.multiplyScalar(t * ASPECT); u.ry.value.multiplyScalar(t); u.rz.value.negate(); u.eye.value.copy(this.camera.position); }
+    if (this.key?.visible) { const f = this.focus ?? this.fill.target.position; this.key.target.position.copy(f); this.key.position.copy(f).addScaledVector(this.key.from, 7); }
     this.fill.position.copy(this.camera.position); this.camera.getWorldDirection(this.fill.target.position).add(this.camera.position);
   }
   tick(dt, t) { this.glints(dt); for (const f of this.flicker) { f.t -= dt; if (f.t < 0) { f.t = Math.random() < 0.85 ? 0.05 + Math.random() * 0.1 : 1 + Math.random() * 3; f.l.intensity = f.base * (f.t > 0.5 ? 1 : 0.25 + Math.random() * 0.8); } } this.def.tick?.(this, dt, t); }
@@ -223,7 +232,7 @@ export class Post {
           fg *= clamp(pow((la + 0.012) / (lm + 0.012), 0.38), 0.62, 1.45); fg *= mix(vec3(1.0), clamp(A / (la + 0.004), 0.55, 1.45), 0.24); fg = mix(vec3(dot(fg, LU)), fg, 0.84);
           fg = film(fg * 1.34);
           float w = 0.0; for (int i = 0; i < 8; i++) { float k = float(i) * 0.785398; w += texture2D(map, uv + vec2(cos(k), sin(k)) * px * 5.0).a; } w = 1.0 - w / 8.0;
-          fg = mix(fg, A * 1.15, 0.045) + A * w * 0.55; vec2 q = uv * 2.0 - 1.0; fg *= 1.0 - 0.32 * pow(clamp(dot(q, q) * 0.5, 0.0, 1.0), 1.3);
+          fg = mix(fg, A * 1.15, 0.045) + A * w * 0.28; vec2 q = uv * 2.0 - 1.0; fg *= 1.0 - 0.32 * pow(clamp(dot(q, q) * 0.5, 0.0, 1.0), 1.3);
           return vec4(mix(min(m.rgb, bg * 1.02 + 0.02), fg, a), a); }
         void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec4 s = shot(vUv); vec3 k = s.rgb; if (s.a < 0.004) { vec2 o = c * r2 * 0.006; k.r = texture2D(map, vUv + o).r; k.b = texture2D(map, vUv - o).b; }
           k *= 1.0 - 0.35 * r2; k = mix(k, k * vec3(1.0, 0.25, 0.2) + vec3(0.10, 0.0, 0.0), hurt * smoothstep(0.05, 0.5, r2) );

@@ -180,9 +180,14 @@ def amats():
     LK.materials()
     if "qwater" not in MATS:
         K.wet("qwater", (.008, .040, .042), .03, .22, 2.2), K.wet("qmurk", (.020, .034, .016), .05, .30, 2.6), plain("qsand", (.34, .29, .19), .95), plain("qrock", (.10, .11, .10), .9), plain("qkelp", (.03, .10, .035), .55), plain("qkelp2", (.12, .10, .02), .55), plain("qbone", (.55, .49, .36), .65), plain("qrope", (.45, .40, .30), .9), plain("qorange", (.62, .13, .02), .5), plain("qsurf", (.25, .75, .75), .3, emit=1.0)
+        for name, tint, haze in (("qpane", (.90, .96, .97), .03), ("qpaneT", (.60, .88, .86), .05)):    # one sheet of glass, the same from both sides
+            m, n = kit.new_mat(name)
+            f = n.math("ADD", haze, n.math("MULTIPLY", n.math("POWER", n.new("ShaderNodeLayerWeight", {"Blend": .5}).outputs["Facing"], 4.0), .45))
+            n.surface(n.new("ShaderNodeMixShader", {0: f, 1: n.new("ShaderNodeBsdfTransparent", {"Color": (*tint, 1)}).outputs[0], 2: n.new("ShaderNodeBsdfGlossy", {"Roughness": .05, "Color": (.9, .95, 1, 1)}).outputs[0]}))
+        plain("qmist", (.045, .062, .085), .9, emit=1.6)
         plain("solemud", (.11, .075, .045), .7), plain("qcopper", (.45, .18, .07), .3, 1.0), plain("qgreenlamp", (.1, 1, .4), .4, emit=9), plain("qredlamp", (1, .05, .03), .4, emit=9)
         kit.textured("qbrick", "red_brick_03", 1.8, (.40, .34, .30)), I.polished("qtile", "blue_floor_tiles_01", 1.4, (.50, .66, .68), (.08, .4), .3)
-        for n, e in (("qa_deep", .75), ("qa_fog", .8)):
+        for n, e in (("qa_deep", .75), ("qa_fog", 2.4)):
             I.printed(n, n + ".jpg", .9, .4, emit=e)
         I.printed("qa_curve", "qa_curve.jpg", .8, .85), I.printed("qa_mural", "qa_mural.jpg", .7, .75), I.printed("qa_deepd", "qa_deep.jpg", .9, .3, emit=.28)
 
@@ -220,7 +225,7 @@ def wall_tank(F, w, h=1.5, sill=.85, d=.9, lit=1.0, kind=0, label=None):
     for s in (-1, 1):
         a, b = sorted((s * w / 2, s * (w / 2 + .12)))
         box(F, (a, -d, sill), (b, 0, sill + h), MATS["mdark"]), box(F, (a - .01, -d - .03, sill), (b + .01, -d + .05, sill + h), MATS["mgold"], .01)
-    quad(F @ T((0, -.03, sill + h / 2)), w, h, "qa_deep" if lit > .3 else "qa_deepd"), box(F, (-w / 2, -d + .02, sill + .004), (w / 2, -.02, sill + .07), MATS["qsand"]), box(F, (-w / 2, -d + .02, sill), (w / 2, -d + .035, sill + h), MATS["lglassT"])
+    quad(F @ T((0, -.03, sill + h / 2)), w, h, "qa_deep" if lit > .3 else "qa_deepd"), box(F, (-w / 2, -d + .02, sill + .004), (w / 2, -.02, sill + .07), MATS["qsand"]), box(F, (-w / 2, -d + .02, sill), (w / 2, -d + .035, sill + h), MATS["qpaneT"])
     r = random.Random(int(w * 100) + kind)
     for i in range(int(w * 2.2)):
         p = F @ Vector((r.uniform(-w / 2 + .15, w / 2 - .15), r.uniform(-d + .22, -.2), 0))
@@ -347,7 +352,7 @@ def room_hall():
     for k in range(6):
         box(at(0, 0, H - .06, k * 30), (-2.0, -.025, 0), (2.0, .025, .05), MATS["miron"])
     # the round tank in the middle: rocks, weed, light, nothing alive
-    lathe(at(0, .3), [(0, 0), (2.05, 0), (2.05, .42), (1.75, .46), (1.75, .74), (1.62, .78), (0, .78)], MATS["mdark"], 48), lathe(at(0, .3), [(1.60, .78), (1.60, 3.30)], MATS["lglassT"], 48), lathe(at(0, .3), [(0, 3.28), (1.70, 3.28), (1.76, 3.36), (1.70, 3.62), (1.2, 3.74), (0, 3.74)], MATS["mgold"], 48), lathe(at(0, .3), [(1.66, .76), (1.70, .80), (1.66, .84), (1.58, .84)], MATS["mgold"], 48)
+    lathe(at(0, .3), [(0, 0), (2.05, 0), (2.05, .42), (1.75, .46), (1.75, .74), (1.62, .78), (0, .78)], MATS["mdark"], 48), lathe(at(0, .3), [(1.60, .78), (1.60, 3.30)], MATS["qpaneT"], 48), lathe(at(0, .3), [(0, 3.28), (1.70, 3.28), (1.76, 3.36), (1.70, 3.62), (1.2, 3.74), (0, 3.74)], MATS["mgold"], 48), lathe(at(0, .3), [(1.66, .76), (1.70, .80), (1.66, .84), (1.58, .84)], MATS["mgold"], 48)
     lathe(at(0, .3), [(0, .80), (1.52, .80)], MATS["qsand"], 32), lathe(at(0, .3), [(0, 3.20), (1.5, 3.20)], MATS["qsurf"], 32)
     for k in range(14):
         a, q = rnd.uniform(0, 6.28), rnd.uniform(0, .55)
@@ -457,7 +462,7 @@ def room_shop():
             if rnd.random() < full:
                 c, k = M @ T((-w / 2 + .08 + i * .13, rnd.uniform(-.05, .05), 0)), rnd.randrange(4)
                 if k == 0:                                                       # snow globe with a tiny fish
-                    cylinder(c, .04, .025, MATS["mahogany"], n=16), lathe(c @ T((0, 0, .025)), [(.030, 0), (.044, .03), (.036, .065), (0, .082)], MATS["lglassT"], 16), box(c, (-.015, -.004, .05), (.015, .004, .065), MATS["mcE"], .003)
+                    cylinder(c, .04, .025, MATS["mahogany"], n=16), lathe(c @ T((0, 0, .025)), [(.030, 0), (.044, .03), (.036, .065), (0, .082)], MATS["qpaneT"], 16), box(c, (-.015, -.004, .05), (.015, .004, .065), MATS["mcE"], .003)
                 elif k == 1:
                     lathe(c, [(0, 0), (.036, 0), (.038, .095), (.033, .095), (.031, .01), (0, .01)], MATS[rnd.choice(("mwhite", "mteal", "mcB"))], 16)
                 elif k == 2:
@@ -503,7 +508,7 @@ def room_tunnel():
     for k in range(10):
         z0, z1 = k * 1.5, k * 1.5 + 1.5
         n = len(prof)
-        o = mesh("vault", [(x, -z, y) for z in (z0, z1) for x, y in prof], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], Matrix(), MATS["lglassT"], False)
+        o = mesh("vault", [(x, -z, y) for z in (z0, z1) for x, y in prof], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], Matrix(), MATS["qpaneT"], False)
     for k in range(11):
         z = min(k * 1.5, L)
         tube([V3(x * .985, y if y else 0, z) for x, y in prof], .045 if k % 2 else .06, MATS["miron"])

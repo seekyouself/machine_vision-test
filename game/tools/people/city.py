@@ -77,6 +77,14 @@ def fall_hair(s, n=300, length=.5, seed=1, width=.010, low=0, lift=.004, part=.0
     def fix(v, M, N_): y = (v - s.at)[:, 1] / g; a = ss(-.02, -.16, y); M[:] = 0; M[:, N_.index('head')] = 1 - a; M[:, N_.index('chest')] = a * ss(-.06, -.24, y); M[:, N_.index('neck')] = a * (1 - ss(-.06, -.24, y))
     s.fig.add('hair', np.concatenate(V), np.concatenate(F), 1e9, None, bone=None, attrs=dict(n=np.concatenate(N), uv=np.concatenate(U)), hair=True); s.fig.parts[-1]['wfix'] = fix
 
+def lining(s, col, dark=None, keep=None, seed=3):
+    """What little of the body can be seen under an arm that is lifted is painted like the shirt, not like skin. keep: where the cloth is (default everywhere)."""
+    c = pt.cloth(col, dark, dirt=.4, wear=.1, seed=seed); sk = {a: b for a, b in s.bodypart['sk'].items() if a in ('base', 'dead', 'veins', 'rot', 'seed', 'blood_')}; base = getattr(s, 'bodypaint', None) or pt.skin(wounds=s.bodypart['wounds'], **sk)
+    def f(q):
+        z = c(dict(q, rest=q['P']))
+        if keep is None: return z
+        a = base(q); k = ss(.0, .010, keep(q['P'])); return dict(col=mix(a['col'], z['col'], k), rough=a['rough'] + (z['rough'] - a['rough']) * k, h=a['h'] * (1 - k))
+    s.bodypaint = f
 def coat(s, hem, colour, dark, gap=.012, lapel=True, r=.200, arm='LR', tear=0, holes=(), bloods=0, gore_at=(), waist=1.02, tris=6200, grow=.042, name='coat'):
     """A long coat worn open: cut from a shell that hangs from the waist, draped over whatever is below it, with lapels turned out of its own front."""
     H = s.h; W = s.w; Y = lambda y: y * H; B2 = skirtfield(s, hem - .06, r * W, front=1.0); sh0 = s.shell; s.shell = lambda off, k_, it=6, step=2, base=None: sh0(off, k_, it, step, B2)
@@ -146,6 +154,7 @@ def cleaner(out, res):
         fd.add(lambda X, Y_, Z: smax(np.abs(bh(X, Y_, Z) - .010) - .004, np.maximum(np.abs(Y_ - at[1] - .062) - .058, at[2] + .020 - Z), .006), lo, hi, k=0)
         for e in E:                                                                            # two flat round panes in rims
             c = P([e[0] * 1.02, e[1] - .001, e[2] + .024]); d = unit(P([np.sign(e[0]) * .22, -.02, 1])); fd.cap(c - d * .016, c, .0265, .0255, k=.004); fd.cap(c - d * .002, c + d * .0035, .0275, .0275, k=.001); fd.cap(c + d * .002, c + d * .012, .0225, .0225, k=.0005, sub=True)
+        n = s.H.lm[1] + at; fd.ell(n + [0, .004, -.006], [.024, .026, .022], k=.010)
         m = s.H.lm[13] + at; fd.cap(m + [0, -.004, -.010], m + [0, -.012, .024], .026, .0235, k=.010); fd.cap(m + [0, -.012, .022], m + [0, -.014, .034], .0205, .0200, k=.001)
         for q in (1, -1): a = m + [q * .034, -.010, .000]; d = unit(P([q * .75, -.25, .60])); fd.cap(a, a + d * .020, .020, .020, k=.008); fd.cap(a + d * .020, a + d * .046, .0305, .0305, k=.001); fd.cap(a + d * .044, a + d * .052, .024, .024, k=.001)
         for y in (.045, .100): fd.add(lambda X, Y_, Z, y=y: np.maximum(np.maximum(np.abs(bh(X, Y_, Z) - .0095) - .0022, np.abs(Y_ - at[1] - y - .10 * (Z - at[2])) - .008), Z - at[2] - .03), lo, hi, k=0)
@@ -155,7 +164,7 @@ def cleaner(out, res):
         for i in range(72): a = i / 72 * 2 * np.pi; z = np.cos(a); y = .006 + .030 * ss(-.02, .07, z * .126) - .052 * ss(.03, -.06, z * .126); r_ = np.sqrt(max(0, 1 - (y / .124) ** 2)); q = c + [np.sin(a) * .1035 * r_, y, z * .1275 * r_]; fd.cap(q, q + [.0001, 0, 0], .0042, .0042, k=.002)
         for q in (1, -1): brick(fd, c + [q * .102, -.012, .004], [.006, .012, .036], .003); fd.cap(c + [q * .100, -.030, .0], c + [q * .082, -.112, .030], .0045, .0045, k=.001, sq=(.5, 1.6))
         brick(fd, c + [0, .062, .112], [.022, .017, .010], .003); fd.cap(c + [-.0815, -.112, .030], c + [0, -.126, .062], .004, .004, k=.001); fd.cap(c + [.0815, -.112, .030], c + [0, -.126, .062], .004, .004, k=.001)
-    s.gear('helmet', helmet, pt.leather('#202427', .58, wear=.75, dirt=.35), 2000, .0020, lo=lo - .02, hi=hi + .02, bone='head', dens=1.5); s.fig.meta = dict(hair='#241c16'); s.finish(out, res=res)
+    s.gear('helmet', helmet, pt.leather('#202427', .58, wear=.75, dirt=.35), 2000, .0020, lo=lo - .02, hi=hi + .02, bone='head', dens=1.5); s.fig.meta = dict(hair='#241c16'); lining(s, '#2b2f32', '#191b1d'); s.finish(out, res=res)
 
 def ring(s, k='L', col='#c49a3c', small=None):
     """A wedding ring on the third finger."""
@@ -187,7 +196,7 @@ def kane2(out, res):
     kane_grown('kane2', out, res, 1.13, 1.17, (1.0, 1.30), (1.05, 2.25), (1.05, 1.85), (0, .7), .38, 'L', items, .03, lambda s: [(along(s, 'R', .0, (.05, .02, .06)), .11)])
 def kane3(out, res):
     items = lambda s: [(along(s, 'R', .0, (-.02, .05, .02)), .13), (along(s, 'R', .3, (-.05, 0, .06)), .10), (along(s, 'R', .7, (.04, 0, -.06)), .10), (along(s, 'R', 1.1, (-.05, 0, .05)), .09), (along(s, 'R', 1.5, (.03, 0, .06)), .085), (P([-.10, 1.49 * s.h, .035]), .085), (P([-.055, 1.60 * s.h, -.050]), .055), (P([-.12, 1.30 * s.h, .13]), .085), (P([-.05, 1.34 * s.h, -.15]), .10), (along(s, 'L', .1, (.03, .02, .02)), .065), (P([.03, 1.47 * s.h, .055]), .045)]
-    kane_grown('kane3', out, res, 1.18, 1.24, (1.04, 1.46), (1.34, 2.85), (1.22, 2.35), (.35, 1.0), .52, '', items, .20, lambda s: [(along(s, 'R', .0, (.06, .02, .06)), .16), (P([-.10, 1.28 * s.h, .15]), .12), (P([-.03, 1.30 * s.h, -.17]), .13), (P([.10, .80 * s.h, .14]), .07)])
+    kane_grown('kane3', out, res, 1.18, 1.24, (1.04, 1.46), (1.34, 2.85), (1.22, 2.35), (.35, 1.0), .52, '', items, .20, lambda s: [(along(s, 'R', .0, (.06, .02, .06)), .16), (P([-.10, 1.28 * s.h, .15]), .12), (P([-.03, 1.30 * s.h, -.17]), .13)])
 
 def police(s, seed=71, torn=.05):
     """What is left of the uniform below the belt: navy trousers with a stripe, duty belt, boots."""
@@ -246,7 +255,7 @@ def reaper(out, res):
 
 def reaper3(out, res):
     pt.EAR = 1; H, W = 1.33, 1.48; s = Person('reaper3', h=H, w=W, reach=(1.26, 1.04), hip=1.12, torso_=dict(prof='man', bulk=1.42, trap=2.2), limbs_=dict(arm=(2.95, 1.72), leg=1.32, muscle=1.18), head=dict(width=1.07, moves=CAP, lids=(-.14, .02), eye=.95, neck=2.0, gape=0), grow_head=1.10, hand_=dict(a=(2.35, 1.55), curl=(.35, .4), claw=(1.0, .15), bony=(.5, .2)), palm=(2.0, 1.5), cell=.0064); at = s.at; g = s.g; C = lambda x, y, z: P([x, y * H, z])
-    it = [(along(s, 'L', -.05, (-.03, .10, .02)), .17), (along(s, 'L', .30, (.05, 0, .08)), .13), (along(s, 'L', .65, (.05, 0, -.09)), .12), (along(s, 'L', 1.15, (.03, 0, .09)), .11), (along(s, 'L', 1.55, (-.03, 0, -.08)), .10), (C(.16, 1.50, .01), .13), (C(.20, 1.33, .15), .13), (C(.16, 1.36, -.18), .15), (C(.20, 1.12, .12), .12), (C(.18, 1.02, -.08), .11), (at + P([.075, .10, -.02]) * g, .055), (at + P([.060, .03, -.04]) * g, .060)]
+    it = [(along(s, 'L', -.05, (-.03, .10, .02)), .17), (along(s, 'L', .30, (.05, 0, .08)), .13), (along(s, 'L', .65, (.05, 0, -.09)), .12), (along(s, 'L', 1.15, (.03, 0, .09)), .11), (along(s, 'L', 1.55, (-.03, 0, -.08)), .10), (C(.16, 1.50, .01), .13), (C(.20, 1.33, .15), .13), (C(.16, 1.36, -.18), .15), (C(.20, 1.12, .12), .12), (C(.18, 1.02, -.08), .11), (at + P([.055, -.035, -.045]) * g, .062)]
     disp, paint_ = grown(s, it, 73, '#93857a', claws='L', blood_=.15, c1='#74211a'); s.skins(body_disp=disp, base='#978a7e', dead=.9, lips='#4a3632', hair='#57554f', scalp=.5, brow=1, rot=.6, veins=1, seed=73, stubble=.3, tris=(6500, 2400, 11000), head_dens=2.6); s.eyes(dead=1); ages(s, 1.2); crew(s, 1000, .009, 71, thin=.8); s.fig.meta = dict(hair='#6a6861'); paint_()
     if only_face(s, out, res): return
     police(s, 73, .10); jawguard(s); needle(s)
@@ -298,7 +307,7 @@ def mei_clothes(s):
 def nora_clothes(s):
     H = s.h; W = s.w; at = s.at; Y = lambda y: y * H; B2 = skirtfield(s, .40, .172); sh0 = s.shell; s.shell = lambda off, k_, it=6, step=2, base=None: sh0(off, k_, it, step, B2); kt = s.keep_top(.42, .43, neck=.088, front=.28); keep = lambda v: np.where((v[:, 1] < Y(.96)) & (np.abs(v[:, 0]) < .220), v[:, 1] - Y(.42), kt(v))
     def pat(q, c): R = q['rest']; d = np.hypot(((R[:, 0] + (np.floor(R[:, 1] / .034) % 2) * .017) % .034) - .017, (R[:, 1] % .034) - .017); c = mix(c, hexc('#5f7f8c'), ss(.0040, .0030, d) * .45); b = (R[:, 2] < 0) * np.exp(-(R[:, 0] / .0016) ** 2); hem = np.exp(-((R[:, 1] / H - .445) / .0012) ** 2); return mix(c, c * .45, np.maximum(b, hem * .5)), -(b + hem * .5) * .001
-    s.garment('gown', .018, keep, pt.cloth('#b3bcb8', '#6d7876', dirt=.60, wear=.15, pattern=pat, gore_at=[(P([.07, .93 * H, .12]), .07), (along(s, 'R', 1.0), .06)], seed=9), 5200, pin=lambda v: ss(.026, 0, s.neckring(v, .088, .02, .28)) * .9, grow=.095, bend=.16, frames=34, tear=.035, spread=.075); s.shell = sh0
+    s.garment('gown', .018, keep, pt.cloth('#b3bcb8', '#6d7876', dirt=.60, wear=.15, pattern=pat, gore_at=[(P([.07, .93 * H, .12]), .07), (along(s, 'R', 1.0), .06)], seed=9), 5200, pin=lambda v: ss(.026, 0, s.neckring(v, .088, .02, .28)) * .9, grow=.095, bend=.16, frames=34, tear=.012, spread=.075); s.shell = sh0; lining(s, '#8f9894', '#5c6664', lambda v: keep(v) - .02)
     for k in 'LR':
         Wr, E = s.B['hand' + k][1], s.B['fore' + k][1]; u = unit(Wr - E); c = Wr - u * (.035 if k == 'L' else .09); w_ = .010 if k == 'L' else .026
         s.gear('cuff' + k, lambda fd, b, c=c, u=u, w_=w_: fd.add(lambda X, Y_, Z: np.maximum(np.abs(b(X, Y_, Z) - .003) - .0028, np.abs((X - c[0]) * u[0] + (Y_ - c[1]) * u[1] + (Z - c[2]) * u[2]) - w_), c - .06, c + .06, k=.001), pt.leather('#c9c9c0', .5, dirt=.4) if k == 'L' else gauze('#b7b3a4', .35, 3), 260, .0018, lo=c - .07, hi=c + .07)
@@ -329,7 +338,7 @@ def jason(out, res):
     def bl(fd, b, z):
         for x, w in ((-.150, .024), (.140, .030)): brick(fd, [x, Y(.965), .050], [w, .038, .034], .006); brick(fd, [x, Y(.965) + .020, .052], [w + .002, .020, .036], .005)
     belt(s, .990, .021, .024, '#141416', '#55585a', 700, bl)
-    s.finish(out, res=res)
+    lining(s, '#474b52', '#2a2d31'); s.finish(out, res=res)
 
 HARD = MASC + [(172, .30, -.05, .05, 2.4), (205, -.14, .05, -.30, 2.2), (50, .06, .10, .04, 1.6), (105, 0, -.10, .16, 1.6), (152, .0, -.10, .12, 1.6), (0, 0, -.02, -.10, .8), (17, 0, .03, -.08, .8), (61, .06, -.08, 0, .8)]
 def kane_head(**k): return dict(dict(width=.97, scale=.0099, moves=HARD, lids=(-.09, .0), eye=.97, neck=1.02), **k)
@@ -340,7 +349,7 @@ def kane(out, res):
     s = Person('kane', h=1.075, w=1.06, hip=.94, torso_=dict(prof='man', bulk=.97), limbs_=dict(arm=1.0, leg=.98), head=kane_head(), hand_=dict(a=1.05, curl=.45), palm=1.05); H = s.h; at = s.at; Y = lambda y: y * H
     s.skins(**KANE); s.eyes('#8596a0'); ages(s, 1.0); crew(s, 3600, .011, 43, thin=.25); s.fig.meta = dict(hair='#8d8f91')
     if only_face(s, out, res): return
-    kane_clothes(s); s.bodypart = None; s.finish(out, res=res)
+    kane_clothes(s); lining(s, '#3c3f46', '#24262a'); s.finish(out, res=res)
 
 def mei(out, res):
     s = Person('mei', 'f', .955, .89, head=dict(width=.965, scale=.0091, moves=FEM + [(205, .18, .08, .16, 2.0), (172, .30, -.02, 0, 2.6), (152, 0, .12, -.06, 1.6), (9, 0, 0, -.22, 1.6), (168, 0, 0, -.10, 1.0), (1, 0, .02, -.30, 1.1), (98, .10, 0, 0, .8), (50, .10, .06, .10, 1.8), (61, -.03, .02, 0, .7), (107, 0, -.06, 0, .9)], lids=(-.13, -.01), eye=1.06, neck=.80, skull=.96), hand_=dict(a=.89, curl=.45)); H = s.h; at = s.at; Y = lambda y: y * H

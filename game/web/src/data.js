@@ -102,7 +102,7 @@ export const ENEMIES = {
   alpha: { name: '低吼的那只', voice: 'growl', mutter: 'roar', hp: 900, speed: 3.6, wander: 0.8, turn: 4.6, radius: 0.36, sight: 20, reach: 1.15, swipe: 14, swipeTime: 0.6, cool: 2.0, leap: [1.6, 3.6], leapDmg: 18, poise: 120, knock: 0, short: true, pack: true, size: 1.4 },
   // blind: goes to what she last heard. Walk and she loses you; run, shoot or reload and she comes.
   nora: { name: '诺拉', voice: 'scream', mutter: 'hum', hp: 900, speed: 1.35, wander: 0.5, turn: 2.6, radius: 0.32, sight: 30, reach: 1.60, swipe: 20, swipeTime: 1.3, cool: 0.9, poise: 160, knock: 0, boss: true, blind: true, rage: {} },
-  sturgeon: { name: '古斯塔夫', voice: 'roar', mutter: 'gurgle', hp: 1200, speed: 0, wander: 0, turn: 2.4, radius: 0.62, sight: 30, reach: 3.0, swipe: 22, poise: 330, knock: 0, boss: true, pool: true, rush: true, gas: false },
+  sturgeon: { name: '古斯塔夫', voice: 'roar', mutter: 'gurgle', hp: 1200, speed: 0, wander: 0, turn: 2.4, radius: 0.62, sight: 30, reach: 3.6, swipe: 22, poise: 330, knock: 0, boss: true, pool: true, rush: true, gas: false },
 };
 
 export const PLAYER = { hp: 100, walk: 1.4, run: 3.15, back: 0.95, turn: 2.7, radius: 0.24, slots: 6, pouch: 8 };
