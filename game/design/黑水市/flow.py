@@ -97,19 +97,30 @@ basin 过滤池 旧=basin
 q_tank 主水箱大厅 新
 q_sky 侧门天桥（过渡） 新''',
 '医院':'''atrium 门诊大厅 旧=atrium
-hospital 急诊大厅 旧=hospital
+h_corr 一楼主走廊 新
+hospital 急诊抢救室 旧=hospital
+h_wait 候诊大厅 新
 h_nurse 值班护士站（存档） 新
 records 挂号和病案室 旧=records
+h_chapel 祈祷室 新
+h_rx 取药窗口 新
+h_wash 更衣和洗手间 新
+h_amb 救护车入口 新
+hstair 西楼梯 旧=hstair
+h_corr2 二楼病区走廊 新
 h_xray X光室 新
-hstair 楼梯间 旧=hstair
-ward 住院部 旧=ward
+ward 大病房 旧=ward
 pharm 药房 旧=pharm
 h_chem 化验室 新
 h_mix 配药间 新
+hstairc 西楼梯 三楼 新
 h_iso 隔离病房 新
 theatre 手术室 旧=theatre
+h_prep 消毒准备间 新
 h_dir 院长办公室 新
+h_store 地下储藏走廊 新
 morgue 停尸房 旧=morgue
+h_frig 冷藏间 新
 h_cold 冷库和巨型升降梯 新''',
 '病毒实验室':'''intake 气闸和化学淋浴 旧=intake
 shaft 中央竖井 旧=shaft
@@ -235,22 +246,39 @@ sewer basin
 basin q_tunnel <basin
 q_tank q_sky !boss_aqua
 q_sky atrium
-atrium hospital
+atrium h_corr
+atrium records
+atrium h_nurse <h_nurse
+h_corr hospital
 hospital h_nurse
-hospital records
-atrium h_xray
-hospital hstair
-hstair ward
-hstair pharm medCard
-ward h_chem medCard
+h_corr h_nurse <h_nurse
+h_corr records <records
+h_corr h_wait
+h_wait records <h_wait
+h_corr h_chapel
+h_corr h_rx
+h_corr h_wash
+h_corr h_amb
+h_corr hstair
+hstair h_corr2
+h_corr2 ward
+h_corr2 h_xray
+h_corr2 pharm medCard
+ward pharm medCard
+h_corr2 h_chem medCard
 h_chem h_mix
 h_mix pharm <h_mix
-hstair h_iso !vaccine
-h_iso theatre
-theatre h_dir
-h_dir hstair <h_dir
-hstair morgue !liftPower
-morgue h_cold !coldCode
+h_corr2 h_mix <h_mix
+h_corr2 hstairc !vaccine
+hstairc h_iso
+hstairc theatre
+theatre h_prep
+h_iso h_dir
+h_corr h_store !liftPower
+h_store morgue
+h_store h_frig
+h_frig h_cold !coldCode
+h_store h_cold <h_cold
 h_cold intake blue
 intake shaft blue
 shaft lounge
@@ -305,7 +333,7 @@ r3 ward - reagentC
 mixed h_mix reagentA,reagentB,reagentC mixed
 vaccine h_chem mixed vaccine
 liftPower h_dir vaccine liftPower
-coldCode morgue liftPower coldCode
+coldCode h_frig liftPower coldCode
 blue h_cold coldCode blue
 red voss blue red
 kstock cold red kstock

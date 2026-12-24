@@ -187,6 +187,5 @@
   "black": 0.011,
   "warm": 0.85
  },
- "py": "rooms_mall3.py",
- "look2": true
+ "py": "rooms_mall3.py"
 }

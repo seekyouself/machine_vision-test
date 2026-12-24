@@ -4,6 +4,7 @@ import bpy
 from kit import Nodes
 
 SKIP = ("blood", "bloodd", "bloodwall", "soot", "damp", "puddle", "pane", "mirror", "glass", "greenglass", "flame", "night", "corpse", "mk_", "shaft", "hole", "autoglass", "shard", "roomglow", "water", "slime", "tankglass", "roadpaint", "oil", "scorch")
+FLAT = ("blood", "drag", "puddle", "damp", "soot", "slime", "oil", "ash", "mk_", "scorch")
 # material name -> (dust, grime, fade); names not listed get the room default
 TUNE = {"floorwood": (0.4, .85, 0.2), "hallfloor": (0.4, .85, 0.2), "checker": (0.4, .9, 0.15), "concfloor": (0.25, 0.7, 0.2), "mahogany": (0.45, .8, 0.12), "marbletop": (0.4, .8, 0.1),
         "rug_red": (0.35, .8, 0.22), "rug_blue": (0.35, .8, 0.2), "runner": (0.35, .8, 0.22), "paper": (0.3, 0.6, 0.2)}
@@ -56,6 +57,9 @@ def _group():
 def weather(dust=0.6, grime=0.85, fade=0.32, tune=None):
     """Insert the decay group in front of every opaque, non-emissive Principled shader in the file."""
     g, table, done = _group(), {**TUNE, **(tune or {})}, 0
+    for o in bpy.data.objects:                                                    # flat stains must not count as cover for the corner grime: it drew their outline as a dark rectangle
+        if o.type == "MESH" and len(o.data.polygons) < 9 and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith(FLAT):
+            o.visible_shadow = False
     for m in bpy.data.materials:
         base = m.name.split(".")[0]
         if not m.use_nodes or not m.users or base.startswith(SKIP) or base in table and table[base] is None:

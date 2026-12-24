@@ -15,9 +15,6 @@ COLD, MOON, WARM, SODIUM, RED, GREEN = (.80, .90, 1), (.64, .78, 1), (1, .80, .5
 
 def rig(rid, V3):
     """Turns the even light of a finished set down and puts the key lights in."""
-    for o in bpy.data.objects:                                                    # flat stains must not count as cover for the grime in corners: it drew their outline as a dark rectangle
-        if o.type == "MESH" and len(o.data.polygons) < 9 and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith(("blood", "drag", "puddle", "damp", "soot", "slime", "oil", "ash", "mk_", "scorch", "hand")):
-            o.visible_shadow = False
     s = L2.get(rid)
     if not s:
         return

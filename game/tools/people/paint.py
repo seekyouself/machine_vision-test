@@ -85,7 +85,7 @@ def skin(H=None, claw=None, base='#b98a6e', dead=0, lips='#8f4f48', hair='#2b1a1
 MAT = dict(none=0, skin=1, plain=2, denim=3, knit=4, canvas=5, leather=6, metal=7)          # tiles of detail.py; the game gives each its own grain and gloss
 def mat_of(name):
     """For painters that do not say what they paint."""
-    k = name.lower(); return 0 if k in ('dog', 'eye', 'teeth', 'lash', 'hair', 'brow') else 1 if k.startswith(('head', 'hand', 'body', 'small', 'sturgeon', 'arm', 'stump', 'growth', 'item', 'gut', 'tent', 'spike', 'claw', 'maw')) else 6 if k.startswith(('boot', 'belt', 'strap', 'holster', 'knee', 'shoe', 'gear', 'mask', 'vest', 'glove', 'pouch', 'sole')) else 2
+    k = name.lower(); return 0 if k in ('dog', 'eye', 'teeth', 'lash', 'hair', 'brow') else 1 if k.startswith(('head', 'hand', 'body', 'small', 'sturgeon', 'arm', 'stump', 'growth', 'shell', 'item', 'gut', 'tent', 'spike', 'claw', 'maw')) else 6 if k.startswith(('boot', 'belt', 'strap', 'holster', 'knee', 'shoe', 'gear', 'mask', 'vest', 'glove', 'pouch', 'sole')) else 2
 EAR = 0                                                                                 # 1: the hair is cut round the ear (clipped heads)
 def scalp_mask(p, H, low=0):
     """1 where head hair grows."""

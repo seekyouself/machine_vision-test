@@ -51,16 +51,27 @@ function planDoor(id, to, n) {
   return { at: [x, z], yaw: yaw * D };
 }
 
+/** The room file that counts, or null while the old set is still shown. */
+const givenOf = (id) => { const raw = DELIVERED[id]; return raw && ((raw.cams?.length && raw.cams.every(shows)) || !SETS[FLOW.rooms[id].old] || __DRAFTS__) ? raw : null; };
+/** The doors between two rooms: as many as both room files show, matched by where they stand when the two share their coordinates, else in order. */
+const pairs = (a, b) => {
+  const A = givenOf(a)?.doors?.filter((d) => d.to === b) ?? [], B = givenOf(b)?.doors?.filter((d) => d.to === a) ?? [], n = Math.max(1, Math.min(A.length, B.length)), left = [...B], one = PLAN[a].area === PLAN[b].area;
+  return Array.from({ length: n }, (_, i) => { const p = A[i], j = one && p ? left.reduce((m, q, k) => (Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(left[m].x - p.x, left[m].z - p.z) ? k : m), 0) : 0; return [p, left.splice(j, 1)[0]]; });
+};
+const DOORS = FLOW.doors.flatMap(([a, b, l]) => pairs(a, b).map(([p, q], i) => ({ a, b, l, key: `${a}_${b}`, id: `${a}_${b}` + (i ? '.' + (i + 1) : ''), side: { [a]: p, [b]: q } })));
+/** `x` says which marked thing of the room file a spot is: its number, or words out of its description, which survive when the list changes. */
+const marked = (raw, x) => { if (typeof x !== 'string') return x; const i = (raw?.examine ?? []).findIndex((e) => e.spot === x || e.what.includes(x)); return i < 0 ? undefined : i; };
+
 export const ROOMS = {};
 for (const [id, f] of Object.entries(FLOW.rooms)) {
-  const P = PLOT[id] ?? {}, p = PLAN[id], raw = DELIVERED[id], done = raw?.cams?.length && raw.cams.every(shows), set = SETS[f.old], given = raw && (done || !set || __DRAFTS__) ? raw : null, pin = !given && set ? ANCHORS[f.old] : null; let R;
+  const P = PLOT[id] ?? {}, p = PLAN[id], raw = DELIVERED[id], done = raw?.cams?.length && raw.cams.every(shows), set = SETS[f.old], given = givenOf(id), pin = !given && set ? ANCHORS[f.old] : null; let R;
   if (given) { const c = carve(given.walk); R = { bounds: c.bounds, outline: given.walk, floorY: given.floorY, cams: given.cams.map(lensed), live: !done, build(k) { for (const s of c.solids) k.solid(...s); if (given.lights) { k.ambient(...(given.ambient ?? ['#98a4a8', '#3a342c', 0.9])); for (const l of given.lights) k.lamp(...l); } else lights(k, c.bounds, p.zone); } }; }
   else if (set) R = { ...set }; else R = { ...boxRoom(id), live: true };
   const built = R.build, old = R.tick, { hooks = {}, build: extra, tick, items = [], spots = [], props } = P;
   Object.assign(R, { id, name: f.name.replace(/（.*?）/g, ''), zone: p.zone, area: p.area, map: p.rect, safe: SAFE.includes(id), surface: R.surface ?? SURF[p.zone], amb: ambOf(id), ...hooks, ...(props ? { props } : {}), raw: given, pin,
     build(k, s) { built.call(this, k, s); extra?.call(this, k, s); }, tick(w, dt, t) { old?.call(this, w, dt, t); tick?.call(this, w, dt, t); } });
-  R.doors = FLOW.doors.filter((d) => d[0] === id || d[1] === id).map(([a, b, l0], n) => {
-    const to = a === id ? b : a, key = `${a}_${b}`, lock = LOCKS[key] ?? l0, d = { id: key, style: STYLE(id, to), r: 0.85, back: to, ...(given?.doors?.find((q) => q.to === to) ? (({ x, z, yaw, w }) => ({ at: [x, z], yaw: yaw * D, r: Math.max(0.85, (w ?? 1) / 2 + 0.35) }))(given.doors.find((q) => q.to === to)) : !given && !set ? planDoor(id, to, n) : {}) };
+  R.doors = DOORS.filter((d) => d.a === id || d.b === id).map(({ a, b, l: l0, key, id: did, side }, n) => {
+    const to = a === id ? b : a, here = side[id], lock = LOCKS[key] ?? l0, d = { id: did, style: STYLE(id, to), r: 0.85, back: to, ...(here ? (({ x, z, yaw, w }) => ({ at: [x, z], yaw: yaw * D, r: Math.max(0.85, (w ?? 1) / 2 + 0.35) }))(here) : !given && !set ? planDoor(id, to, n) : {}) };
     if (given && d.at) { const m = Math.min(...given.walk.map(([a, b, c, e]) => Math.hypot(Math.max(a - d.at[0], 0, d.at[0] - c), Math.max(b - d.at[1], 0, d.at[1] - e)))); if (m + 0.35 > d.r) d.r = Math.min(3, m + 0.45); }   // steps or a sill between the floor and the door
     if (lock === 'x' || NOBACK.some(([u, v]) => v === id && u === to)) Object.assign(d, { flag: 'never', lockMsg: SHUT[`${id}>${to}`] ?? SHUT[key] ?? '过不去了。' });
     else if (lock[0] === '<') { if (lock.slice(1) === id) Object.assign(d, { bolt: 'latch_' + key, boltMsg: SHUT[key + '+'] ?? '拨开了门闩。以后两边都能走了。' }); else Object.assign(d, { flag: 'latch_' + key, lockMsg: SHUT[key] ?? '门从另一边闩着。' }); }
@@ -72,7 +83,7 @@ for (const [id, f] of Object.entries(FLOW.rooms)) {
   // things: what the plot needs, papers, supplies; people: first visit, later
   const [first, later, stock] = STOCK[id] ?? ['', '', ''], names = (t) => t.split(' ').filter(Boolean);
   R.items = [...items.map((i) => ({ id: `${id}_${i.item ?? 'f_' + i.file}`, ...i })), ...Object.entries(FILES).filter(([, q]) => q.room === id).map(([k]) => ({ id: `${id}_f_${k}`, file: k })), ...stock.split(', ').filter(Boolean).map((q) => { const [item, n] = q.split(' '); return { id: `${id}_${item}`, item, ...(n ? { n: +n } : {}) }; })];
-  R.spots = [...spots, ...(R.safe ? [{ id: 'type', o: 'type', run: (g) => g.typewriter() }, { id: 'box', o: 'box', run: (g) => g.itemBox() }] : [])].map((s) => ({ r: 0.75, ...s }));
+  R.spots = [...spots, ...(R.safe ? [{ id: 'type', o: 'type', run: (g) => g.typewriter() }, { id: 'box', o: 'box', run: (g) => g.itemBox() }] : [])].map((s) => ({ r: 0.75, ...s, x: marked(given, s.x) })).filter((s) => !s.only || s.x != null);
   if (given) (given.examine ?? []).forEach((e, i) => { if (!R.spots.some((s) => s.x === i)) R.spots.push({ id: 'see' + i, x: i, r: 0.7, run: (g) => g.ui.say(e.say ?? e.what.split(/[：；]/).map((t) => t.replace(/[。，]?$/, '。'))) }); });
   R.enemies = [...names(first).map((kind, i) => ({ id: 'e' + i, kind })), ...names(later).map((kind, i) => ({ id: 'l' + i, kind, when: LATER[id] ?? 'never' })), ...(P.enemies ?? [])];
   ROOMS[id] = R;
@@ -93,7 +104,7 @@ export function settle(w, R) {
   for (const s of R.spots) { if (s.live) continue; const a = spotAt(s); if (a) { s.at = a; const [q, d] = near(...a); s.stand = q; s.r = Math.max(s.r, d + 0.25); used.push(a); } }
   for (const s of R.spots) if (!s.at && !s.by) { s.at = far(rim); s.stand = s.at; used.push(s.at); }
   for (const s of R.spots) if (!s.at) { const o = R.spots.find((q) => q.id === s.by).stand, want = s.far ?? 2.6; let best = null, bs = 1e9; for (const c of s.bare ? cells : rim) { const p = at(c), d = Math.abs(Math.hypot(p[0] - o[0], p[1] - o[1]) - want) + used.reduce((m, u) => m + Math.max(0, 1.4 - Math.hypot(u[0] - p[0], u[1] - p[1])), 0) - (s.bare ? Math.min(1.2, rim.reduce((m, q) => Math.min(m, Math.hypot(at(q)[0] - p[0], at(q)[1] - p[1])), 9)) : 0); if (d < bs) { bs = d; best = p; } } s.at = s.stand = best; used.push(best); }
-  const places = [...(R.raw?.items ?? []).map((q) => ({ pos: [q.x, w.floorY(q.x, q.z) + (q.h ?? 0), q.z] })), ...(R.pin?.items ?? []).map((q) => ({ ...q }))];
-  for (const i of R.items) { if (i.pos) continue; let q = i.p != null ? places[i.p] : places.find((e) => !e.gone); if (q) { q.gone = true; const [c, d] = near(...(q.at ?? [q.pos[0], q.pos[2]])); if (d > 1.4) q = null; else Object.assign(i, { pos: q.pos, ry: q.ry, lay: q.lay, at: q.at && d < 0.35 ? q.at : d < 0.35 ? [q.pos[0], q.pos[2]] : c }); } if (!q) { const p = far(rim); used.push(p); i.pos = [p[0], w.floorY(...p) + 0.01, p[1]]; i.at = p; } else used.push([i.pos[0], i.pos[2]]); }
-  const folk = [...(R.raw?.enemies ?? []).map((q) => [q.x, q.z]), ...(R.pin?.enemies ?? [])]; for (const e of R.enemies) if (!e.pos) { const q = folk.shift(); if (q) { const [c, d] = near(q[0], q[1]); e.pos = d < 0.3 ? [q[0], q[1]] : c; e.yaw = q[2] ?? Math.atan2(mx - q[0], mz - q[1]); } else { const s = cells.filter((c) => R.doors.every((d) => Math.hypot(d.at[0] - at(c)[0], d.at[1] - at(c)[1]) > 3.2)); e.pos = far(s.length ? s : cells); e.yaw = (R.enemies.indexOf(e) * 2.4) % (2 * PI); } used.push(e.pos); }
+  const places = [...(R.raw?.items ?? []).map((q) => ({ pos: [q.x, w.floorY(q.x, q.z) + (q.h ?? 0), q.z], where: q.where ?? '' })), ...(R.pin?.items ?? []).map((q) => ({ ...q }))];
+  for (const i of [...R.items].sort((a, b) => (typeof b.p === 'string') - (typeof a.p === 'string'))) { if (i.pos) continue; let q = (typeof i.p === 'string' ? places.find((e) => !e.gone && e.where?.includes(i.p)) : i.p != null ? places[i.p] : null) ?? places.find((e) => !e.gone); if (q) { q.gone = true; const [c, d] = near(...(q.at ?? [q.pos[0], q.pos[2]])); if (d > 1.4) q = null; else Object.assign(i, { pos: q.pos, ry: q.ry, lay: q.lay, at: q.at && d < 0.35 ? q.at : d < 0.35 ? [q.pos[0], q.pos[2]] : c }); } if (!q) { const p = far(rim); used.push(p); i.pos = [p[0], w.floorY(...p) + 0.01, p[1]]; i.at = p; } else used.push([i.pos[0], i.pos[2]]); }
+  const folk = [...(R.raw?.enemies ?? []).map((q) => [q.x, q.z]), ...(R.pin?.enemies ?? [])]; for (const e of R.enemies) if (!e.pos) { const by = R.raw?.examine?.[marked(R.raw, e.x)], q = by ? [by.x, by.z] : folk.shift(); if (q) { const [c, d] = near(q[0], q[1]); e.pos = d < 0.3 ? [q[0], q[1]] : c; e.yaw = q[2] ?? Math.atan2(mx - q[0], mz - q[1]); } else { const s = cells.filter((c) => R.doors.every((d) => Math.hypot(d.at[0] - at(c)[0], d.at[1] - at(c)[1]) > 3.2)); e.pos = far(s.length ? s : cells); e.yaw = (R.enemies.indexOf(e) * 2.4) % (2 * PI); } used.push(e.pos); }
 }

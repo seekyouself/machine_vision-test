@@ -10,7 +10,8 @@ const out = await page.evaluate(async () => {
     const near = (x, z) => { let m = 99; for (let c = 0; c < seen.length; c++) if (seen[c]) m = Math.min(m, Math.hypot(N.x0 + (c % N.w + .5) * N.s - x, N.z0 + ((c / N.w | 0) + .5) * N.s - z)); return m; };
     for (const d of R.doors) { if (!d.at || !d.arr) { bad.push(`${id}: door ${d.back} has no place`); continue; } const m = near(...d.at); if (m > d.r) bad.push(`${id}: door to ${d.back} is ${m.toFixed(2)} from the floor (r ${d.r.toFixed(2)})`); if (near(...d.arr) > 0.3) bad.push(`${id}: arrives off the floor from ${d.back}`); }
     for (let i = 0; i < R.doors.length; i++) for (let j = 0; j < i; j++) { const a = R.doors[i].at, c = R.doors[j].at; if (a && c && Math.hypot(a[0] - c[0], a[1] - c[1]) < 0.5 && Math.hypot(a[0] - c[0], a[1] - c[1]) > 0.02) bad.push(`${id}: doors to ${R.doors[i].back} and ${R.doors[j].back} coincide`); }
-    for (const s of R.spots) if (!s.live && (!s.at || near(...s.at) > s.r)) bad.push(`${id}: spot ${s.id} is ${s.at ? near(...s.at).toFixed(2) : 'nowhere'} (r ${s.r.toFixed(2)})`);
+    const wet = (at) => R.basin?.rect && !R.basin.open && at && Math.abs(at[0] - R.basin.x) < R.basin.a + 0.8 && Math.abs(at[1] - R.basin.z) < R.basin.b + 0.8;                   // under water until the pool is drained
+    for (const s of R.spots) if (!s.live && !wet(s.at) && (!s.at || near(...s.at) > s.r)) bad.push(`${id}: spot ${s.id} is ${s.at ? near(...s.at).toFixed(2) : 'nowhere'} (r ${s.r.toFixed(2)})`);
     for (const i of R.items) { const p = i.at ?? [i.pos[0], i.pos[2]]; if (near(...p) > 0.8) bad.push(`${id}: ${i.id} is ${near(...p).toFixed(2)} away`); }
     for (const e of R.enemies) if (!e.hidden && near(...e.pos) > 0.6) bad.push(`${id}: ${e.id} stands off the floor`);
   }

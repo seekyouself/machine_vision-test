@@ -91,7 +91,7 @@ export class World {
   }
   /** A room nobody has photographed yet: floor, walls, furniture and door frames as plain solids. */
   /** The height of the ground, down to the bed of a sunk basin. */
-  bedY(x, z) { const C = this.def.basin; return C && Math.hypot((x - C.x) / (C.a + 0.45), (z - C.z) / (C.b + 0.45)) < 1 ? C.bed - 0.02 : this.floorY(x, z); }
+  bedY(x, z) { const C = this.def.basin; if (C?.rect) return Math.abs(x - C.x) < C.a + 0.5 && Math.abs(z - C.z) < C.b + 0.5 ? Math.min(this.floorY(x, z), C.open ? 0 : C.bed) : this.floorY(x, z); return C && Math.hypot((x - C.x) / (C.a + 0.45), (z - C.z) / (C.b + 0.45)) < 1 ? C.bed - 0.02 : this.floorY(x, z); }
   mock() {
     const d = this.def, [x0, z0, x1, z1] = d.bounds, tone = ['#6b5a44', '#4c5560', '#7a7466', '#5e4a3a', '#4e564c', '#46523c', '#3c5a66', '#74807a', '#8c9494'][d.zone], m = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.02 }), wall = m(tone), low = m('#5a4c3a'), add = (g, q, x, y, z, ry = 0) => { const s = new THREE.Mesh(g, q); s.position.set(x, y, z); s.rotation.y = ry; s.receiveShadow = true; this.scene.add(s); return s; };
     const n = Math.ceil((x1 - x0) / 0.5), k = Math.ceil((z1 - z0) / 0.5), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, k); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.bedY(p.getX(i), p.getZ(i))); g.computeVertexNormals(); add(g, m(new THREE.Color(tone).multiplyScalar(0.55)), 0, 0, 0); const grid = new THREE.GridHelper(Math.max(x1 - x0, z1 - z0) + 1, Math.ceil(Math.max(x1 - x0, z1 - z0)) + 1, '#1c1c1c', '#1c1c1c'); grid.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2); grid.material.transparent = true; grid.material.opacity = 0.35; if (d.open) this.scene.add(grid);
@@ -160,6 +160,8 @@ export class World {
   cell(p) { const n = this.nav; return [Math.max(0, Math.min(n.w - 1, Math.floor((p.x - n.x0) / n.s))), Math.max(0, Math.min(n.h - 1, Math.floor((p.z - n.z0) / n.s)))]; }
   /** The nearest piece of floor that hangs together with the rest. */
   nearest(x, z) { const n = this.nav; let b = [x, z], bd = 1e9; for (let c = 0; c < n.main.length; c++) if (n.main[c]) { const u = n.x0 + (c % n.w + 0.5) * n.s, v = n.z0 + ((c / n.w | 0) + 0.5) * n.s, d = Math.hypot(u - x, v - z); if (d < bd) { bd = d; b = [u, v]; } } return b; }
+  /** Floor she can walk to from the doors, give or take a step? */
+  floor(x, z) { const [a, b] = this.nearest(x, z); return Math.hypot(a - x, b - z) < 0.3; }
   open(p) { const [i, j] = this.cell(p); return !this.nav.g[j * this.nav.w + i]; }
   clear(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.12), p = { x: 0, z: 0 }; for (let i = 1; i < n; i++) { p.x = a.x + (b.x - a.x) * i / n; p.z = a.z + (b.z - a.z) * i / n; if (!this.open(p)) return false; } return true; }
   nearestOpen(i, j) { const { w, h, g } = this.nav; if (!g[j * w + i]) return [i, j]; for (let r = 1; r < 9; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const a = i + x, b = j + y; if (Math.max(Math.abs(x), Math.abs(y)) === r && a >= 0 && b >= 0 && a < w && b < h && !g[b * w + a]) return [a, b]; } return [i, j]; }

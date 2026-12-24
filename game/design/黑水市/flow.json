@@ -470,10 +470,20 @@
 "name": "门诊大厅",
 "old": "atrium"
 },
+"h_corr": {
+"area": "医院",
+"name": "一楼主走廊",
+"old": null
+},
 "hospital": {
 "area": "医院",
-"name": "急诊大厅",
+"name": "急诊抢救室",
 "old": "hospital"
+},
+"h_wait": {
+"area": "医院",
+"name": "候诊大厅",
+"old": null
 },
 "h_nurse": {
 "area": "医院",
@@ -485,19 +495,44 @@
 "name": "挂号和病案室",
 "old": "records"
 },
+"h_chapel": {
+"area": "医院",
+"name": "祈祷室",
+"old": null
+},
+"h_rx": {
+"area": "医院",
+"name": "取药窗口",
+"old": null
+},
+"h_wash": {
+"area": "医院",
+"name": "更衣和洗手间",
+"old": null
+},
+"h_amb": {
+"area": "医院",
+"name": "救护车入口",
+"old": null
+},
+"hstair": {
+"area": "医院",
+"name": "西楼梯",
+"old": "hstair"
+},
+"h_corr2": {
+"area": "医院",
+"name": "二楼病区走廊",
+"old": null
+},
 "h_xray": {
 "area": "医院",
 "name": "X光室",
 "old": null
 },
-"hstair": {
-"area": "医院",
-"name": "楼梯间",
-"old": "hstair"
-},
 "ward": {
 "area": "医院",
-"name": "住院部",
+"name": "大病房",
 "old": "ward"
 },
 "pharm": {
@@ -515,6 +550,11 @@
 "name": "配药间",
 "old": null
 },
+"hstairc": {
+"area": "医院",
+"name": "西楼梯 三楼",
+"old": null
+},
 "h_iso": {
 "area": "医院",
 "name": "隔离病房",
@@ -525,15 +565,30 @@
 "name": "手术室",
 "old": "theatre"
 },
+"h_prep": {
+"area": "医院",
+"name": "消毒准备间",
+"old": null
+},
 "h_dir": {
 "area": "医院",
 "name": "院长办公室",
+"old": null
+},
+"h_store": {
+"area": "医院",
+"name": "地下储藏走廊",
 "old": null
 },
 "morgue": {
 "area": "医院",
 "name": "停尸房",
 "old": "morgue"
+},
+"h_frig": {
+"area": "医院",
+"name": "冷藏间",
+"old": null
 },
 "h_cold": {
 "area": "医院",
@@ -1164,6 +1219,21 @@
 ],
 [
 "atrium",
+"h_corr",
+""
+],
+[
+"atrium",
+"records",
+""
+],
+[
+"atrium",
+"h_nurse",
+"<h_nurse"
+],
+[
+"h_corr",
 "hospital",
 ""
 ],
@@ -1173,32 +1243,77 @@
 ""
 ],
 [
-"hospital",
+"h_corr",
+"h_nurse",
+"<h_nurse"
+],
+[
+"h_corr",
 "records",
+"<records"
+],
+[
+"h_corr",
+"h_wait",
 ""
 ],
 [
-"atrium",
-"h_xray",
+"h_wait",
+"records",
+"<h_wait"
+],
+[
+"h_corr",
+"h_chapel",
 ""
 ],
 [
-"hospital",
+"h_corr",
+"h_rx",
+""
+],
+[
+"h_corr",
+"h_wash",
+""
+],
+[
+"h_corr",
+"h_amb",
+""
+],
+[
+"h_corr",
 "hstair",
 ""
 ],
 [
 "hstair",
+"h_corr2",
+""
+],
+[
+"h_corr2",
 "ward",
 ""
 ],
 [
-"hstair",
+"h_corr2",
+"h_xray",
+""
+],
+[
+"h_corr2",
 "pharm",
 "medCard"
 ],
 [
 "ward",
+"pharm",
+"medCard"
+],
+[
+"h_corr2",
 "h_chem",
 "medCard"
 ],
@@ -1213,34 +1328,59 @@
 "<h_mix"
 ],
 [
-"hstair",
-"h_iso",
+"h_corr2",
+"h_mix",
+"<h_mix"
+],
+[
+"h_corr2",
+"hstairc",
 "!vaccine"
 ],
 [
+"hstairc",
 "h_iso",
+""
+],
+[
+"hstairc",
 "theatre",
 ""
 ],
 [
 "theatre",
+"h_prep",
+""
+],
+[
+"h_iso",
 "h_dir",
 ""
 ],
 [
-"h_dir",
-"hstair",
-"<h_dir"
-],
-[
-"hstair",
-"morgue",
+"h_corr",
+"h_store",
 "!liftPower"
 ],
 [
+"h_store",
 "morgue",
+""
+],
+[
+"h_store",
+"h_frig",
+""
+],
+[
+"h_frig",
 "h_cold",
 "!coldCode"
+],
+[
+"h_store",
+"h_cold",
+"<h_cold"
 ],
 [
 "h_cold",
@@ -1556,7 +1696,7 @@
 ],
 [
 "coldCode",
-"morgue",
+"h_frig",
 "liftPower",
 "coldCode"
 ],
