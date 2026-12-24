@@ -20,12 +20,12 @@ C = lambda M, x, y, z, r, h, m, r2=None, n=16: cylinder(M @ T((x, y, z)), r, h, 
 TU = lambda M, pts, r, m: tube([M @ Vector(p) for p in pts], r, MATS[m])
 L = lambda M, x, y, z, prof, m, n=20: lathe(M @ T((x, y, z)), prof, MATS[m], n)
 PR = lambda M, n, w, tilt=0: A.picture(M @ T((0, -.006, 0)), n, w, tilt)
-V, ISL, UP, CEIL, SM = {}, {}, {}, {}, {}
+V, ISL, UP, CEIL, SM, SC = {}, {}, {}, {}, {}, {}
 
 
 def reg(D, name, themes, w, d, h=1.0, most=1):
     def f(fn):
-        D[name] = (fn, themes.split(), w, d, h, 2 if D is SC else most)
+        D[name] = (fn, themes.split(), w, d, h, most)
         return fn
     return f
 
@@ -587,7 +587,6 @@ def _(M, r):
 
 
 # ---------------------------------------------------------------- spills: flat enough to walk over, for the open middle of a room
-SC = {}
 spill = lambda *a, **k: reg(SC, *a, **k)
 
 
