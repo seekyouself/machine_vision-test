@@ -172,7 +172,7 @@ SIGNS = {                                                                      #
     "sg_pier": ((1300, 340), "#18304e", ((290, 170, "3 号码头", "sans", 120, CR), (910, 170, "黑水市\n渡轮公司", "serif", 76, CR))),
 }
 NOTES = {"doc0": "处方笺\n\n每日三次\n每次一片\n多喝自来水\n\n\n医师签名", "doc1": "通  知\n\n夜间停水\n请提前接好\n饮用水\n\n市政厅", "doc2": "化验报告\n\n白细胞   偏高\n体温     偏高\n心率     偏高\n\n建议：转院", "doc3": "交接记录\n\n三点  安静\n四点  安静\n五点  有响动\n六点"}
-WALL = {"w_dontopen": "别开门\n里面是死人", "w_help": "救命\n还有六个活人", "w_nobeds": "没有床位了", "w_god": "神已经\n坐船走了", "w_theyhear": "它们听得见", "w_sorry": "对不起\n安娜", "w_lied": "他们骗了我们", "w_down": "别往\n下走", "w_notsleep": "它们\n不睡觉", "w_bitten": "被咬的 →", "w_clear": "28/9\n已搜\n0 人", "w_let": "放我出去", "w_mom": "妈  我们去\n公园了", "w_ran": "他们把我们锁在里面", "w_quiet": "别出声\n她在听",
+WALL = {"w_dontopen": "别开门\n里面是死人", "w_help": "救命\n还有六个活人", "w_nobeds": "没有床位了", "w_god": "神已经\n坐车走了", "w_theyhear": "它们听得见", "w_sorry": "对不起\n安娜", "w_lied": "他们骗了我们", "w_down": "别往\n下走", "w_notsleep": "它们\n不睡觉", "w_bitten": "被咬的 →", "w_clear": "28/9\n已搜\n0 人", "w_let": "放我出去", "w_mom": "妈  我们去\n公园了", "w_ran": "他们把我们锁在里面", "w_quiet": "别出声\n她在听",
         "w_hold": "顶住\n这扇门", "w_boat": "天亮有船", "w_voss": "沃斯早就知道", "w_nohelp": "不会有人\n来救了", "w_water": "在水里", "w_forgive": "饶恕我们"}
 
 
