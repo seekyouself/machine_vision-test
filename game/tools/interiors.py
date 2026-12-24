@@ -986,68 +986,151 @@ def staircase(M, w=1.75, n=9, rise=0.175, run=0.25):
 
 
 def room_hotel():
-    H = 4.0
-    floor(-5.5, -4.5, 5.5, 4.5, "checker"), A.torn_ceiling(-5.5, -4.5, 5.5, 4.5, H, "ceil", [(0.15, 0.35, 1.25, 0.95), (-4.2, 2.6, 0.7, 0.8)])
-    N, SO, W, E = (wall_frame(s, -5.5, -4.5, 5.5, 4.5) for s in "NSWE")
-    wall(N, 11, H, "paperred", rail=True, base="mahogany"), wall(SO, 11, H, "paperred", [(8.5, 1.6, 2.3, "glass"), (3.6, 1.7, 2.1, "window", 1.05, 0.0, "velvetred", 3)], rail=True, base="mahogany")
-    wall(W, 9, H, "paperred", [(2.2, 1.4, 2.0, "window", 1.10, 0.0, "velvetred")], rail=True, base="mahogany"), wall(E, 9, H, "paperred", [(3.3, 1.7, 2.3, "double"), (5.05, 1.05, 2.15, "lift")], rail=True, base="mahogany")
-    for x in (-2.4, 2.4):
-        column(at(x, 1.0) @ Matrix.Diagonal((0.72, 0.72, 1, 1)), H), box(at(x, 0), (-0.17, -4.5, H - 0.26), (0.17, 4.5, H), MATS["mahogany"], 0.02)
-    box(at(0, 1.0), (-5.5, -0.15, H - 0.22), (5.5, 0.15, H), MATS["mahogany"], 0.02)
-    flat(0.0, 1.1, 0.005, 2.9, 4.2, "rug_red"), flat(-3.0, 3.55, 0.006, 1.5, 1.6, "rug_blue", 90)
-    # reception
-    reception(at(1.4, -2.5)), key_cabinet(N @ T((6.9, 0, 1.85)))
-    box(N, (5.1, -0.34, 0), (8.7, 0, 0.92), MATS["mahogany"], 0.01), box(N, (5.05, -0.38, 0.92), (8.75, 0, 0.96), MATS["marbletop"], 0.008)
-    for i in range(7):
-        box(N, (5.18 + i * 0.505, -0.352, 0.12), (5.62 + i * 0.505, -0.33, 0.84), MATS["mahogany"], 0.012), knob(N @ T((0, -0.35, 0)), 5.56 + i * 0.505, 0.5, plate=False)
-    c = 1.10
-    put("CashRegister_01", (-0.35, -2.42, c, 170), s=0.95), bankers_lamp(at(0.15, -2.62, c, 170)), put("vintage_telephone_wall_clock", (3.42, -2.45, c, -160), s=0.8)
-    lathe(at(1.25, -2.30, c), [(0, 0.052), (0.004, 0.052), (0.008, 0.044), (0.040, 0.026), (0.046, 0.008), (0.05, 0.008), (0.05, 0), (0, 0)], MATS["brass"], 28)
-    B = at(1.80, -2.55, c, -6)                                                # open guest register
-    for s in (-1, 1):
-        box(B, (min(0, s * 0.24), -0.17, 0), (max(0, s * 0.24), 0.17, 0.022), MATS["paper"], 0.006), quad(B @ T((s * 0.12, 0, 0.0235)) @ RX(-90), 0.215, 0.31, "doc0")
-    papers(0.75, -2.45, c, 3, 0.07), put("brass_candleholders", (2.85, -2.66, c, 0), only="_01", s=0.9), put("standing_picture_frame_02", (-0.65, -2.66, c, 150))
-    # stairs, barricaded from above
-    staircase(at(-4.60, -2.05), 1.72, 9)
-    put("GothicCommode_01", at(-4.62, -3.05, 0.92, 8) @ RX(-28) @ RY(9), s=0.95), put("wooden_table_02", at(-4.50, -2.45, 0.60, 24) @ RY(168) @ T((0, 0, -0.8)), s=0.98), put("dining_chair_02", at(-5.00, -2.05, 0.42, 40) @ RX(-70), s=0.95), put("GreenChair_01", at(-4.12, -2.20, 0.34, -30) @ RY(62), s=0.95)
-    put("ClassicNightstand_01", at(-5.05, -3.35, 1.72, 10) @ RY(-20)), put("vintage_suitcase", at(-4.30, -1.72, 0.10, 20) @ RX(65), only="suitcase_02")
-    for x, z, y, a, l in ((-4.7, -1.98, 0.9, 12, 1.9), (-4.6, -2.02, 1.35, -16, 1.95), (-4.65, -1.96, 0.55, -6, 1.8)):
-        box(at(x, z, y) @ RY(a), (-l / 2, -0.014, -0.08), (l / 2, 0.014, 0.08), MATS["bench"], 0.004)
-    # lounge
-    put("sofa_02", (4.52, 2.20, 0, -90), s=1.06), put("ArmChair_01", (3.05, 3.55, 0, 158), mat=None)
-    ht = put("gothic_coffee_table", (0.20, 3.55, 0, 4), s=0.80)
-    put("ceramic_vase_02", (-0.12, 3.85, ht), s=0.7), papers(0.05, 3.42, ht, 3, 0.09, ("newspaper", "doc1"))
-    put("vintage_grandfather_clock_01", (-1.55, -4.22), s=1.08), put("horse_statue_01", (-2.45, -4.22, 1.15, 20), s=1.7), put("GothicCommode_01", (-2.50, -4.18), s=0.95)
-    put("potted_plant_01", (-5.05, 3.95), s=1.15), put("potted_plant_02", (4.9, -4.0), s=1.3), put("potted_plant_01", (2.35, 4.02, 0, 80), s=1.0)
-    put("vintage_suitcase", (-1.62, 3.95, 0, 24), only="suitcase_01"), put("vintage_suitcase", at(-1.05, 3.60, 0.12, -30) @ RX(90), only="suitcase_02"), put("wheelchair_01", (4.75, -2.95, 0, -120))
-    for F, x, z, w, n_, t in ((W, 5.0, 2.05, 1.15, "fancy_picture_frame_02", 0), (W, 0.75, 2.0, 0.7, "fancy_picture_frame_01", 4), (N, 2.55, 2.10, 1.05, "fancy_picture_frame_02", 3), (N, 9.9, 2.0, 0.95, "fancy_picture_frame_02", -3), (E, 6.9, 2.1, 1.1, "fancy_picture_frame_01", 0), (SO, 5.7, 2.0, 0.9, "fancy_picture_frame_02", 0)):
+    """Hotel lobby, after HABS CA-2781 sheet 3 (plan), sheet 13 (section B) and sheet 14 (lobby ceiling and column).
+    16.44 x 10.86 m and two storeys high, with the entry on Broadway, the lift and stair hall on the north west,
+    the desk alcove on the north east, and a mezzanine gallery over both. Three lit places, the rest dark."""
+    H, HM, MZ, SOF = 5.80, 3.40, 3.76, 3.40                                 # lobby, alcoves, mezzanine floor top, its soffit
+    X0, Z0, X1, Z1 = -6.02, -6.96, 10.42, 3.90                              # the lobby itself
+    EX0, EX1, EZ1 = -1.56, 1.62, 9.64                                       # entry from the street
+    RX0, RZ0 = 2.62, -10.31                                                 # desk alcove
+    FX1, FZ0 = -2.56, -11.70                                                # lift and stair hall
+    P = lambda x, z, y=0.0: at(x, z, y).translation
+    def slab(x0, z0, x1, z1, y, t, mat="ceil"):
+        box(Matrix(), (x0, -z1, y), (x1, -z0, y + t), MATS[mat])
+    # ---------------------------------------------------------------- floors
+    floor(X0, Z0, X1, Z1, "checker"), floor(EX0, Z1, EX1, EZ1, "marbletop"), floor(RX0, RZ0, X1, Z0, "checker"), floor(X0, FZ0, FX1, Z0, "checker")
+    for a, b in ((X0 + .5, X1 - .5),):                                      # mosaic border round the open floor, worn through the carpet
+        for z in (Z0 + .5, Z1 - .5):
+            box(Matrix(), (a, -z - .30, 0), (b, -z + .30, .006), MATS["runner"])
+    for z in (Z0 + .5, Z1 - .5):
+        for x in (X0 + .5, X1 - .5):
+            box(Matrix(), (x - .30, -z - .30, 0), (x + .30, -z + .30, .006), MATS["runner"])
+    for x in (X0 + .5, X1 - .5):
+        box(Matrix(), (x - .30, -(Z1 - .5), 0), (x + .30, -(Z0 + .5), .006), MATS["runner"])
+    flat(2.6, -1.4, .008, 4.6, 5.2, "rug_red"), flat(-3.4, -3.2, .007, 2.6, 2.2, "rug_blue", 90)
+    # ---------------------------------------------------------------- walls of the two storey room
+    N, S, W, E = (wall_frame(s, X0, Z0, X1, Z1) for s in "NSWE")
+    L_, D_ = X1 - X0, Z1 - Z0
+    wall(W, D_, H, "paperred", [(D_ - 7.3, 1.5, 3.1, "window", 1.15, 0.0, "velvetred", 2)], rail=True, base="panelwood")
+    wall(E, D_, H, "paperred", [(2.6, 1.5, 3.1, "window", 1.15, 0.0, "velvetred", 3), (7.4, 1.1, 2.3, "wood")], rail=True, base="panelwood")
+    # south: the entry breaks the wall; a tall window each side
+    for a, b in ((0.0, EX0 - X0), (EX1 - X0, L_)):
+        wall(S @ T((L_ - b, 0, 0)), b - a, H, "paperred", [(1.9, 1.6, 3.2, "window", 1.10, 0.0, "velvetred", 1)] if b - a > 4 else (), rail=True, base="panelwood")
+    box(S, (L_ - (EX1 - X0), 0, 3.15), (L_ - (EX0 - X0), .14, H), MATS["paperred"]), casing(S @ T((L_ - (EX1 + EX0) / 2 + X0, 0, 0)), EX1 - EX0, 3.15, "panelwood", .16)
+    # north: lift piers in the middle, the two alcoves open at 3.40
+    wall(N @ T((FX1 - X0, 0, 0)), RX0 - FX1, H, "paperred", [(1.46, 1.3, 2.42, "lift"), (3.72, 1.3, 2.42, "lift")], rail=True, base="panelwood")
+    for a, b in ((0.0, FX1 - X0), (RX0 - X0, L_)):
+        box(N, (a, 0, SOF), (b, .14, H), MATS["paperred"]), moulding(N @ T((0, 0, 0)), a, b, SOF - .16, ((.05, .03), (.06, .06)), "panelwoodH")
+    # ---------------------------------------------------------------- entry hall, lower and lighter
+    EN, ES, EW, EE = (wall_frame(s, EX0, Z1, EX1, EZ1) for s in "NSWE")
+    el, ed = EX1 - EX0, EZ1 - Z1
+    wall(EW, ed, 3.60, "paperred", (), rail=True, base="panelwood"), wall(EE, ed, 3.60, "paperred", (), rail=True, base="panelwood")
+    wall(ES, el, 3.60, "paperred", [(el / 2, 1.5, 2.85, "glass")], rail=True, base="panelwood")
+    slab(EX0, Z1, EX1, EZ1, 3.60, .14)
+    quad(ES @ T((el / 2, -.08, 3.0)), 1.9, .5, "zh_sg_ad" if "zh_sg_ad" in MATS else "sg_ad")
+    # fanlight over the street door, boarded on the outside
+    box(ES, (el / 2 - .95, -.06, 2.95), (el / 2 + .95, -.02, 3.42), MATS["pane"]), box(ES, (el / 2 - .99, -.09, 2.91), (el / 2 + .99, -.05, 2.99), MATS["panelwood"], .01)
+    # ---------------------------------------------------------------- alcoves under the mezzanine
+    for x0, z0, x1, z1, side in ((RX0, RZ0, X1, Z0, "R"), (X0, FZ0, FX1, Z0, "F")):
+        A_, B_, C_, D2 = (wall_frame(s, x0, z0, x1, z1) for s in "NSWE")
+        wall(A_, x1 - x0, HM, "paperred", (), rail=False, base="panelwood")
+        wall(C_, z1 - z0, HM, "paperred", (), rail=False, base="panelwood"), wall(D2, z1 - z0, HM, "paperred", (), rail=False, base="panelwood")
+        slab(x0, z0, x1, z1, HM, .36)
+    # mezzanine floor over the alcoves and 1.86 m out over the lobby, and its rail
+    slab(X0, FZ0, X1, -5.10, SOF, MZ - SOF)
+    for x in [X0 + .18 + i * .92 for i in range(int((X1 - X0) / .92))]:
+        box(at(x, -5.10, MZ), (-.028, -.028, 0), (.028, .028, .92), MATS["oldbrass"], .004)
+    for y, r in ((.92, .034), (.46, .020)):
+        box(Matrix(), (X0, 5.10 - r, MZ + y), (X1, 5.10 + r, MZ + y + 2 * r), MATS["oldbrass"], r * .5)
+    box(Matrix(), (X0, 5.10 - .09, MZ - .04), (X1, 5.10 + .09, MZ + .02), MATS["mahogany"], .01)
+    # ---------------------------------------------------------------- coffered ceiling (sheet 14: 0.42 m beams, octagon over each column)
+    slab(X0, -5.10, X1, Z1, H, .14)
+    bw, bd = .42, .34
+    xs = [X0 + (X1 - X0) * i / 4 for i in range(5)]
+    zs = [-5.10 + (Z1 + 5.10) * j / 2 for j in range(3)]
+    for x in xs:
+        box(Matrix(), (x - bw / 2, -Z1, H - bd), (x + bw / 2, 5.10, H), MATS["ceil"], .02), box(Matrix(), (x - bw / 2 + .07, -Z1, H - bd + .10), (x + bw / 2 - .07, 5.10, H - bd + .17), MATS["ceil"], .015)
+    for z in zs:
+        box(Matrix(), (X0, -z - bw / 2, H - bd), (X1, -z + bw / 2, H), MATS["ceil"], .02), box(Matrix(), (X0, -z - bw / 2 + .07, H - bd + .10), (X1, -z + bw / 2 - .07, H - bd + .17), MATS["ceil"], .015)
+    for x in xs:
+        for z in zs:
+            lathe(at(x, z, H - bd - .11), [(0, 0), (.30, 0), (.32, .05), (.26, .11), (0, .11)], MATS["ceil"], 8)
+    moulding(N @ T((0, 0, 0)), 0, L_, H - .46, ((.08, .05), (.09, .10), (.10, .17)), "panelwoodH")
+    for F, n_ in ((S, L_), (W, D_), (E, D_)):
+        moulding(F, 0, n_, H - .46, ((.08, .05), (.09, .10), (.10, .17)), "panelwoodH")
+    # ---------------------------------------------------------------- the two columns (sheet 14: octagonal, moulded cap 0.41)
+    for x in (-2.28, 2.28):
+        lathe(at(x, 0), [(.52, 0), (.52, .10), (.44, .19), (.40, .26), (.375, .30), (.375, 5.05), (.40, 5.12), (.44, 5.21), (.50, 5.31), (.54, 5.39), (.50, 5.46), (.46, 5.80)], MATS["plastergrey"], 8)
+        lathe(at(x, 0, .44), [(0, 0), (.95, 0), (.95, -.44)], MATS["velvetred"], 8)                       # the ring of seating round the foot
+        lathe(at(x, 0, .44), [(.52, 0), (.95, .02), (.98, -.04)], MATS["bench"], 8)
+    for x in (X0 + .07, X1 - .07):                                           # pilasters answering the columns
+        for z in (0, -3.4):
+            box(at(x, z), (-.07 if x > 0 else -.0, -.34, 0), (.0 if x > 0 else .07, .34, H - .46), MATS["panelwood"], .012)
+    # ---------------------------------------------------------------- 1 the way in: street light through the glass, the brightest thing
+    lamp("AREA", P(0.03, EZ1 - .25, 2.5), 150, (1, .80, .50), 1.6, aim=P(0.1, 2.0, 1.0))
+    lamp("SPOT", P(0.03, 7.6, 3.3), 80, (1, .86, .60), .25, aim=P(0.1, 4.4, .4), angle=80, blend=.7)
+    lamp("AREA", P(0.6, 1.2, H - 1.15), 150, (.92, .86, .72), 6.0, aim=P(0.6, 1.2, 0))                  # dim wash off the coffers, so the ceiling is not a black lid
+    put("potted_plant_01", (EX0 + .45, 8.6, 0, 20), s=1.1), put("potted_plant_02", (EX1 - .45, 8.5, 0, -30), s=1.0)
+    A.trace(0.1, 6.4, "steps", .6, 2), A.trace(0.3, 4.9, "steps", .6, -4), flat(0.2, 5.6, .004, 1.6, 2.4, "puddle")
+    # ---------------------------------------------------------------- 2 the lifts: one car stopped between floors, its light still on
+    for x, open_ in ((-1.10, .28), (1.16, 0)):
+        F = N @ T((x - X0, 0, 0))
+        for q in ((-.78, -.72, 0, 2.62), (.72, .78, 0, 2.62), (-.78, .78, 2.54, 2.62)):
+            box(F, (q[0], -.08, q[2]), (q[1], .02, q[3]), MATS["oldbrass"], .012)
+        box(F, (-.72, .0, 0), (.72, .10, 2.54), MATS["black"]), moulding(F, -.86, .86, 2.62, ((.05, .04), (.05, .08)), "panelwoodH")
+        for s in (-1, 1):
+            box(F, (s * open_ + (0 if s < 0 else .02), -.10, .02), (s * (.74 + open_), -.03, 2.54), MATS["bluemetal"] if "bluemetal" in MATS else MATS["steel"], .01)
+        cylinder(F @ T((0, -.10, 2.80)) @ RX(90), .19, .02, MATS["oldbrass"], n=24), text(F @ T((0, -.13, 2.80)), "2", .16, MATS["black"], depth=.002)
+    lamp("SPOT", P(-1.10, -6.55, 2.2), 150, (.95, .92, .78), .22, aim=P(-1.3, -4.6, .2), angle=90, blend=.6)
+    lamp("POINT", P(0.0, -6.2, 2.9), 40, (.9, .88, .74), .1)
+    A.drop("vintage_suitcase", -1.9, -5.9, 40, (0, 70), only="suitcase_01"), A.garment(-.4, -5.4, "clothB", 20, 0, 1.1), A.shoe(.9, -5.0, side=True)
+    # ---------------------------------------------------------------- 3 the desk: the save corner, the one place that reads as safe
+    DK = at(5.90, -8.30, 0, 180)
+    reception(DK, 4.5, .70, 1.05), key_cabinet(wall_frame("N", RX0, RZ0, X1, Z0) @ T((5.90 - RX0, 0, 1.80)), 3.0, 1.25, 9, 4)
+    bankers_lamp(DK @ T((-1.30, -.22, 1.05))), lamp("POINT", P(4.70, -8.05, 1.35), 70, (1, .72, .38), .07)
+    lamp("SPOT", P(5.90, -7.30, 3.15), 110, (1, .80, .52), .18, aim=P(5.9, -8.6, 1.0), angle=70, blend=.75)
+    put("cassette_player", DK @ T((.55, -.20, 1.05)) @ RZ(8)), papers(6.6, -8.1, 1.055, 5, .5, ("doc0", "doc2", "newspaper"))
+    for i, (dx, t) in enumerate(((-.62, "zh_doc1"), (.05, "zh_doc3"))):
+        quad(DK @ T((dx, -.02, 1.057)) @ RX(-90) @ RZ(6 - i * 11), .22, .28, t if t in MATS else "doc1")
+    put("vintage_telephone_wall_clock", DK @ T((1.55, -.18, 1.05)) @ RZ(-14), s=.8), put("office_notepads", DK @ T((-.05, .18, 1.05)))
+    put("modern_arm_chair_01", (7.9, -9.3, 0, 150), s=.95), put("drawer_cabinet", (9.6, -9.5, 0, 180), s=.95)
+    quad(wall_frame("N", RX0, RZ0, X1, Z0) @ T((3.3, -.06, 2.34)), 1.5, .34, "zh_sg_duty" if "zh_sg_duty" in MATS else "sg_duty")
+    # ---------------------------------------------------------------- the stair and lift hall, dark but readable
+    staircase(at(-4.30, -11.25, 0, 180), 1.30, 9)
+    box(at(-4.30, -9.40), (-.95, -.06, 0), (.95, .06, 1.05), MATS["oldbrass"], .01)
+    put("vintage_grandfather_clock_01", (-5.62, -10.55, 0, 90), s=1.05), put("GothicCommode_01", (-3.1, -10.6, 0, -90), s=.95)
+    lamp("POINT", P(-4.3, -10.1, 2.9), 55, (.9, .72, .45), .09)
+    lamp("SPOT", P(-4.30, -9.20, 3.05), 48, (.92, .76, .50), .16, aim=P(-4.3, -11.3, 1.2), angle=78, blend=.7)   # over the stair, so the way up reads
+    put("vintage_oil_lamp", (-3.30, -10.95, .92)), lamp("POINT", P(-3.30, -10.95, 1.05), 18, (1, .62, .28), .05)
+    # ---------------------------------------------------------------- what happened here
+    A.drop("Chandelier_03", 0.4, 0.6, 20, (24, 14), s=1.5, sink=.12), A.rubble(0.4, 0.5, .65, 1.9), A.glass_bits(0.4, 0.6, 300, .85)
+    box(Matrix(), (-1.4, -2.0, H - .16), (2.2, 1.0, H), MATS["lath"] if "lath" in MATS else MATS["ceil"])
+    put("sofa_02", (8.3, 1.9, 0, -112), s=1.06), put("ArmChair_01", (6.5, 3.0, 0, 160), mat=None), put("ArmChair_01", (9.3, -1.0, 0, -140), mat=None)
+    ht = put("gothic_coffee_table", (7.6, 0.9, 0, 6), s=.82)
+    papers(7.5, .8, ht, 3, .1, ("newspaper", "doc1")), put("ceramic_vase_02", (7.95, 1.25, ht), s=.7)
+    # porter's trolley left where the last guests dropped their bags
+    TR = at(-4.30, 2.20, 0, 24)
+    box(TR, (-.62, -.40, .30), (.62, .40, .38), MATS["mahogany"], .012)
+    for u in (-.56, .56):
+        for v in (-.34, .34):
+            cylinder(TR @ T((u, v, .38)), .018, 1.02, MATS["oldbrass"], n=12)
+            cylinder(TR @ T((u, v, .09)), .018, .21, MATS["oldbrass"], n=10), lathe(TR @ T((u, v, .0)), [(0, 0), (.09, .0), (.09, .09), (0, .09)], MATS["black"], 12)
+    for v in (-.34, .34):
+        tube([TR @ Vector((-.56, v, 1.40)), TR @ Vector((.56, v, 1.40))], .018, MATS["oldbrass"])
+    put("vintage_suitcase", TR @ T((-.24, .02, .38)) @ RZ(8), only="suitcase_01"), put("vintage_suitcase", TR @ T((.30, -.06, .38)) @ RZ(-14), only="suitcase_02")
+    A.garment(-3.55, 1.65, "clothD", 40, 0, 1.0)
+    # the chair somebody pulled up to the desk, and a lamp at the near end so the counter is not a black slab
+    put("ArmChair_01", (7.55, -6.60, 0, -36), mat=None), put("vintage_suitcase", (8.15, -7.45, 0, 28), only="suitcase_02")
+    lamp("POINT", P(7.55, -8.05, 1.30), 34, (1, .74, .42), .08)
+    put("sofa_02", (-4.6, 1.4, 0, 72), s=1.0), put("vintage_suitcase", (-3.4, 2.6, 0, 24), only="suitcase_01"), A.luggage(-4.9, -1.2, 30, 3)
+    put("potted_plant_01", (-5.45, -0.5), s=1.15), put("potted_plant_02", (10.0, 3.3), s=1.2)
+    A.corpse("slump_woman", -5.3, -4.2, 64, y=.02), A.corpse("prone_man", 3.2, -4.6, 150, pool=1.1)
+    flat(3.2, -4.4, .009, 2.0, 1.3, "blood", 25), flat(1.4, -2.2, .008, 2.4, .8, "blooddry", 28), quad(E @ T((3.0, -.05, 1.3)), .8, 1.6, "bloodwall")
+    A.mark(S @ T((L_ - (EX0 - X0) + .7, -.012, 1.25)), "hands", .9, 3)
+    papers(1.2, 1.8, .002, 8, 1.4, ("doc0", "doc2", "newspaper")), papers(-2.4, -5.6, .002, 5, .7, ("newspaper", "doc3")), debris(1.0, .4, 0, 90, 1.2)
+    for F, x, z, w, n_, t in ((W, 4.2, 2.2, 1.1, "fancy_picture_frame_02", 0), (W, 7.6, 2.1, .75, "fancy_picture_frame_01", 3), (E, 5.4, 2.2, 1.0, "fancy_picture_frame_02", -3), (S, 3.2, 2.1, .9, "fancy_picture_frame_02", 2)):
         painting(F @ T((x, 0, z)), w, w, n_, t)
-    flat(1.4, 0.0, 0.009, 1.5, 1.1, "blood", 25), flat(2.6, -0.7, 0.008, 2.3, 0.7, "blooddry", 28), quad(E @ T((4.35, -0.05, 1.2)), 0.8, 1.6, "bloodwall"), flat(-2.6, -2.2, 0.008, 1.1, 0.9, "blooddry")
-    papers(-0.6, -1.2, 0.002, 9, 0.6, ("doc0", "doc1", "doc2", "newspaper")), papers(-3.6, 2.6, 0.002, 6, 0.5, ("newspaper", "doc3")), papers(3.6, -1.4, 0.002, 5, 0.5), debris(-4.0, -1.0, 0, 110, 0.7), debris(0.8, 2.4, 0, 60, 1.4, size=0.015), debris(-3.0, 4.1, 0, 60, 0.4, "shard", 0.02)
-    # the chandelier came down with the ceiling
-    A.drop("Chandelier_03", 0.15, 0.95, 20, (24, 14), s=1.32, sink=0.10), A.rubble(0.1, 0.8, 0.55, 1.6), A.glass_bits(0.1, 0.9, 260, 0.7)
-    wire([(0.15, H + 0.1, 0.4), (0.2, 3.0, 0.5), (0.05, 2.3, 0.45)], 0.012, "oldbrass"), A.corpse("prone_man", 0.95, 1.55, 128, pool=0.9)
-    A.shaft((0.1, H + 0.2, 0.3), (0.2, 0.0, 1.0), 0.95, 1.45, strength=0.13), lamp("SPOT", at(0.05, 0.25, H + 0.40).translation, 620, (0.46, 0.63, 1.0), 0.12, aim=at(0.2, 1.0, 0).translation, angle=88, blend=0.7)
-    lamp("POINT", at(0.2, 0.8, 1.6).translation, 26, (0.55, 0.66, 0.95), 0.5)
-    # evacuation point, abandoned
-    A.picture(at(-1.35, -1.75, 1.32, -8) @ RX(-10), "sg_evac", 0.62, 0, 0), box(at(-1.35, -1.76, 1.32, -8) @ RX(-10) @ T((0, 0.012, 0)), (-0.33, 0, -0.45), (0.33, 0.012, 0.45), MATS["bench"])
-    for sx in (-1, 1):
-        tube([at(-1.35 + sx * 0.26, -1.60, 0).translation, at(-1.35 + sx * 0.10, -1.80, 1.85).translation], 0.014, MATS["bench"])
-    tube([at(-1.35, -2.25, 0).translation, at(-1.35, -1.82, 1.8).translation], 0.014, MATS["bench"])
-    A.mark(N @ T((3.05, -0.05, 2.75)), "w_god", 1.75, 2), A.mark(SO @ T((9.9, -0.05, 1.5)), "hands", 1.0, 5), A.mark(SO @ T((8.5, -0.06, 1.3)), "handdrag", 0.45, 3)
-    for x, z, a_ in ((-2.55, -2.95, 6), (-3.15, -3.0, -3), (-2.85, -0.75, 82)):
-        A.body_bag(x, z, a_)
-    for x, z, y, a_, t_ in ((3.65, -1.45, 0, 20, 0), (4.15, -1.6, 0, -40, 0), (3.85, -1.55, 0.22, 65, 0), (4.35, -1.15, 0, 10, 90), (3.30, -1.75, 0, 80, 90)):
-        A.drop("vintage_suitcase", x, z, a_, (t_, 0), y, only=rnd.choice(("suitcase_01", "suitcase_02")))
-    A.luggage(-1.5, 2.6, 40, 5), A.luggage(2.9, 1.55, -20, 5), A.garment(-0.7, 2.7), A.trace(1.75, -0.4, "drag0", 0.75, 60, length=3.4), A.trace(-2.7, 2.9, "steps", 0.55, 195), A.bullets(E, 2.0, 1.7, 9, 0.5, 0.35), A.casings(1.3, -1.5, 30, 0.4)
-    A.rubble(-4.35, 2.6, 0.5, 0.9), A.candles(-2.9, -2.05, 8, 0.16, energy=11), A.candles(-3.4, -2.2, 4, 0.10, energy=0), A.shaft((-4.2, H, 2.6), (-4.35, 0, 2.6), 0.6, 0.7, strength=0.10), lamp("SPOT", at(-4.2, 2.6, H + 0.38).translation, 170, (0.46, 0.63, 1.0), 0.1, aim=at(-4.3, 2.6, 0).translation, angle=80, blend=0.7)
-    for i in range(5):
-        A.picture(N @ T((2.55 + (i % 3) * 0.17, -0.03, 1.38 - (i // 3) * 0.20)), f"photo{i}", 0.12, rnd.uniform(-9, 9))
-    lamp("POINT", at(0.15, -2.58, c + 0.22).translation, 16, (1, 0.62, 0.30), 0.04), lamp("POINT", at(2.85, -2.66, c + 0.36).translation, 9, (1, 0.45, 0.14), 0.02)
-    sky((-6.6, -1.2, 0.4), (-6.55, 4.0, 4.4))
-    for F, x, on in ((N, 4.75, True), (N, 9.15, False), (W, 3.75, True), (W, 6.4, False), (E, 1.9, False), (E, 4.30, True), (E, 5.95, False), (N, 1.65, False)):
-        sconce(F @ T((x, 0, 2.05)), on, 15)
-    lamp("AREA", at(-3.0, 5.0, 2.0).translation, 90, (1, 0.05, 0.05), 1.2, aim=at(-3, 1.0, 0.2).translation), lamp("SPOT", (-9.5, -0.6, 5.0), 3600, (0.42, 0.60, 1.0), 0.12, aim=(-3.6, -2.1, 0.2), angle=26, blend=0.3)
+
 
 
 ROOMS = {"office": room_office, "hall": room_hall, "storage": room_storage, "hotel": room_hotel}
@@ -1055,7 +1138,6 @@ ROOMS = {"office": room_office, "hall": room_hall, "storage": room_storage, "hot
 
 WEATHER = {}                                                                # room: decay.weather() settings
 FLOOR_Y, WALK = {}, {}      # per room: fn(x, z) -> height of the ground, and the rectangles [x0, z0, x1, z1] a player may be in
-
 
 def camera(name):
     p, t, lens, *roll = CAMERAS[name]
