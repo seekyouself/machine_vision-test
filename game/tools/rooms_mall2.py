@@ -97,7 +97,7 @@ def room_dock():
     truck_rear(-3.95, -1.35, .62, 6.92)
     for x, a in ((-1.28, 90), (-4.02, -90)):                                      # the carrier's name down both sides
         G = at(x + (.05 if a < 0 else -.05), 4.40, 0, a)
-        box(G, (-2.45, -.012, .85), (2.45, 0, 1.75), MATS["mwhite"]), box(G, (-2.45, -.016, .85), (2.45, 0, .95), MATS["wbB"]), letters(G @ T((0, -.018, 1.34)), "KRONOS PHARMA", .55, "wbB", "black", .003), letters(G @ T((0, -.012, .55)), "COLD CHAIN  -  DO NOT DELAY", .18, "mwhite", "bold", .003)
+        box(G, (-2.45, -.012, .85), (2.45, 0, 1.75), MATS["mwhite"]), box(G, (-2.45, -.016, .85), (2.45, 0, .95), MATS["wbB"]), letters(G @ T((0, -.018, 1.34)), "克洛诺斯制药", .55, "wbB", "black", .003), letters(G @ T((0, -.012, .55)), "COLD CHAIN  -  DO NOT DELAY", .18, "mwhite", "bold", .003)
     # inside the trailer: what came in on September 28, what was to go out
     for i, (x, z) in enumerate(((-3.55, 3.4), (-3.55, 4.1), (-2.9, 6.3), (-1.75, 5.4), (-2.1, 6.4), (-3.5, 5.9))):
         y = crate(x, z, 90 if i % 2 else 0)
@@ -364,7 +364,7 @@ def room_dept():
             scol(x, z, H)
     for z in (-6, -3.6, -1.2, 1.2, 3.6, 6):                                       # shallow coffers
         box(Matrix(), (-6, -z - .1, H - .28), (6, -z + .1, H), MATS["mcream"], .02)
-    letters(W("N", 0, 2.8), "HALVORSEN'S", .62, "mgold", "serif", .05), letters(W("N", 0, 2.32), "SINCE 1911", .16, "mgold", "ital", .01)
+    letters(W("N", 0, 2.8), "哈氏百货", .62, "mgold", "serif", .05), letters(W("N", 0, 2.32), "SINCE 1911", .16, "mgold", "ital", .01)
     # perfume island in the middle: glass counters round a pillar of light
     for (x, z, a, w) in ((0, .75, 0, 2.4), (0, -.95, 180, 2.4), (1.5, -.1, 90, 1.1), (-1.5, -.1, -90, 1.1)):
         counter(at(x, z, 0, a), w, .5, 1.02, "mcreamst", glass=True)

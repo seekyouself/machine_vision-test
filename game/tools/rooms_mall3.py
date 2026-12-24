@@ -18,10 +18,10 @@ from rooms_mall2 import COLD, GREEN, MOON, WARM, desk_lamp, dial, glow, lockers,
 
 PY = "rooms_mall3.py"
 R1.PRINTS.update({
-    "ml_six": (900, 1000, "#d9d3bd", [("MAIN FUSE 60 A", "black", 84, "#9a1a14", .5, .10), ("FREIGHT LIFT\nPROJECTION\nDOOR ACCESS\nBASEMENT LIGHTS\nCOLD STORE\nFOUNTAIN", "bold", 54, "#1c1c1c", .38, .50), ("25\n15\n10\n10\n20\n15", "mono", 54, "#1c1c1c", .82, .50), ("ONE AMP OVER AND IT TRIPS", "bold", 40, "#9a1a14", .5, .91)], [("frame", .02, "#222")]),
-    "ml_coin": (900, 700, "#2a0d34", [("COIN PALACE", "black", 120, "#ff5aa8", .5, .22), ("OPEN TILL MIDNIGHT", "bold", 58, "#7de8e0", .5, .46), ("Shelter children play free 4 - 6 pm", "bold", 40, "#f1ead6", .5, .74)], [("stars",)]),
-    "ml_exitw": (900, 300, "#f1efe6", [("WHITE  >  BEDS", "black", 92, "#333", .5, .5)], [("frame", .03, "#333")]),
-    "ml_rail": (1100, 300, "#1d2a22", [("BASEMENT  B1", "black", 110, "#e8e2cf", .5, .34), ("PLANT   LIFT   REFUSE   COLD STORE", "bold", 46, "#d9b45c", .5, .74)], []),
+    "ml_six": (900, 1000, "#d9d3bd", [("总保险 60 安", "black", 84, "#9a1a14", .5, .10), ("货梯\n放映室\n门禁\n地下照明\n冷库\n喷泉", "bold", 54, "#1c1c1c", .38, .50), ("25\n15\n10\n10\n20\n15", "mono", 54, "#1c1c1c", .82, .50), ("多一安就跳闸", "bold", 40, "#9a1a14", .5, .91)], [("frame", .02, "#222")]),
+    "ml_coin": (900, 700, "#2a0d34", [("硬币宫", "black", 120, "#ff5aa8", .5, .22), ("营业至午夜", "bold", 58, "#7de8e0", .5, .46), ("避难儿童下午四点至六点免费", "bold", 40, "#f1ead6", .5, .74)], [("stars",)]),
+    "ml_exitw": (900, 300, "#f1efe6", [("白色 → 床位", "black", 92, "#333", .5, .5)], [("frame", .03, "#333")]),
+    "ml_rail": (1100, 300, "#1d2a22", [("地下一层 B1", "black", 110, "#e8e2cf", .5, .34), ("机房   货梯   垃圾   冷库", "bold", 46, "#d9b45c", .5, .74)], []),
 })
 
 
@@ -417,7 +417,7 @@ def room_arcade():
     H = 3.1
     PL = [(-6.5, -13.5), (4, -13.5), (4, -5), (0, -5), (0, 4.8), (-6.5, 4.8)]
     W = poly(PL, H, "mblack", "mcB", 1.0, "mcarpet", {3: [(5.0, 1.6, 2.3, hole)]}, "ntube_p", "mblack")
-    neon(W(0, 5.2, 2.45), "COIN PALACE", .62, "ntube_p", (1, .12, .4), 60), neon(W(5, 9.0, 2.3), "TOP SCORE", .42, "ntube_t", (.1, .9, .85), 40)
+    neon(W(0, 5.2, 2.45), "硬币宫", .62, "ntube_p", (1, .12, .4), 60), neon(W(5, 9.0, 2.3), "TOP SCORE", .42, "ntube_t", (.1, .9, .85), 40)
     k = 0
     for x in (-5.6, -4.7, -3.8, -2.9, -1.2, -.3, .6, 1.5, 2.4):
         k += 1
@@ -589,7 +589,7 @@ reg("m_boss", "经理办公室", room_boss,
 def room_beds():
     H = 3.3
     W = shell(-7, -4.5, 7, 4.5, H, "mcream", "mcream", 1.1, "hallfloor", {"S": [(0, 1.2, 2.2, d_glass)]}, band="mteal", missing=.10)
-    letters(W("N", 0, 2.75), "COMMUNITY ROOM", .32, "mgold", "serif", .02)
+    letters(W("N", 0, 2.75), "社区活动室", .32, "mgold", "serif", .02)
     r = random.Random(8)
     # tape lines on the floor divide the room in three; a banner in each colour
     for x in (-2.35, 2.35):
@@ -700,7 +700,7 @@ def room_blood():
     for k in range(9):
         band(2.4 + rnd.gauss(0, .3), .7 + rnd.gauss(0, .25), "BBW"[k % 3], .002)
     spot((4.2, 2.8, -1.8), (5.1, .4, -3.3), 60, COLD, .05, 50)
-    crate(5.4, 3.3, -80), crate(5.4, 3.3, -86, .39), crate(5.35, 2.55, -90), put("trashbag", (4.6, 3.5)), post(5.2, -1.2), box(W("E", 0, 2.25), (-.35, -.06, 0), (.35, 0, .22), MATS["wbY"], .01), letters(W("E", 0, 2.36) @ T((0, -.062, 0)), "ISOLATION", .10, "mblack", "black", .003), sheet(W("E", -1.2, 1.6), "ml_bio", .42), band(1.9, .3, "B"), band(-1.3, -1.2, "W")
+    crate(5.4, 3.3, -80), crate(5.4, 3.3, -86, .39), crate(5.35, 2.55, -90), put("trashbag", (4.6, 3.5)), post(5.2, -1.2), box(W("E", 0, 2.25), (-.35, -.06, 0), (.35, 0, .22), MATS["wbY"], .01), letters(W("E", 0, 2.36) @ T((0, -.062, 0)), "隔离", .10, "mblack", "black", .003), sheet(W("E", -1.2, 1.6), "ml_bio", .42), band(1.9, .3, "B"), band(-1.3, -1.2, "W")
     tubes([(-3.6, 0, H, 1), (0, 0, H, 1), (3.6, -1.0, H, .9), (2.4, 2.6, H, .1, 0, 18)]), lamp("AREA", V3(0, 2.8, 1.5), 60, COLD, 2.0, aim=V3(0, 0, 1.4))
 
 
@@ -748,18 +748,18 @@ reg("m_iso", "隔离间", room_iso,
 def room_ticket():
     H = 3.4
     W = shell(-6, -3.25, 6, 3.25, H, "mcA", "mcream", 1.1, "mcarpet", {"S": [(1.7, 1.2, 2.2, d_glass)]}, band="mgold", ceil="mcream", base="mgold")
-    neon(W("N", -2.6, 2.75), "MERIDIAN", .52, "ntube_y", (1, .6, .2), 50)
+    neon(W("N", -2.6, 2.75), "子午线", .52, "ntube_y", (1, .6, .2), 50)
     # ticket booth: half-round counter, brass grille, glass
     B = at(-3.4, -1.9)
     for i in range(10):
         a = math.pi + i * math.pi / 10
         M = B @ T((1.5 * math.cos(a + .157), 1.1 * math.sin(a + .157), 0)) @ RZ(math.degrees(math.atan2(1.1 * math.cos(a + .157), -1.5 * math.sin(a + .157))))
         box(M, (-.24, -.04, 0), (.24, .04, 1.0), MATS["mahogany"], .01), box(M, (-.25, -.14, 1.0), (.25, .10, 1.05), MATS["mdark"], .01), box(M, (-.22, -.006, 1.18), (.22, .006, 2.1), MATS["glassm"]), box(M, (-.245, -.02, 1.05), (-.215, .02, 2.15), MATS["mgold"]), box(M, (-.25, -.05, 2.12), (.25, .05, 2.45), MATS["mcA"], .01)
-    letters(B @ T((0, -1.18, 2.28)), "TICKETS", .22, "mgold", "serif", .01), put("CashRegister_01", B @ T((.3, -.62, 1.05)), s=.8), put("metal_stool_01", (-3.4, -2.2)), papers(-3.8, -1.2, 1.06, 5, .12), desk_lamp(-4.2, -1.5, 1.05, 30, 40)
+    letters(B @ T((0, -1.18, 2.28)), "售票", .22, "mgold", "serif", .01), put("CashRegister_01", B @ T((.3, -.62, 1.05)), s=.8), put("metal_stool_01", (-3.4, -2.2)), papers(-3.8, -1.2, 1.06, 5, .12), desk_lamp(-4.2, -1.5, 1.05, 30, 40)
     # concession stand: popcorn machine lit, cups stacked, mice have been
     counter(at(2.2, -1.75), 4.0, .6, 1.02, "mcA", "mdark", glass=True)
     P = at(1.0, -1.75, 1.03)
-    box(P, (-.32, -.25, 0), (.32, .25, .12), MATS["enamelred"], .01), box(P, (-.32, -.25, .75), (.32, .25, .95), MATS["enamelred"], .02), box(P, (-.30, -.23, .12), (.30, .23, .75), MATS["glassm"]), letters(P @ T((0, -.255, .85)), "POPCORN", .10, "mgold", "round", .003), glow((1.0, 1.65, -1.75), 10, WARM, .05)
+    box(P, (-.32, -.25, 0), (.32, .25, .12), MATS["enamelred"], .01), box(P, (-.32, -.25, .75), (.32, .25, .95), MATS["enamelred"], .02), box(P, (-.30, -.23, .12), (.30, .23, .75), MATS["glassm"]), letters(P @ T((0, -.255, .85)), "爆米花", .10, "mgold", "round", .003), glow((1.0, 1.65, -1.75), 10, WARM, .05)
     for _ in range(140):
         x, y = rnd.uniform(-.26, .26), rnd.uniform(-.2, .2)
         lathe(P @ T((x, y, .13 + rnd.uniform(0, .20) * (1 - abs(x) * 2))), [(0, -.012), (.014, 0), (0, .012)], MATS["linen"], 6)
@@ -1185,7 +1185,7 @@ def room_skywalk():
                 continue
             box(Matrix(), (i * L_ / n + .06, -s * HW_ - .006, .48), ((i + 1) * L_ / n - .06, -s * HW_ + .006, 2.43), MATS["glassm"])
     # end walls
-    for x, a, to in ((0, 90, "FOUNDERS ARCADE"), (L_, -90, "HARBOR BROADCASTING")):
+    for x, a, to in ((0, 90, "开埠拱廊"), (L_, -90, "港湾广播")):
         F = at(x, HW_ if a == 90 else -HW_, 0, a)
         K.slab(F, 2 * HW_, H, "mcreamst", "mcream", 1.2, [(HW_, 1.8, 2.4, hole if x == 0 else K.door_swing, *(() if x == 0 else ("stainless",)))], base="mdark"), letters(at(x, 0, 2.68, a) @ T((0, -.02, 0)), to, .20, "mgold", "serif", .01)
     # what the crossing left behind; crates that never got over
@@ -1199,7 +1199,7 @@ def room_skywalk():
     for k in range(-4, 5):
         for h in (6.2, 10.0):
             box(F, (k * 4 - .9, -.06, h), (k * 4 + .9, 0, h + 2.2), MATS["mcreamst"], .02), box(F, (k * 4 - .75, -.08, h + .15), (k * 4 + .75, -.05, h + 2.05), MATS["cwin" if k in (-1, 2) and h < 7 else "ctower"])
-    box(F, (-5.2, -.5, 4.6), (5.2, 0, 5.3), MATS["mcreamst"], .03), letters(F @ T((0, -.52, 4.95)), "FOUNDERS ARCADE", .55, "mgold", "serif", .03), box(F, (-4.4, -.05, 0), (4.4, .02, 4.4), MATS["mlit2"])
+    box(F, (-5.2, -.5, 4.6), (5.2, 0, 5.3), MATS["mcreamst"], .03), letters(F @ T((0, -.52, 4.95)), "开埠拱廊", .55, "mgold", "serif", .03), box(F, (-4.4, -.05, 0), (4.4, .02, 4.4), MATS["mlit2"])
     for k in range(5):
         box(F, (-4.4 + k * 2.2 - .10, -.16, 0), (-4.4 + k * 2.2 + .10, 0, 4.5), MATS["miron"], .02)
     box(F, (-4.4, -.14, 2.6), (4.4, 0, 2.75), MATS["miron"])

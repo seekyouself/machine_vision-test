@@ -28,44 +28,46 @@ V3 = lambda x, y, z: Vector((x, -z, y))                 # game (x, height, z) ->
 # ================================================================= printed matter
 _F = {"black": "opentype/inter/InterDisplay-Black.otf", "bold": "opentype/inter/InterDisplay-Bold.otf", "serif": "truetype/liberation/LiberationSerif-Bold.ttf", "ital": "truetype/liberation/LiberationSerif-BoldItalic.ttf",
       "mono": "truetype/jetbrains-mono/JetBrainsMono-Bold.ttf", "slab": "truetype/crosextra/Caladea-Bold.ttf", "round": "truetype/crosextra/Carlito-BoldItalic.ttf"}
-_ft = lambda k, s: ImageFont.truetype("/usr/share/fonts/" + _F[k], s)
+_CJK = "truetype/wqy/wqy-zenhei.ttc"                                             # signs are Chinese; the Latin faces have no such glyphs
+_han = lambda t: any("\u4e00" <= c <= "\u9fff" or "\uff00" <= c <= "\uffef" or c in "·—→←↓↑〇" for c in t)
+_ft = lambda k, s, t="": ImageFont.truetype("/usr/share/fonts/" + (_CJK if _han(t) else _F[k]), s)
 # name: (width, height, background, [(text, font, size, colour, x 0..1, y 0..1)], extras)
 PRINTS = {
-    "ml_shelter": (1800, 420, "#e9e4d2", [("PUBLIC SHELTER 7", "black", 170, "#1b3f63", .5, .30), ("FOOD  ·  MEDICINE  ·  SAFETY        HOSTED BY KRONOS PHARMA", "bold", 54, "#8a1f1a", .5, .68)], [("bar", 0, .82, 1, 1, "#1b3f63"), ("cross", .06, .30, .055, "#8a1f1a"), ("cross", .94, .30, .055, "#8a1f1a")]),
-    "ml_safe": (900, 1300, "#16405f", [("YOU ARE", "black", 130, "#f1ead6", .5, .52), ("SAFE HERE", "black", 130, "#f1ead6", .5, .63), ("Stay calm. Stay together.", "bold", 46, "#f1ead6", .5, .74), ("Stay inside.", "bold", 46, "#f1ead6", .5, .79), ("KRONOS PHARMA  |  CITY OF BLACKWATER", "bold", 28, "#d9b45c", .5, .93)], [("sun", .5, .25, .15, "#d9b45c")]),
-    "ml_fall": (700, 1500, "#7a2018", [("FALL", "ital", 230, "#f0dfb4", .5, .30), ("SALE", "ital", 230, "#f0dfb4", .5, .45), ("SEPT 12 - 30", "bold", 60, "#e3a542", .5, .60), ("FOUNDERS ARCADE", "serif", 48, "#f0dfb4", .5, .90)], [("frame", .05, "#e3a542")]),
-    "ml_line": (900, 600, "#f2efe4", [("REGISTRATION", "black", 104, "#111", .5, .20), ("1  Name    2  Address", "bold", 48, "#111", .5, .44), ("3  Blood    4  Wristband", "bold", 48, "#111", .5, .56), ("NO WRISTBAND = NO FOOD", "black", 56, "#9a1a14", .5, .82)], [("frame", .03, "#111")]),
-    "ml_screen3": (900, 420, "#f2efe4", [("HEALTH SCREENING", "black", 84, "#fff", .5, .20), ("3RD FLOOR  >", "black", 120, "#1b3f63", .5, .64)], [("bar", 0, 0, 1, .38, "#1b3f63")]),
-    "ml_tags": (900, 640, "#f2efe4", [("WHICH COLOUR ARE YOU?", "black", 62, "#111", .5, .10), ("WHITE   stay with your family", "bold", 40, "#111", .58, .30), ("YELLOW  repeat test at 6 pm", "bold", 40, "#111", .58, .51), ("BLUE    go with the escort", "bold", 40, "#111", .58, .72), ("Do not remove your wristband.", "bold", 34, "#9a1a14", .5, .92)], [("bar", .055, .21, .185, .39, "#555"), ("bar", .06, .22, .18, .38, "#ffffff"), ("bar", .06, .43, .18, .59, "#d9a81c"), ("bar", .06, .64, .18, .80, "#1f56a8")]),
-    "ml_dir": (700, 1100, "#1d1a16", [("DIRECTORY", "serif", 84, "#d9b45c", .5, .07), ("3", "serif", 130, "#d9b45c", .12, .25), ("Coin Palace\nMeridian Cinema\nManagement", "bold", 44, "#e9e2cf", .58, .25), ("2", "serif", 130, "#d9b45c", .12, .50), ("Terrace Food Court\nRosalind   Spindle Records\nSmile-Box Portraits\nBridge to Harbor Broadcasting", "bold", 36, "#e9e2cf", .60, .50), ("1", "serif", 130, "#d9b45c", .12, .77), ("Halvorsen's   Wellford Drugs\nPike & Sons Hardware\nPinwheel Toys   Turned Page\nE. Lindqvist, Clocks", "bold", 36, "#e9e2cf", .60, .77)], [("frame", .02, "#d9b45c")]),
-    "ml_notice": (620, 800, "#efe9d8", [("NOTICE", "black", 92, "#9a1a14", .5, .10), ("Outer doors are locked\nfor YOUR protection.\n\nDo not crowd the doors.\nDo not signal from the roof.\n\nBuses will arrive\nin the morning.", "bold", 42, "#1a1a1a", .5, .50), ("Shelter Management", "ital", 38, "#1a1a1a", .5, .90)], []),
-    "ml_staff": (600, 300, "#e8e2cf", [("STAFF ONLY", "black", 84, "#9a1a14", .5, .36), ("Smile! You are on stage.", "round", 44, "#222", .5, .74)], [("frame", .03, "#9a1a14")]),
-    "ml_security": (600, 200, "#20303c", [("SECURITY", "black", 96, "#e8e2cf", .5, .5)], []),
-    "ml_dock": (900, 300, "#d8a21a", [("RECEIVING  B", "black", 120, "#111", .5, .36), ("Drivers: sound horn. No walk-ins.", "bold", 42, "#111", .5, .76)], [("frame", .02, "#111")]),
-    "ml_mission": (1000, 500, "#2a4a34", [("MISSION TOYS", "black", 60, "#fff", .5, .5)], []),
-    "ml_teddy": (700, 1000, "#e2b33a", [("WIN", "black", 200, "#a8261c", .5, .16), ("BARNABY BEAR", "black", 76, "#5b2a13", .5, .80), ("Draw on September 30!", "bold", 44, "#5b2a13", .5, .89)], [("bear", .5, .48, .20, "#7a4420")]),
-    "ml_book": (700, 1000, "#24344d", [("THE", "ital", 70, "#efe6cd", .5, .12), ("QUIET", "serif", 150, "#efe6cd", .5, .24), ("RIVER", "serif", 150, "#efe6cd", .5, .38), ("a novel by Anne Corliss", "ital", 48, "#efe6cd", .5, .85), ("SIGNING SEPT 26, 2 PM", "bold", 46, "#d9b45c", .5, .93)], [("waves", .60, "#87a4b8")]),
-    "ml_album1": (600, 600, "#b8431d", [("STATIC", "black", 130, "#f3e6c6", .5, .30), ("ORCHARD", "black", 110, "#241313", .5, .48)], [("sun", .5, .80, .16, "#f3e6c6")]),
-    "ml_album2": (600, 600, "#1c1f3a", [("Nine Bridges", "ital", 100, "#d7cfe8", .5, .22), ("Coal Choir", "ital", 60, "#d7cfe8", .5, .88)], [("waves", .45, "#6d78c4")]),
-    "ml_album3": (600, 600, "#d8d2c0", [("DOLLAR", "black", 130, "#111", .5, .40), ("MOTEL", "black", 150, "#b1162a", .5, .60)], [("frame", .06, "#111")]),
-    "ml_film1": (680, 1000, "#0d1720", [("THE LONG", "serif", 100, "#e8dcc0", .5, .66), ("WHARF", "serif", 170, "#c63a22", .5, .77), ("SHE CAME BACK WITH THE TIDE", "bold", 32, "#e8dcc0", .5, .88)], [("sun", .5, .30, .17, "#d8b66a"), ("waves", .42, "#24485c")]),
-    "ml_film2": (680, 1000, "#7d1712", [("MIDNIGHT", "black", 118, "#f6e3b0", .5, .15), ("CARNIVAL", "black", 118, "#f6e3b0", .5, .26), ("Nobody leaves.", "ital", 60, "#f6e3b0", .5, .92)], [("sun", .5, .58, .22, "#f0a22c")]),
-    "ml_film3": (680, 1000, "#d6c9a6", [("ROCKET", "black", 150, "#123c5a", .5, .13), ("SUMMER", "black", 142, "#c43d1e", .5, .26), ("PG   FAMILY MATINEE SUNDAYS", "bold", 34, "#123c5a", .5, .93)], [("sun", .5, .60, .20, "#c43d1e")]),
-    "ml_menu": (1500, 420, "#2a1712", [("BURGER 2.49   FRIES 1.19   SHAKE 1.89", "bold", 66, "#f0dfb4", .5, .30), ("Try the TERRACE COMBO  4.29", "ital", 80, "#f0b13c", .5, .70)], [("frame", .02, "#f0b13c")]),
-    "ml_menu2": (1500, 420, "#123026", [("NOODLE BOX 3.49   RICE BOWL 2.99", "bold", 66, "#efe6cd", .5, .30), ("TWO FOR ONE AFTER 8", "black", 70, "#e8c14c", .5, .70)], [("frame", .02, "#e8c14c")]),
-    "ml_blood": (700, 950, "#f1efe6", [("BLOOD TEST", "black", 100, "#1b3f63", .5, .10), ("1  Sit down\n2  Roll up your sleeve\n3  Look at the poster\n4  Take a cookie", "bold", 52, "#222", .5, .40), ("It only takes a minute!", "round", 58, "#9a1a14", .5, .72), ("KRONOS PHARMA cares", "bold", 36, "#1b3f63", .5, .92)], [("bar", 0, .96, 1, 1, "#1b3f63")]),
-    "ml_bio": (600, 600, "#d8a21a", [("ISOLATION", "black", 96, "#111", .5, .72), ("AUTHORISED STAFF", "bold", 48, "#111", .5, .86)], [("tri", .5, .36, .26, "#111")]),
-    "ml_power": (600, 420, "#d8a21a", [("DANGER", "black", 120, "#fff", .5, .22), ("480 VOLTS", "black", 86, "#111", .5, .60), ("MALL CIRCUITS A - D", "bold", 40, "#111", .5, .84)], [("bar", 0, 0, 1, .42, "#9a1a14")]),
-    "ml_press": (700, 420, "#e8e2cf", [("COMPACTOR", "black", 100, "#9a1a14", .5, .24), ("Keep hands, sleeves and\nchildren clear.", "bold", 48, "#222", .5, .64)], [("frame", .02, "#9a1a14")]),
-    "ml_bridge": (1500, 260, "#122838", [("SKYBRIDGE  >  HARBOR BROADCASTING", "bold", 72, "#e8e2cf", .5, .5)], [("bar", 0, .92, 1, 1, "#d9b45c")]),
-    "ml_list": (620, 900, "#efe9d8", [("TRANSFER LIST C", "black", 58, "#111", .5, .06)], [("rows",)]),
-    "ml_graph": (800, 560, "#f1efe6", [("RESPONSE RATE  SITE 7", "bold", 44, "#1b3f63", .5, .08)], [("graph",)]),
+    "ml_shelter": (1800, 420, "#e9e4d2", [("第七号避难所", "black", 170, "#1b3f63", .5, .30), ("食物 · 医药 · 安全        克洛诺斯制药承办", "bold", 54, "#8a1f1a", .5, .68)], [("bar", 0, .82, 1, 1, "#1b3f63"), ("cross", .06, .30, .055, "#8a1f1a"), ("cross", .94, .30, .055, "#8a1f1a")]),
+    "ml_safe": (900, 1300, "#16405f", [("这里", "black", 130, "#f1ead6", .5, .52), ("是安全的", "black", 130, "#f1ead6", .5, .63), ("保持冷静，不要走散。", "bold", 46, "#f1ead6", .5, .74), ("待在室内。", "bold", 46, "#f1ead6", .5, .79), ("克洛诺斯制药 ｜ 黑水市", "bold", 28, "#d9b45c", .5, .93)], [("sun", .5, .25, .15, "#d9b45c")]),
+    "ml_fall": (700, 1500, "#7a2018", [("秋季", "ital", 230, "#f0dfb4", .5, .30), ("大减价", "ital", 230, "#f0dfb4", .5, .45), ("九月十二日至三十日", "bold", 60, "#e3a542", .5, .60), ("开埠拱廊", "serif", 48, "#f0dfb4", .5, .90)], [("frame", .05, "#e3a542")]),
+    "ml_line": (900, 600, "#f2efe4", [("登记", "black", 104, "#111", .5, .20), ("一 姓名    二 住址", "bold", 48, "#111", .5, .44), ("三 验血    四 手环", "bold", 48, "#111", .5, .56), ("没有手环不发食物", "black", 56, "#9a1a14", .5, .82)], [("frame", .03, "#111")]),
+    "ml_screen3": (900, 420, "#f2efe4", [("健康筛查", "black", 84, "#fff", .5, .20), ("三楼 →", "black", 120, "#1b3f63", .5, .64)], [("bar", 0, 0, 1, .38, "#1b3f63")]),
+    "ml_tags": (900, 640, "#f2efe4", [("你是哪种颜色？", "black", 62, "#111", .5, .10), ("白色   和家人待在一起", "bold", 40, "#111", .58, .30), ("黄色   傍晚六点复查", "bold", 40, "#111", .58, .51), ("蓝色   跟引导员走", "bold", 40, "#111", .58, .72), ("不要取下手环。", "bold", 34, "#9a1a14", .5, .92)], [("bar", .055, .21, .185, .39, "#555"), ("bar", .06, .22, .18, .38, "#ffffff"), ("bar", .06, .43, .18, .59, "#d9a81c"), ("bar", .06, .64, .18, .80, "#1f56a8")]),
+    "ml_dir": (700, 1100, "#1d1a16", [("楼层索引", "serif", 84, "#d9b45c", .5, .07), ("3", "serif", 130, "#d9b45c", .12, .25), ("硬币宫游戏厅\n子午线影院\n经理办公室", "bold", 44, "#e9e2cf", .58, .25), ("2", "serif", 130, "#d9b45c", .12, .50), ("露台美食广场\n罗莎琳时装   转轴唱片\n笑匣照相馆\n通往港湾广播的天桥", "bold", 36, "#e9e2cf", .60, .50), ("1", "serif", 130, "#d9b45c", .12, .77), ("哈氏百货   惠福药房\n派克父子五金\n风车玩具   翻页书店\n林氏钟表", "bold", 36, "#e9e2cf", .60, .77)], [("frame", .02, "#d9b45c")]),
+    "ml_notice": (620, 800, "#efe9d8", [("通告", "black", 92, "#9a1a14", .5, .10), ("为了您的安全，\n外门已经上锁。\n\n不要拥挤在门口。\n不要在屋顶发信号。\n\n班车明早到达。", "bold", 42, "#1a1a1a", .5, .50), ("避难所管理处", "ital", 38, "#1a1a1a", .5, .90)], []),
+    "ml_staff": (600, 300, "#e8e2cf", [("员工专用", "black", 84, "#9a1a14", .5, .36), ("笑一笑，您正在台上。", "round", 44, "#222", .5, .74)], [("frame", .03, "#9a1a14")]),
+    "ml_security": (600, 200, "#20303c", [("保安室", "black", 96, "#e8e2cf", .5, .5)], []),
+    "ml_dock": (900, 300, "#d8a21a", [("收货口 乙", "black", 120, "#111", .5, .36), ("司机请按喇叭，谢绝步行进入。", "bold", 42, "#111", .5, .76)], [("frame", .02, "#111")]),
+    "ml_mission": (1000, 500, "#2a4a34", [("使命玩具", "black", 60, "#fff", .5, .5)], []),
+    "ml_teddy": (700, 1000, "#e2b33a", [("赢取", "black", 200, "#a8261c", .5, .16), ("巴纳比熊", "black", 76, "#5b2a13", .5, .80), ("九月三十日开奖！", "bold", 44, "#5b2a13", .5, .89)], [("bear", .5, .48, .20, "#7a4420")]),
+    "ml_book": (700, 1000, "#24344d", [("THE", "ital", 70, "#efe6cd", .5, .12), ("静静的", "serif", 150, "#efe6cd", .5, .24), ("河", "serif", 150, "#efe6cd", .5, .38), ("安·科利斯 著", "ital", 48, "#efe6cd", .5, .85), ("九月二十六日下午两点签售", "bold", 46, "#d9b45c", .5, .93)], [("waves", .60, "#87a4b8")]),
+    "ml_album1": (600, 600, "#b8431d", [("静电", "black", 130, "#f3e6c6", .5, .30), ("果园", "black", 110, "#241313", .5, .48)], [("sun", .5, .80, .16, "#f3e6c6")]),
+    "ml_album2": (600, 600, "#1c1f3a", [("九座桥", "ital", 100, "#d7cfe8", .5, .22), ("煤矿合唱团", "ital", 60, "#d7cfe8", .5, .88)], [("waves", .45, "#6d78c4")]),
+    "ml_album3": (600, 600, "#d8d2c0", [("一元", "black", 130, "#111", .5, .40), ("汽车旅馆", "black", 150, "#b1162a", .5, .60)], [("frame", .06, "#111")]),
+    "ml_film1": (680, 1000, "#0d1720", [("长", "serif", 100, "#e8dcc0", .5, .66), ("码头", "serif", 170, "#c63a22", .5, .77), ("她随潮水回来了", "bold", 32, "#e8dcc0", .5, .88)], [("sun", .5, .30, .17, "#d8b66a"), ("waves", .42, "#24485c")]),
+    "ml_film2": (680, 1000, "#7d1712", [("午夜", "black", 118, "#f6e3b0", .5, .15), ("嘉年华", "black", 118, "#f6e3b0", .5, .26), ("谁也走不了。", "ital", 60, "#f6e3b0", .5, .92)], [("sun", .5, .58, .22, "#f0a22c")]),
+    "ml_film3": (680, 1000, "#d6c9a6", [("火箭", "black", 150, "#123c5a", .5, .13), ("夏天", "black", 142, "#c43d1e", .5, .26), ("周日家庭场  老少皆宜", "bold", 34, "#123c5a", .5, .93)], [("sun", .5, .60, .20, "#c43d1e")]),
+    "ml_menu": (1500, 420, "#2a1712", [("汉堡 2.49   薯条 1.19   奶昔 1.89", "bold", 66, "#f0dfb4", .5, .30), ("试试露台套餐  4.29", "ital", 80, "#f0b13c", .5, .70)], [("frame", .02, "#f0b13c")]),
+    "ml_menu2": (1500, 420, "#123026", [("炒面盒饭 3.49   盖浇饭 2.99", "bold", 66, "#efe6cd", .5, .30), ("晚八点后买一送一", "black", 70, "#e8c14c", .5, .70)], [("frame", .02, "#e8c14c")]),
+    "ml_blood": (700, 950, "#f1efe6", [("验血", "black", 100, "#1b3f63", .5, .10), ("一 坐下\n二 卷起袖子\n三 看着海报\n四 拿一块饼干", "bold", 52, "#222", .5, .40), ("一分钟就好！", "round", 58, "#9a1a14", .5, .72), ("克洛诺斯制药 关心您", "bold", 36, "#1b3f63", .5, .92)], [("bar", 0, .96, 1, 1, "#1b3f63")]),
+    "ml_bio": (600, 600, "#d8a21a", [("隔离", "black", 96, "#111", .5, .72), ("仅限授权人员", "bold", 48, "#111", .5, .86)], [("tri", .5, .36, .26, "#111")]),
+    "ml_power": (600, 420, "#d8a21a", [("危险", "black", 120, "#fff", .5, .22), ("480 伏", "black", 86, "#111", .5, .60), ("商场回路 甲—丁", "bold", 40, "#111", .5, .84)], [("bar", 0, 0, 1, .42, "#9a1a14")]),
+    "ml_press": (700, 420, "#e8e2cf", [("压缩机", "black", 100, "#9a1a14", .5, .24), ("手、袖口和小孩\n请远离。", "bold", 48, "#222", .5, .64)], [("frame", .02, "#9a1a14")]),
+    "ml_bridge": (1500, 260, "#122838", [("天桥 → 港湾广播", "bold", 72, "#e8e2cf", .5, .5)], [("bar", 0, .92, 1, 1, "#d9b45c")]),
+    "ml_list": (620, 900, "#efe9d8", [("转移名单 丙", "black", 58, "#111", .5, .06)], [("rows",)]),
+    "ml_graph": (800, 560, "#f1efe6", [("响应率  七号点", "bold", 44, "#1b3f63", .5, .08)], [("graph",)]),
     "ml_portrait": (600, 760, "#54606a", [], [("family",)]),
-    "ml_game1": (420, 340, "#04060f", [("STAR DRIFT", "mono", 52, "#5af0ff", .5, .22), ("INSERT COIN", "mono", 36, "#ffd84a", .5, .80)], [("stars",)]),
-    "ml_game2": (420, 340, "#120414", [("GAME OVER", "mono", 58, "#ff4a4a", .5, .40), ("HI  E.W. 98200", "mono", 32, "#e8e2cf", .5, .66)], [("stars",)]),
-    "ml_cam1": (420, 320, "#20262a", [("CAM 02  2F BRIDGE", "mono", 26, "#cfe0dc", .42, .08)], [("cctv", 1)]), "ml_cam2": (420, 320, "#20262a", [("CAM 05  3F BEDS", "mono", 26, "#cfe0dc", .40, .08)], [("cctv", 2)]), "ml_cam3": (420, 320, "#20262a", [("CAM 09  B1 HALL", "mono", 26, "#cfe0dc", .40, .08)], [("cctv", 3)]),
-    "ml_crate": (600, 420, "#d8d2c0", [("KRONOS PHARMA", "black", 62, "#1b3f63", .5, .20), ("SITE 7  /  FOUNDERS ARCADE", "bold", 36, "#222", .5, .42), ("RECEIVED  SEPT 28  08:00", "mono", 38, "#9a1a14", .5, .64), ("DO NOT COUNT WITH CITY STAFF", "bold", 26, "#222", .5, .84)], [("frame", .02, "#1b3f63")]),
-    "ml_tv": (1200, 420, "#0f2333", [("HARBOR BROADCASTING", "black", 90, "#e8e2cf", .5, .34), ("CHANNEL 9", "black", 110, "#d9b45c", .5, .70)], []),
+    "ml_game1": (420, 340, "#04060f", [("星际漂流", "mono", 52, "#5af0ff", .5, .22), ("投币开始", "mono", 36, "#ffd84a", .5, .80)], [("stars",)]),
+    "ml_game2": (420, 340, "#120414", [("游戏结束", "mono", 58, "#ff4a4a", .5, .40), ("最高分 E.W. 98200", "mono", 32, "#e8e2cf", .5, .66)], [("stars",)]),
+    "ml_cam1": (420, 320, "#20262a", [("2 号机  二楼连廊", "mono", 26, "#cfe0dc", .42, .08)], [("cctv", 1)]), "ml_cam2": (420, 320, "#20262a", [("5 号机  三楼床位", "mono", 26, "#cfe0dc", .40, .08)], [("cctv", 2)]), "ml_cam3": (420, 320, "#20262a", [("9 号机  地下大厅", "mono", 26, "#cfe0dc", .40, .08)], [("cctv", 3)]),
+    "ml_crate": (600, 420, "#d8d2c0", [("克洛诺斯制药", "black", 62, "#1b3f63", .5, .20), ("七号点 / 开埠拱廊", "bold", 36, "#222", .5, .42), ("签收  九月二十八日 08:00", "mono", 38, "#9a1a14", .5, .64), ("不得与市府人员一同清点", "bold", 26, "#222", .5, .84)], [("frame", .02, "#1b3f63")]),
+    "ml_tv": (1200, 420, "#0f2333", [("港湾广播", "black", 90, "#e8e2cf", .5, .34), ("第九频道", "black", 110, "#d9b45c", .5, .70)], []),
 }
 
 
@@ -134,10 +136,10 @@ def make_print(name, out):
             for y in range(0, h, 4):
                 d.line([0, y, w, y], fill="#1a2022")
     for t, f, s, c, x, y in txt:
-        ft = _ft(f, s)
+        ft = _ft(f, s, t)
         while max(d.textlength(q, font=ft) for q in t.split("\n")) > w * .94 and s > 12:
             s = int(s * .94)
-            ft = _ft(f, s)
+            ft = _ft(f, s, t)
         d.multiline_text((x * w, y * h), t, font=ft, fill=c, anchor="mm", align="center", spacing=int(s * .35))
     im.save(out / f"{name}.jpg", quality=90)
 
@@ -502,7 +504,7 @@ def neon(M, s, size, mat, col, energy=14, font="round", depth=.03):
 def letters(M, s, size, mat, font="serif", depth=.02, tubes=False):
     c = bpy.data.curves.new("text", "FONT")
     c.body, c.size, c.align_x, c.align_y = s, size, "CENTER", "CENTER"
-    c.font = bpy.data.fonts.load("/usr/share/fonts/" + _F[font], check_existing=True)
+    c.font = bpy.data.fonts.load("/usr/share/fonts/" + (_CJK if _han(s) else _F[font]), check_existing=True)
     c.resolution_u = 4
     if tubes:
         c.fill_mode, c.bevel_depth, c.bevel_resolution = "NONE", .011 + size * .012, 1
@@ -844,18 +846,18 @@ ESC = (10.8, 4.6)                                                               
 STAIR = (38.8, 45.8)                                                                  # grand stair: foot and head
 # shopfronts per floor and side: (kind, sign, sign font, sign material)
 FRONTS = {
-    (1, "N"): [("door", "HALVORSEN'S", "serif", "mgold"), ("glass", "BRIGHTWORK JEWELERS", "ital", "mgold"), ("shut", "KNOTS & BOWS", "round", "mpink"), ("door", "WELLFORD DRUGS", "black", "ntube_t"), ("glass", "VISTA OPTICAL", "bold", "mwhite"), ("doorS", "PIKE & SONS HARDWARE", "slab", "mgold"), ("shut", "TWIST PRETZELS", "round", "mwhite"),
-               ("lift", "FREIGHT", "bold", "mwhite"), ("shut", "TROPIC TAN", "round", "ntube_p"), ("door", "PINWHEEL TOYS", "black", "ntube_y"), ("glass", "CARD CORNER", "round", "mwhite"), ("board", "", "serif", "mgold")],
-    (1, "S"): [("board", "LUGGAGE LOFT", "slab", "mgold"), ("shut", "NAILS BY DAWN", "round", "mpink"), ("sec", "SECURITY", "bold", "mwhite"), ("glass", "HEARTH CANDLE CO.", "ital", "mgold"), ("open", "E. LINDQVIST  CLOCKS", "serif", "mgold"), ("glass", "MERCER SHOES", "bold", "mwhite"), ("shut", "", "bold", "mwhite"),
-               ("shut", "SOLE & HEEL REPAIR", "slab", "mwhite"), ("glass", "THE TURNED PAGE", "serif", "mgold"), ("door", "THE TURNED PAGE", "serif", "mgold"), ("glass", "FERN & POT", "ital", "mwhite"), ("board", "", "serif", "mgold")],
-    (2, "N"): [("door", "TERRACE FOOD COURT", "round", "ntube_y"), ("shut", "", "bold", "mwhite"), ("glass", "ROSALIND", "ital", "mgold"), ("glass", "ROSALIND", "ital", "mgold"), ("door", "ROSALIND", "ital", "ntube_p"), ("glass", "ROSALIND", "ital", "mgold"), ("shut", "SILVER THIMBLE", "serif", "mwhite"),
-               ("lift", "FREIGHT", "bold", "mwhite"), ("glass", "SPINDLE RECORDS", "black", "mwhite"), ("door", "SPINDLE RECORDS", "black", "ntube_t"), ("glass", "SPINDLE RECORDS", "black", "mwhite"), ("board", "", "serif", "mgold")],
-    (2, "S"): [("shut", "", "bold", "mwhite"), ("glass", "BRIDAL BY JUNE", "ital", "mwhite"), ("glass", "SMILE-BOX PORTRAITS", "round", "mwhite"), ("door", "SMILE-BOX PORTRAITS", "round", "ntube_y"), ("shut", "", "bold", "mwhite"), ("board", "UMBRELLA HOUSE", "slab", "mgold"), ("rest", "RESTROOMS", "bold", "mwhite"),
-               ("glass", "PAGE'S PIPES", "serif", "mgold"), ("shut", "", "bold", "mwhite"), ("staff", "", "bold", "mwhite"), ("glass", "MODEL RAIL CO.", "slab", "mgold"), ("shut", "", "bold", "mwhite")],
-    (3, "N"): [("shut", "", "bold", "mwhite"), ("board", "", "bold", "mwhite"), ("glass", "COMMUNITY ROOM", "serif", "mgold"), ("glass", "COMMUNITY ROOM", "serif", "mgold"), ("door", "SHELTER  BEDS", "black", "mwhite"), ("glass", "COMMUNITY ROOM", "serif", "mgold"), ("board", "", "bold", "mwhite"),
-               ("lift", "FREIGHT", "bold", "mwhite"), ("glass", "TICKETS", "black", "mgold"), ("glass", "TICKETS", "black", "mgold"), ("door", "TICKETS", "black", "ntube_y"), ("shut", "", "bold", "mwhite")],
-    (3, "S"): [("staff", "MANAGEMENT", "serif", "mgold"), ("shut", "", "bold", "mwhite"), ("plastic", "HEALTH SCREENING", "bold", "mwhite"), ("medic", "HEALTH SCREENING", "bold", "mwhite"), ("plastic", "", "bold", "mwhite"), ("shut", "", "bold", "mwhite"), ("iso", "", "bold", "mwhite"),
-               ("plastic", "", "bold", "mwhite"), ("board", "DANCE STUDIO", "ital", "mgold"), ("shut", "", "bold", "mwhite"), ("staff", "", "bold", "mwhite"), ("board", "", "bold", "mwhite")],
+    (1, "N"): [("door", "哈氏百货", "serif", "mgold"), ("glass", "亮工珠宝", "ital", "mgold"), ("shut", "蝴蝶结礼品", "round", "mpink"), ("door", "惠福药房", "black", "ntube_t"), ("glass", "远景眼镜", "bold", "mwhite"), ("doorS", "派克父子五金", "slab", "mgold"), ("shut", "麻花脆饼", "round", "mwhite"),
+               ("lift", "货梯", "bold", "mwhite"), ("shut", "热带日光浴", "round", "ntube_p"), ("door", "风车玩具", "black", "ntube_y"), ("glass", "贺卡角", "round", "mwhite"), ("board", "", "serif", "mgold")],
+    (1, "S"): [("board", "行李阁", "slab", "mgold"), ("shut", "晓晨美甲", "round", "mpink"), ("sec", "保安室", "bold", "mwhite"), ("glass", "炉火蜡烛", "ital", "mgold"), ("open", "林氏钟表", "serif", "mgold"), ("glass", "茂盛鞋行", "bold", "mwhite"), ("shut", "", "bold", "mwhite"),
+               ("shut", "修鞋换底", "slab", "mwhite"), ("glass", "翻页书店", "serif", "mgold"), ("door", "翻页书店", "serif", "mgold"), ("glass", "蕨与盆花店", "ital", "mwhite"), ("board", "", "serif", "mgold")],
+    (2, "N"): [("door", "露台美食广场", "round", "ntube_y"), ("shut", "", "bold", "mwhite"), ("glass", "罗莎琳时装", "ital", "mgold"), ("glass", "罗莎琳时装", "ital", "mgold"), ("door", "罗莎琳时装", "ital", "ntube_p"), ("glass", "罗莎琳时装", "ital", "mgold"), ("shut", "银顶针裁缝", "serif", "mwhite"),
+               ("lift", "货梯", "bold", "mwhite"), ("glass", "转轴唱片", "black", "mwhite"), ("door", "转轴唱片", "black", "ntube_t"), ("glass", "转轴唱片", "black", "mwhite"), ("board", "", "serif", "mgold")],
+    (2, "S"): [("shut", "", "bold", "mwhite"), ("glass", "六月婚纱", "ital", "mwhite"), ("glass", "笑匣照相馆", "round", "mwhite"), ("door", "笑匣照相馆", "round", "ntube_y"), ("shut", "", "bold", "mwhite"), ("board", "伞屋", "slab", "mgold"), ("rest", "RESTROOMS", "bold", "mwhite"),
+               ("glass", "佩奇烟斗", "serif", "mgold"), ("shut", "", "bold", "mwhite"), ("staff", "", "bold", "mwhite"), ("glass", "模型铁道社", "slab", "mgold"), ("shut", "", "bold", "mwhite")],
+    (3, "N"): [("shut", "", "bold", "mwhite"), ("board", "", "bold", "mwhite"), ("glass", "社区活动室", "serif", "mgold"), ("glass", "社区活动室", "serif", "mgold"), ("door", "避难床位", "black", "mwhite"), ("glass", "社区活动室", "serif", "mgold"), ("board", "", "bold", "mwhite"),
+               ("lift", "货梯", "bold", "mwhite"), ("glass", "售票", "black", "mgold"), ("glass", "售票", "black", "mgold"), ("door", "售票", "black", "ntube_y"), ("shut", "", "bold", "mwhite")],
+    (3, "S"): [("staff", "MANAGEMENT", "serif", "mgold"), ("shut", "", "bold", "mwhite"), ("plastic", "健康筛查", "bold", "mwhite"), ("medic", "健康筛查", "bold", "mwhite"), ("plastic", "", "bold", "mwhite"), ("shut", "", "bold", "mwhite"), ("iso", "", "bold", "mwhite"),
+               ("plastic", "", "bold", "mwhite"), ("board", "舞蹈教室", "ital", "mgold"), ("shut", "", "bold", "mwhite"), ("staff", "", "bold", "mwhite"), ("board", "", "bold", "mwhite")],
 }
 
 
@@ -1483,7 +1485,7 @@ def gallery_shutter(x, s, no, side):
         box(at(x, z, H2), (-.09, -.06, 0), (.09, .06, 3.02), MATS["ironplate"], .005)
     for q in (-90, 90):
         F = at(x + (.225 if q > 0 else -.225), s * 3.8, H2 + 3.26, q)
-        letters(F, f"SHUTTER {no}", .17, "mwhite", "black", .004)
+        letters(F, f"{no} 号卷帘", .17, "mwhite", "black", .004)
         for e in (-1, 1):
             for k in range(3):
                 box(F @ T((e * (.62 + k * .15), 0, -.18)) @ RY(30), (0, -.006, 0), (.07, 0, .36), MATS["yellowline"])
@@ -1639,7 +1641,7 @@ def dress_ring3():
     for q in (2.62, 3.32):
         for k in range(24):
             globe(E @ T((2.7 + k * .2, -.79, q)), k % 5 != 0, 0, .032)
-    neon(E @ T((5, -.80, 3.72)), "MERIDIAN", .62, "ntube_y", (1, .6, .2), 90), letters(E @ T((5, -.77, 3.10)), "THE LONG WHARF   7:15   9:40", .2, "mblack", "black", .003), letters(E @ T((5, -.77, 2.82)), "SHELTER GUESTS WATCH FREE", .17, "mblack", "black", .003)
+    neon(E @ T((5, -.80, 3.72)), "子午线", .62, "ntube_y", (1, .6, .2), 90), letters(E @ T((5, -.77, 3.10)), "THE LONG WHARF   7:15   9:40", .2, "mblack", "black", .003), letters(E @ T((5, -.77, 2.82)), "SHELTER GUESTS WATCH FREE", .17, "mblack", "black", .003)
     for x, n in ((1.4, "ml_film1"), (3.2, "ml_film2"), (6.8, "ml_film3"), (8.6, "ml_film1")):
         box(E, (x - .44, -.05, .75), (x + .44, 0, 2.05), MATS["mgold"], .01), sheet(E @ T((x, -.05, 1.4)), n, .74, emit=.7 if x < 6 else 0)
     rope_at([(47.9, -2.4), (48.0, -3.6), (46.2, -3.7)], y), A.garment(48.6, 2.6, "mcA", y=y), A.corpse("prone_man", 47.9, 3.7, 20, y=y, pool=1.0), put("ArmChair_01", (49.8, 4.2, y, -130)), A.drop("metal_trash_can", 49.6, -4.4, 10, (90, 0), y=y, only="metal_trash_can_rust")

@@ -256,10 +256,12 @@ def _wall(name, s):
     b = n.new("ShaderNodeBsdfPrincipled", {"Base Color": n.mix(1.0, im.outputs[0], (.7, .66, .66, 1), "MULTIPLY"), "Roughness": .4})
     n.surface(n.new("ShaderNodeMixShader", {0: im.outputs[1], 1: n.new("ShaderNodeBsdfTransparent").outputs[0], 2: b.outputs[0]}))
     MATS["mk_" + name] = m
+    print("ZH wall", name, p, flush=True)
 
 
 def on():
     """Called when one of our rooms is about to be built."""
+    print("ZH on()", flush=True)
     for k, v in SIGNS.items():
         _sign(k, *v)
     for k, v in NOTES.items():

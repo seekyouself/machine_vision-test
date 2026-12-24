@@ -18,6 +18,12 @@ L, HG, on = LK.L, 3.70, G1.on
 GREEN, CREAM, GLOBE, NIGHT, RED = HK.GREEN, HK.CREAM, HK.GLOBE, HK.NIGHT, (1, .10, .06)
 
 
+def _dbg(o):
+    m = o.data.materials[0]
+    print("DBG mark mat", m.name, [n.image.filepath for n in m.node_tree.nodes if n.type == "TEX_IMAGE"], flush=True)
+    return o
+
+
 def dn(name, **k):
     return lambda F, w, h: HK.door(F, w, h, name, **k)
 
@@ -278,7 +284,7 @@ def room_h_chapel():
     # pews in two blocks, blankets and a pram: people slept here
     for x in (-6.95, -6.05, -4.75, -3.9):
         HK.bench(at(x, 3.35 + rnd.uniform(-.05, .05), 0, 90 + rnd.uniform(-3, 3)), 1.45)
-    A.garment(-6.05, 3.2, "clothC", 80, .47, 1.5), A.garment(-4.75, 3.7, "clothD", 100, .47, 1.3), put("throw_pillows_01", at(-6.1, 3.85, .47, 40), s=.7), A.luggage(-7.5, 4.9, 30, 3), put("plastic_thermos", at(-5.5, 2.75)), bear(at(-4.8, 3.05, .46, 80)), put("decorative_book_set_01", at(-3.9, 3.7, .47, 90), s=.7), papers(-5.2, 4.6, .003, 3, .3, ("doc3",)), A.corpse("sit_man", -7.75, 3.4, 90, pool=.6), A.mark(N @ T((n(-4.3), -.03, 1.95)), "w_god", 1.5, -2)
+    A.garment(-6.05, 3.2, "clothC", 80, .47, 1.5), A.garment(-4.75, 3.7, "clothD", 100, .47, 1.3), put("throw_pillows_01", at(-6.1, 3.85, .47, 40), s=.7), A.luggage(-7.5, 4.9, 30, 3), put("plastic_thermos", at(-5.5, 2.75)), bear(at(-4.8, 3.05, .46, 80)), put("decorative_book_set_01", at(-3.9, 3.7, .47, 90), s=.7), papers(-5.2, 4.6, .003, 3, .3, ("doc3",)), A.corpse("sit_man", -7.75, 3.4, 90, pool=.6), _dbg(A.mark(N @ T((n(-4.3), -.03, 1.95)), "w_god", 1.5, -2))
     HK.poster(W, w(3.5), 2.05, "bwx_ho_quiet", .46, 1), HK.poster(N, n(-5.9), 2.0, "photo4", .3, 2), HK.poster(N, n(-2.6), 2.0, "bwx_ho_fire", .5, 0), I.radiator(on(N, n(-3.2)), 1.0), I.radiator(on(N, n(-5.4)), 1.0), put("painted_wooden_nightstand", on(W, w(1.95), .30), s=.9), put("jug_01", on(W, w(1.95), .28, .62), s=.7), put("side_table_01", on(E, e(5.1), .28), s=.8), HK.bottle(on(E, e(5.1), .28, .50), .035, .2), HK.beam((x0 + x1) / 2 + .04, z0, (x0 + x1) / 2 + .04, z1, H, .30, .32)
     HK.patch(-6.6, 2.4, H, .35, 3), HK.globe(-6.4, 3.4, H, 0, .9), HK.globe(-3.4, 3.4, H, 0, .9), fill(x0, z0, x1, z1, H, 22, CREAM)
 

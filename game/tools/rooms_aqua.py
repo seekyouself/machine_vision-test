@@ -22,18 +22,18 @@ from rooms_mall3 import drag, sole
 PY = "rooms_aqua.py"
 TEAL = (.18, .85, .80)
 R1.PRINTS.update({
-    "qa_donor": (1000, 700, "#3a2a14", [("GIVEN TO THE PEOPLE OF BLACKWATER, 1991", "serif", 40, "#e8c986", .5, .10), ("KRONOS PHARMA", "serif", 92, "#f6dfa4", .5, .27), ("CITY WATER INTAKE No. 3", "serif", 44, "#d9b978", .5, .45), ("Founders Arcade Co.     Ferry & Dock Union\nThe Haskell Family     Harbor Broadcasting\nMidtown Rotary     Class of 1990", "serif", 32, "#c9a968", .5, .68), ("WATER CONNECTS EVERY ONE OF US", "ital", 38, "#e8c986", .5, .90)], [("frame", .03, "#b98d3c")]),
-    "qa_map": (900, 640, "#0f3a44", [("YOU ARE HERE", "bold", 40, "#ffd75a", .5, .60), ("RIVER HALL", "black", 58, "#e8e2cf", .5, .14), ("< OFFICE  GIFTS", "bold", 40, "#e8e2cf", .26, .36), ("TOUCH POOL >", "bold", 40, "#e8e2cf", .76, .36), ("SEA TUNNEL  v", "bold", 40, "#e8e2cf", .5, .84)], [("frame", .03, "#e8e2cf")]),
-    "qa_gustav": (640, 900, "#12414c", [("MEET GUSTAV", "black", 84, "#f2e6c4", .5, .12), ("Our lake sturgeon\n19 years  -  4.2 metres\nHe is very lazy.", "round", 46, "#f2e6c4", .5, .80)], [("fish", .5, .45, .36), ("frame", .02, "#f2e6c4")]),
-    "qa_touch": (900, 420, "#d9cfb4", [("TWO FINGERS, GENTLY", "round", 84, "#1b5a63", .5, .30), ("Please wash your hands. We change the water every morning.", "bold", 32, "#1b5a63", .5, .66)], [("waves", .80, "#5aa0a4")]),
-    "qa_drain": (560, 760, "#efe9d6", [("DRAIN ORDER", "black", 72, "#7a1d14", .5, .11), ("LOWEST WATER FIRST.\nREAD THE STAFFS YOURSELF.", "bold", 34, "#222", .5, .28), ("TOUCH POOL   ____ m\n\nTUNNEL   ____ m\n\nVET TRENCH   ____ m", "mono", 34, "#222", .5, .55), ("wrong order = it all\ncomes back up", "ital", 44, "#8a2016", .5, .84)], []),
-    "qa_tickets": (820, 300, "#0f3a44", [("TICKETS", "black", 120, "#ffd75a", .5, .34), ("Adults 6.00   Children 3.50   Gustav is free", "bold", 32, "#e8e2cf", .5, .76)], []),
-    "qa_closed": (520, 360, "#efe9d6", [("CLOSED", "black", 110, "#7a1d14", .5, .32), ("water quality", "ital", 52, "#222", .5, .68)], []),
-    "qa_keep": (560, 420, "#caa21c", [("NO ENTRY", "black", 90, "#141210", .5, .30), ("HIGH VOLTAGE\nWHILE CLEANING", "bold", 46, "#141210", .5, .68)], [("frame", .03, "#141210")]),
-    "qa_plaque": (900, 260, "#2a2116", [("GUSTAV, DON'T BE AFRAID.", "serif", 62, "#d9b978", .5, .5)], [("frame", .06, "#8a6a30")]),
-    "qa_reply": (420, 560, "#efe9d6", [("DEPARTMENT OF HEALTH", "bold", 28, "#1b3f63", .5, .10), ("Dear Dr. Salas,\n\nThank you for your\nletter. Nobody is ill.\n\nKind regards", "serif", 34, "#222", .5, .45), ("REPLIED", "black", 70, "#a02018", .5, .84)], []),
-    "qa_sluice1": (420, 180, "#e2dcc8", [("1  TOUCH POOL", "bold", 48, "#141210", .5, .5)], [("frame", .06, "#141210")]), "qa_sluice2": (420, 180, "#e2dcc8", [("2  VET TRENCH", "bold", 48, "#141210", .5, .5)], [("frame", .06, "#141210")]), "qa_sluice3": (420, 180, "#e2dcc8", [("3  TUNNEL", "bold", 48, "#141210", .5, .5)], [("frame", .06, "#141210")]),
-    "qa_banner": (1500, 420, "#0f3a44", [("EVERY FISH HAS A NAME", "round", 130, "#f2e6c4", .5, .42), ("BLACKWATER MUNICIPAL AQUARIUM  -  SINCE 1991", "bold", 42, "#8fc9c4", .5, .80)], []),
+    "qa_donor": (1000, 700, "#3a2a14", [("一九九一年赠予黑水市全体市民", "serif", 40, "#e8c986", .5, .10), ("克洛诺斯制药", "serif", 92, "#f6dfa4", .5, .27), ("市政第三取水口", "serif", 44, "#d9b978", .5, .45), ("开埠拱廊公司     轮渡码头工会\n哈斯克尔家族     港湾广播\n中城扶轮社     一九九〇届毕业生", "serif", 32, "#c9a968", .5, .68), ("水把我们每个人连在一起", "ital", 38, "#e8c986", .5, .90)], [("frame", .03, "#b98d3c")]),
+    "qa_map": (900, 640, "#0f3a44", [("您在这里", "bold", 40, "#ffd75a", .5, .60), ("江厅", "black", 58, "#e8e2cf", .5, .14), ("← 值班室  纪念品", "bold", 40, "#e8e2cf", .26, .36), ("触摸池 →", "bold", 40, "#e8e2cf", .76, .36), ("海底隧道 ↓", "bold", 40, "#e8e2cf", .5, .84)], [("frame", .03, "#e8e2cf")]),
+    "qa_gustav": (640, 900, "#12414c", [("认识古斯塔夫", "black", 84, "#f2e6c4", .5, .12), ("我们的江鲟\n十九岁  四点二米\n他很懒。", "round", 46, "#f2e6c4", .5, .80)], [("fish", .5, .45, .36), ("frame", .02, "#f2e6c4")]),
+    "qa_touch": (900, 420, "#d9cfb4", [("两根手指，轻轻地", "round", 84, "#1b5a63", .5, .30), ("请先洗手。我们每天早上换水。", "bold", 32, "#1b5a63", .5, .66)], [("waves", .80, "#5aa0a4")]),
+    "qa_drain": (560, 760, "#efe9d6", [("排水次序", "black", 72, "#7a1d14", .5, .11), ("水位低的先开。\n自己去读水位尺。", "bold", 34, "#222", .5, .28), ("触摸池   ____ 米\n\n隧道   ____ 米\n\n兽医室地沟   ____ 米", "mono", 34, "#222", .5, .55), ("顺序错了\n水会全涌回来", "ital", 44, "#8a2016", .5, .84)], []),
+    "qa_tickets": (820, 300, "#0f3a44", [("售票", "black", 120, "#ffd75a", .5, .34), ("成人 6.00   儿童 3.50   看古斯塔夫免费", "bold", 32, "#e8e2cf", .5, .76)], []),
+    "qa_closed": (520, 360, "#efe9d6", [("停展", "black", 110, "#7a1d14", .5, .32), ("水质原因", "ital", 52, "#222", .5, .68)], []),
+    "qa_keep": (560, 420, "#caa21c", [("禁止入内", "black", 90, "#141210", .5, .30), ("清池时高压电", "bold", 46, "#141210", .5, .68)], [("frame", .03, "#141210")]),
+    "qa_plaque": (900, 260, "#2a2116", [("古斯塔夫，别怕。", "serif", 62, "#d9b978", .5, .5)], [("frame", .06, "#8a6a30")]),
+    "qa_reply": (420, 560, "#efe9d6", [("市卫生局", "bold", 28, "#1b3f63", .5, .10), ("萨拉斯医生：\n\n来信收悉，谢谢。\n没有人生病。\n\n此致", "serif", 34, "#222", .5, .45), ("已回复", "black", 70, "#a02018", .5, .84)], []),
+    "qa_sluice1": (420, 180, "#e2dcc8", [("一  触摸池", "bold", 48, "#141210", .5, .5)], [("frame", .06, "#141210")]), "qa_sluice2": (420, 180, "#e2dcc8", [("二  兽医室地沟", "bold", 48, "#141210", .5, .5)], [("frame", .06, "#141210")]), "qa_sluice3": (420, 180, "#e2dcc8", [("三  隧道", "bold", 48, "#141210", .5, .5)], [("frame", .06, "#141210")]),
+    "qa_banner": (1500, 420, "#0f3a44", [("每条鱼都有名字", "round", 130, "#f2e6c4", .5, .42), ("黑水市立水族馆  一九九一年开馆", "bold", 42, "#8fc9c4", .5, .80)], []),
 })
 _make = R1.make_print
 
@@ -371,7 +371,7 @@ def room_hall():
         wire([tuple((lambda p: (p.x, p.z, -p.y))(B @ Vector((u, 0, .05)))), tuple((lambda p: (p.x, H, -p.y))(B @ Vector((u, 0, 0))))], .006, "steel")
     spot((-2.6, 3.9, 2.6), (0, 4.9, -.3), 110, WARM, .1, 90)
     # tanks round the walls, all lit, all empty
-    wall_tank(W("N", -4.9), 4.2, 1.6, .85, .95, 1, 0, "RIVER PERCH"), wall_tank(W("N", 4.9), 4.2, 1.6, .85, .95, 1, 1, "PAINTED CARP"), wall_tank(W("E", 3.4), 3.6, 1.6, .85, .95, 1, 0, "GLASS EEL"), wall_tank(W("S", 4.9), 4.4, 1.6, .85, .95, 1, 2, "MOON JELLY"), wall_tank(W("E", -4.2), 2.2, 1.6, .85, .95, .1, 0, "STICKLEBACK")
+    wall_tank(W("N", -4.9), 4.2, 1.6, .85, .95, 1, 0, "河鲈"), wall_tank(W("N", 4.9), 4.2, 1.6, .85, .95, 1, 1, "锦鲤"), wall_tank(W("E", 3.4), 3.6, 1.6, .85, .95, 1, 0, "玻璃鳗"), wall_tank(W("S", 4.9), 4.4, 1.6, .85, .95, 1, 2, "海月水母"), wall_tank(W("E", -4.2), 2.2, 1.6, .85, .95, .1, 0, "刺鱼")
     sheet(W("E", -4.2, 1.6) @ T((0, -.97, 0)), "qa_closed", .55, 4)
     # donors' wall between the doors on the west
     G = W("W", .05, 2.35)
@@ -385,7 +385,7 @@ def room_hall():
     P = at(-2.9, 1.9, 0, 38)
     for s in (-.40, .40):
         tube([P @ Vector((s, 0, 0)), P @ Vector((s, 0, 1.75))], .025, MATS["mgold"])
-    sheet(P @ T((0, -.03, 1.45)), "qa_map", .95), sheet(W("S", 1.9, 2.1), "qa_gustav", .8), sheet(W("S", -4.0, 1.9), "qa_gustav", .95, 2), sheet(W("S", 0, 3.35), "qa_banner", 3.4), letters(W("E", -1, 2.72), "TOUCH POOL", .24, "ntube_t", "black", .01), letters(W("S", 0, 2.72), "SEA TUNNEL", .26, "ntube_t", "black", .01), letters(W("W", 3, 2.62), "GIFTS", .24, "mgold", "serif", .012), letters(W("W", -3, 2.45), "OFFICE", .20, "mgold", "serif", .012), letters(W("N", 0, 3.4), "BLACKWATER MUNICIPAL AQUARIUM", .26, "mgold", "serif", .015)
+    sheet(P @ T((0, -.03, 1.45)), "qa_map", .95), sheet(W("S", 1.9, 2.1), "qa_gustav", .8), sheet(W("S", -4.0, 1.9), "qa_gustav", .95, 2), sheet(W("S", 0, 3.35), "qa_banner", 3.4), letters(W("E", -1, 2.72), "触摸池", .24, "ntube_t", "black", .01), letters(W("S", 0, 2.72), "海底隧道", .26, "ntube_t", "black", .01), letters(W("W", 3, 2.62), "纪念品", .24, "mgold", "serif", .012), letters(W("W", -3, 2.45), "值班室", .20, "mgold", "serif", .012), letters(W("N", 0, 3.4), "黑水市立水族馆", .26, "mgold", "serif", .015)
     # the river came in: tide mark, mud, wet things; people sat here and went on
     for x, z, w, d in ((-1.0, -4.8, 3.4, 1.6), (3.2, -1.4, 2.4, 2.0), (-3.6, 3.6, 3.0, 1.8), (.4, 4.8, 2.2, 1.6), (6.0, 1.2, 1.8, 2.4)):
         flat(x, z, .004, w, d, "puddle")
