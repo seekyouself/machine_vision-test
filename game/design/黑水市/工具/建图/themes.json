@@ -1,0 +1,102 @@
+{
+"m_iso": {
+"t": [
+"clinic"
+],
+"like": [
+"oxygen",
+"ivpair",
+"medcabinet"
+],
+"seed": "i2",
+"isles": 3
+},
+"m_blood": {
+"t": [
+"clinic"
+],
+"like": [
+"waitbench",
+"sink",
+"medcabinet",
+"screen3",
+"gurney",
+"supplystack"
+],
+"seed": "b2",
+"isles": 4
+},
+"m_beds": {
+"t": [
+"clinic",
+"hall"
+],
+"isles": 0,
+"no": [
+"vending",
+"payphone"
+]
+},
+"m_boss": {
+"t": [
+"office"
+],
+"no": [
+"waitbench",
+"copier",
+"vending",
+"stackchairs",
+"bedroll",
+"camp",
+"trashpair",
+"luggage",
+"reccart",
+"fridge",
+"tableset"
+],
+"like": [
+"bookcase",
+"filing",
+"lounge",
+"console",
+"plantstand"
+]
+},
+"m_photo": {
+"t": [
+"shop",
+"photo",
+"office"
+],
+"no": [
+"typing",
+"copier",
+"filing",
+"vending",
+"reccart",
+"supplystack",
+"trashpair",
+"mopset"
+]
+},
+"m_ticket": {
+"t": [
+"cinema"
+]
+},
+"m_clock": {
+"t": [
+"hotel",
+"office",
+"shop"
+],
+"no": [
+"vending",
+"copier",
+"waitbench",
+"stackchairs",
+"payphone",
+"filing"
+]
+}
+}
