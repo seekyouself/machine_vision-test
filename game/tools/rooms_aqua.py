@@ -519,6 +519,53 @@ reg("q_shop", "纪念品店", room_shop,
 
 
 # ================================================================= the glass tunnel under the big tank
+def caustic_floor(name, col=(.052, .058, .060), tint=(.10, .62, .58), strength=1.5, scale=1.5):
+    """Wet floor with the net of light a water surface throws on it, baked into the surface itself."""
+    if name in MATS:
+        return MATS[name]
+    m, n = kit.new_mat(name)
+    pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
+    v = n.new("ShaderNodeVectorMath", {0: pos, 1: (scale, scale, scale)}, operation="MULTIPLY").outputs[0]
+    vor = n.new("ShaderNodeTexVoronoi", {"Vector": v, "Scale": 1.0}, feature="F2").outputs["Distance"]
+    net = n.math("POWER", n.ramp(vor, .0, .42), 2.6)                             # thin bright lines where the ripples focus
+    slow = n.ramp(n.noise(v, .35, 3), .25, .85)                                  # the big slow swell, so it is not an even carpet
+    k = n.math("MULTIPLY", net, n.math("ADD", .25, slow))
+    nor = n.new("ShaderNodeBump", {"Height": n.noise(pos, 2.4, 3), "Strength": .14, "Distance": .04}).outputs[0]
+    n.surface(n.new("ShaderNodeBsdfPrincipled", {
+        "Base Color": (*col, 1), "Roughness": .26, "Normal": nor,
+        "Emission Color": (*tint, 1), "Emission Strength": n.math("MULTIPLY", k, strength)}))
+    return m
+
+
+def caustics(loc, aim, energy=300, color=TEAL, angle=120, scale=3.0, seed=0.0, blend=.35):
+    """A lamp that throws the net of light a water surface makes. Use it wherever water stands above or beside a surface."""
+    o = lamp("SPOT", Vector(loc), energy, color, .35, aim=Vector(aim), angle=angle, blend=blend)
+    d = o.data
+    d.use_nodes = True
+    t = d.node_tree
+    t.nodes.clear()
+    out = t.nodes.new("ShaderNodeOutputLight")
+    mk = lambda kind, **p: t.nodes.new(kind)
+    co = t.nodes.new("ShaderNodeTexCoord")
+    mul = t.nodes.new("ShaderNodeVectorMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = (scale, scale, scale)
+    add = t.nodes.new("ShaderNodeVectorMath"); add.operation = "ADD"; add.inputs[1].default_value = (seed, seed * .7, 0)
+    vor = t.nodes.new("ShaderNodeTexVoronoi"); vor.feature = "F2"; vor.inputs["Scale"].default_value = 2.6
+    nse = t.nodes.new("ShaderNodeTexNoise"); nse.inputs["Scale"].default_value = 1.7; nse.inputs["Detail"].default_value = 2.0
+    rng = t.nodes.new("ShaderNodeMapRange"); rng.inputs["From Min"].default_value = 0.0; rng.inputs["From Max"].default_value = .55
+    pw = t.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.2
+    nadd = t.nodes.new("ShaderNodeMath"); nadd.operation = "ADD"; nadd.inputs[1].default_value = .45
+    m1 = t.nodes.new("ShaderNodeMath"); m1.operation = "MULTIPLY"
+    m2 = t.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; m2.inputs[1].default_value = 5.0
+    em = t.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*color, 1)
+    L = t.links.new
+    L(co.outputs["Normal"], mul.inputs[0]), L(mul.outputs[0], add.inputs[0])
+    L(add.outputs[0], vor.inputs["Vector"]), L(add.outputs[0], nse.inputs["Vector"])
+    L(vor.outputs["Distance"], rng.inputs["Value"]), L(rng.outputs[0], pw.inputs[0])
+    L(nse.outputs["Fac"], nadd.inputs[0]), L(pw.outputs[0], m1.inputs[0]), L(nadd.outputs[0], m1.inputs[1])
+    L(m1.outputs[0], m2.inputs[0]), L(m2.outputs[0], em.inputs["Strength"]), L(em.outputs[0], out.inputs[0])
+    return o
+
+
 def water_body(x0, z0, x1, z1, y0, y1, density=.16, tint=(.09, .42, .44), murk=0.0):
     """A body of water you look into: everything inside fades towards the tank's own colour with distance.
     Built as a box of scattering volume, so the far wall of a tank goes soft and blue of its own accord."""
@@ -576,7 +623,8 @@ def room_tunnel():
         tube([V3(s * (R - .17), .98, .25), V3(s * (R - .17), .98, L - .25)], .022, MATS["chrome"])    # stainless handrail
         for k in range(6):
             tube([V3(s * (R - .17), .98, .45 + k * 2.9), V3(s * (R - .09), .20, .45 + k * 2.9)], .016, MATS["chrome"])
-    I.floor(-R, 0, R, L, "qgrip")
+    caustic_floor("qcaust", (.020, .024, .026), (.10, .70, .64), 1.35, .75)
+    I.floor(-R, 0, R, L, "qcaust")
     for k in range(5):                                                           # backlit species plaques on the kerb, the only reading light down there
         z = 1.6 + k * 3.0
         for s in (-1, 1):
@@ -637,7 +685,7 @@ reg("q_tunnel", "海底玻璃隧道", room_tunnel,
     [[-1.4, .2, 1.4, 15.2], [-4.95, 15.2, 4.8, 17.8]], [("q_hall", 0, 0, 0, 2.1), ("q_tank", -5.2, 16.5, 90, 1.3), ("basin", 5, 16.5, -90, 1.2)],
     [(3.9, 15.6, .85, "储物车上"), (1.15, 5.4, .1, "坐在玻璃边的人手旁"), (-4.4, 17.4, .45, "纸箱上")],
     [(-2.35, 15.0, "水位尺：隧道，2.6 米"), (-1.6, 8.2, "裂开的玻璃，贴着黄胶带，水从缝里渗进来"), (-2.3, 4.4, "水里漂着的人，脸朝着玻璃"), (-5.2, 16.5, "主水箱的门，水压着，打不开"), (.2, 7.4, "泥鞋印一路向南，进了主水箱那扇门")],
-    [(-.4, 6.2), (.5, 10.6), (2.2, 16.6)], ["排水以后：两侧水面下降（水面高 4.6 → .3），漂着的三个人落到沙地上", "主水箱门的锁灯 (-5.2,16.5)", "通过滤池的单向门 (5,16.5)"], level=1, weather=dict(dust=.2, grime=.5, fade=.05), look=dict(target=.135, fog=.014, sat=1.15, warm=.8, black=.004), off=(8, 12), py=PY)
+    [(-.4, 6.2), (.5, 10.6), (2.2, 16.6)], ["排水以后：两侧水面下降（水面高 4.6 → .3），漂着的三个人落到沙地上", "主水箱门的锁灯 (-5.2,16.5)", "通过滤池的单向门 (5,16.5)"], level=1, weather=dict(dust=.2, grime=.5, fade=.05), look=dict(target=.108, fog=.014, sat=1.18, warm=.78, black=.004), off=(8, 12), py=PY)
 
 
 # ================================================================= life support, once the turbine house
