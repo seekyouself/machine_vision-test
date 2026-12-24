@@ -78,7 +78,7 @@ def film(x, k, wash=None, mix=0.0, clar=.55, lift=.030, grain=1.0):
     return x + (.45 * g + .9 * blur(g, .7 * k)) * (.0055 + .0045 * (1 - smooth(0, .4, (x @ L)[..., None]))) * grain
 
 
-def grade(rgb, depth, target=0.15, fog=0.008, sat=1.0, black=0.010, warm=1.0, key=1.0, hue=0.12, sharp=0.0, wash=None, mix=0.0, clar=0.35):
+def grade(rgb, depth, target=0.15, fog=0.008, sat=1.0, black=0.010, warm=1.0, key=1.0, hue=0.12, sharp=0.0, wash=None, mix=0.0, clar=0.55):
     """Exposes for the lit part of the frame and lets the rest fall to black. target: brightness of that part; fog: haze per metre; warm: split between
     cold shadows and warm highlights; key: how far unlit parts sink; hue: how much all tones lean to the colour of the main light."""
     L, target, sat = np.array([0.2126, 0.7152, 0.0722]), target * 0.54, sat * 1.15
