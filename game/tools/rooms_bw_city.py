@@ -13,6 +13,7 @@ import rooms_civic as RC
 import rooms_side as RS
 import sets as K
 from interiors import RX, RY, at, debris, flat, lathe, papers, polished, put, quad, tube, wall_frame, wire
+import rooms_bw_zh as ZH
 from kit import MATS, RZ, T, box, cylinder, lamp, plain, rnd, textured
 from mathutils import Matrix, Vector
 
@@ -54,9 +55,9 @@ def art(name, draw, size, bg="#e8e2d2", **kw):
     """Printed matter of these areas (bwx_<name>.jpg), drawn again whenever this file is newer."""
     from PIL import Image, ImageDraw
     f = I.PRINTS / f"bwx_{name}.jpg"
-    if not f.exists() or f.stat().st_mtime < max(Path(m.__file__).stat().st_mtime for m in list(sys.modules.values()) if getattr(m, "__name__", "").startswith("rooms_bw")):
+    if not f.exists() or f.stat().st_mtime < max(Path(m.__file__).stat().st_mtime for m in list(sys.modules.values()) if getattr(m, "__name__", "").startswith(("rooms_bw", "rooms_hosp"))):
         im = Image.new("RGB", size, bg)
-        draw(im, ImageDraw.Draw(im))
+        draw(im, ZH.Draw(ImageDraw.Draw(im)))
         im.save(f, quality=90)
     MATS.pop(f"bwx_{name}", None)
     return I.printed(f"bwx_{name}", f.name, **kw)
@@ -88,8 +89,8 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
     for i, c in enumerate(cams):
         I.CAMERAS[f"{c_}{i + 1}"] = tuple(c)
     I.WALK[rid], I.FLOOR_Y[rid] = [list(w) for w in walk], floory or (lambda x, z: 0.0)
-    if fn:
-        I.ROOMS[rid] = fn
+    if fn or rid in I.ROOMS:
+        I.ROOMS[rid] = ZH.room(fn or I.ROOMS[rid])
     if weather or rid not in I.WEATHER:
         I.WEATHER[rid] = weather or dict(dust=.45, grime=.75, fade=.25)
     if look:

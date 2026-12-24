@@ -25,7 +25,7 @@ V, ISL, UP, CEIL, SM = {}, {}, {}, {}, {}
 
 def reg(D, name, themes, w, d, h=1.0, most=1):
     def f(fn):
-        D[name] = (fn, themes.split(), w, d, h, most)
+        D[name] = (fn, themes.split(), w, d, h, 2 if D is SC else most)
         return fn
     return f
 
@@ -586,6 +586,67 @@ def _(M, r):
     P(M, "metal_stool_02", 0, 0), P(M, "wicker_basket_01", 0, 0, .46, 20), cloth(M @ T((.0, .0, .55)), .3, .24, "clothD", r, .08), P(M, "small_oil_can_01", .35, -.15, 0, 30), mag(M @ T((-.32, -.2, 0)), r)
 
 
+# ---------------------------------------------------------------- spills: flat enough to walk over, for the open middle of a room
+SC = {}
+spill = lambda *a, **k: reg(SC, *a, **k)
+
+
+def strip(M, pts, w, mat, y=.004):
+    """Ribbon lying on the floor along a curve: unrolled bandage, paper, film, wheel track."""
+    v = []
+    for i, p in enumerate(pts):
+        a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
+        d = Vector((b[0] - a[0], b[1] - a[1], 0)).normalized()
+        v += [(p[0] - d.y * w / 2, p[1] + d.x * w / 2, y + (.006 if i % 2 else 0)), (p[0] + d.y * w / 2, p[1] - d.x * w / 2, y)]
+    return mesh("strip", v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(pts) - 1)], M, MATS[mat], True)
+
+
+def curve(r, L=1.6, n=16, wob=.35):
+    a, x, y, o = r.uniform(-.5, .5), -L / 2, 0, []
+    for _ in range(n):
+        o.append((x, y)); x += L / n * math.cos(a); y += L / n * math.sin(a); a += r.uniform(-wob, wob)
+    return o
+
+
+@spill("traytip", "clinic lab", 1.8, 1.5, .1)
+def _(M, r):
+    strip(M, curve(r), .075, "dlinen"), cylinder(M @ T((.85, .15, .03)) @ RX(90), .03, .075, MATS["dlinen"], n=16)
+    L(M @ T((-.3, .35, .03)) @ RX(165) @ Matrix.Diagonal((1.3, .8, 1, 1)), 0, 0, 0, [(0, 0), (.11, .003), (.14, .035), (.13, .035), (.10, .008), (0, .006)], "stainless", 24)
+    for k in range(7):
+        G = M @ T((r.gauss(-.1, .35), r.gauss(.1, .3), .006)) @ RZ(r.uniform(0, 360))
+        TU(G, [(-.07, 0, 0), (.07, .004 * (k % 3), 0)], .003, "chrome") if k % 2 else cloth(G, .11, .10, r.choice(("dlinen", "dgown")), r, .02)
+    [cylinder(M @ T((r.gauss(.1, .3), r.gauss(-.2, .25), .008)) @ RZ(r.uniform(0, 360)) @ RX(90), .007, .08, MATS["blood"], n=8) for _ in range(6)], [B(M @ T((r.gauss(-.3, .2), r.gauss(-.3, .15), .004)) @ RZ(r.uniform(0, 360)), (-.02, -.012, 0), (.02, .012, .004), "glassm", 0) for _ in range(14)]
+
+
+@spill("tracks", "clinic lab hall dock", 2.6, 1.0, .05)
+def _(M, r):
+    c = curve(r, 2.6, 26, .10)
+    for o in (-.27, .27):
+        strip(M, [(x, y + o) for x, y in c][: r.randint(16, 26)], .035, "mud2", .0035)
+
+
+@spill("filespill", "office police clinic photo hotel", 1.8, 1.4, .1)
+def _(M, r):
+    for k in range(13):
+        G = M @ T((r.gauss(0, .42), r.gauss(0, .32), .004 + k * .0012)) @ RZ(r.uniform(0, 360))
+        B(G, (-.15, -.11, 0), (.15, .11, .006), r.choice(("mcard", "mteal", "wbY")), .002) if k % 5 == 0 else quad(G @ RX(-90), .15, .21, r.choice(("doc0", "doc1", "doc2", "doc3", "photo1", "photo3")))
+    put("office_notepads", M @ T((.4, .2, .0)), only="_yellow_pad", s=.7), [TU(M @ T((r.gauss(.1, .3), r.gauss(0, .3), .006)) @ RZ(r.uniform(0, 360)), [(-.07, 0, 0), (.07, 0, 0)], .004, r.choice(("enamelred", "boxyellow", "black"))) for _ in range(5)]
+
+
+@spill("bagspill", "shop hall cinema kitchen", 1.7, 1.4, .2)
+def _(M, r):
+    cloth(M @ T((-.45, .1, 0)), .5, .42, "white2", r, .10), cloth(M @ T((.45, .3, 0)), .42, .34, r.choice(("clothA", "mcA", "mcE", "clothD")), r, .07)
+    [cylinder(M @ T((r.gauss(.05, .3), r.gauss(-.1, .25), .037)) @ RZ(r.uniform(0, 360)) @ RX(90), .037, .10, MATS[r.choice(("enamelred", "steel", "bluemetal", "mcB"))], n=18) for _ in range(5)]
+    mag(M @ T((.25, -.45, 0)), r), mag(M @ T((-.1, .5, 0)), r), A.shoe
+    [B(M @ T((r.gauss(-.1, .3), r.gauss(.1, .3), 0)) @ RZ(r.uniform(0, 360)), (-.05, -.035, 0), (.05, .035, .025), r.choice(("mcA", "wbY", "mpink", "mteal")), .003) for _ in range(4)]
+
+
+@spill("toolspill", "work store dock boiler", 1.6, 1.3, .1)
+def _(M, r):
+    put("pipe_wrench", M @ T((-.3, .1, .02)) @ RZ(40) @ RX(90)), TU(M, [(*p, .012) for p in curve(r, 1.7, 14, .7)], .010, "black"), [C(M, r.gauss(0, .3), r.gauss(0, .25), 0, .012, .008, "steel", n=6) for _ in range(12)], cloth(M @ T((.4, -.2, 0)), .3, .26, "clothB", r, .05), flat
+    put("rusted_spade_01", M @ T((.2, .4, .05)) @ RZ(15) @ RX(90))
+
+
 # ---------------------------------------------------------------- upper wall: origin at the height given by the placer
 def _doc(M, r, names, w, n=1):
     for k in range(n):
@@ -806,12 +867,12 @@ def one(p):
     r = random.Random(seed)
     if kind == "floor":
         return mark_floor(name, M, more[0], more[1], r)
-    (V | ISL | UP | CEIL | SM)[name][0](M, r)
+    (V | ISL | UP | CEIL | SM | SC)[name][0](M, r)
 
 
 def mats():
     from kit import plain
-    plain("dlinen", (.56, .53, .45), .9), plain("dgown", (.30, .44, .42), .9), plain("dgreen", (.03, .10, .05), .12, coat=1.0), plain("dwater", (.16, .25, .30), .08, coat=1.0)
+    plain("dlinen", (.56, .53, .45), .9), plain("dgown", (.30, .44, .42), .9), plain("dgreen", (.03, .10, .05), .12, coat=1.0), plain("mud2", (.035, .022, .014), .75), plain("dwater", (.16, .25, .30), .08, coat=1.0)
 
 
 def dress(rid, only=None):

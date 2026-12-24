@@ -99,7 +99,7 @@ export const STOCK = {
   q_lab: ['nurse', '', 'spear, spears 8'],
   sewer: ['crawler crawler worker', '', 'shells 4, ammo9 8, herbB 1'],
   basin: ['bloater', '', 'ammo44 4'],
-  q_tank: ['', '', 'flash 1, herbG 1, spears 2'],
+  q_tank: ['', '', 'flash 1, herbG 1, spears 2, shells 4'],
   q_sky: ['', '', ''],
   // 医院
   atrium: ['shambler patient', 'runner', 'ammo9 10'],

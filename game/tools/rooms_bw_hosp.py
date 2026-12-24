@@ -1,5 +1,5 @@
 """Blackwater City Hospital: hall, night nurses, X-ray, stair hall, laboratory, compounding, isolation, director, cold store; the seven old rooms get the doors of the new plan.
-Layout after the measured drawings of the main hospital, Jefferson Barracks, St. Louis (HABS MO-1943): entrance hall with a round information desk in the middle, one long corridor, wards at the ends, theatre on top, cold rooms below."""
+Layout after the measured drawings of the main hospital, Jefferson Barracks, St. Louis (HABS NY-6086-G): entrance hall with a round information desk in the middle, one long corridor, wards at the ends, theatre on top, cold rooms below."""
 import math
 
 import aftermath as A
@@ -13,6 +13,7 @@ import rooms_deep as RD
 import rooms_lower as RL
 import sets as K
 from interiors import RX, RY, at, debris, flat, lathe, papers, pipe_run, put, quad, tube, wall_frame
+import rooms_bw_zh as ZH
 from kit import MATS, RZ, T, box, cylinder, lamp, mesh, plain, rnd, text
 from mathutils import Matrix, Vector
 from rooms_bw_city import COLD, L, MOON, RED, SODIUM, WARM, art, font, reg
@@ -106,7 +107,7 @@ def film(kind):
         noise = Image.effect_noise(im.size, 26).filter(ImageFilter.GaussianBlur(.7))
         acc = ImageChops.add(acc, noise, 1, -128).filter(ImageFilter.GaussianBlur(.6))
         im.paste(Image.merge("RGB", [acc.point([min(255, int(k * c)) for k in range(256)]) for c in (.80, .93, 1.0)]))
-        q = ImageDraw.Draw(im)
+        q = ZH.Draw(ImageDraw.Draw(im))
         q.text((52, 40), ("R", "L", "C")[kind], font=font("sans", 38), fill="#f4fbff", anchor="mm"), q.text((W - 14, H - 14), ("OKAFOR  27 SEP 98", "NO NAME  27 SEP 98", "LINDEN  27 SEP 98")[kind], font=font("type", 19), fill="#b9cbd4", anchor="rs")
         for i in range(4):                                                  # scratches of the developer rack
             x = r.randrange(20, W - 20)

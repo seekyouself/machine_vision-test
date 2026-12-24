@@ -26,7 +26,7 @@ export const SHUT = {
   h_cold_intake: ['升降梯的读卡器亮着蓝灯。', '“请出示蓝卡。”'], cold_shaft: '冷库的出口从里面锁着。', lab_control: '门从实验舱那边锁着。', 'testroom>l_waste': '门锁死了。门圈是红的。', testroom_l_rail: '通往站台的门关着。', 'l_rail>testroom': '身后的防火门落下来了。',
 };
 const LAB = new Set(['intake', 'shaft', 'lounge', 'voss', 'control', 'l_suit', 'cold', 'grow', 'lab', 'l_waste', 'testroom', 'l_rail']), OPEN = new Set(['alley', 'street', 'tramhill', 'underpass', 'pk_gate', 'park', 'quay', 'm_atriumw', 'm_atriume', 'm_ring2', 'm_ring3', 'm_b1', 'm_lift', 'skywalk', 'q_sky', 'basin', 'sewer', 'tunnel', 'subway', 'train', 's_shaft', 'm_bridge', 'q_tunnel']), STAIR = new Set(['astair', 'hstair', 'hstairc', 'h_store', 'm_staff2', 'tv_b1']);
-export const STYLE = (a, b) => (LAB.has(a) && LAB.has(b) ? 'lab' : OPEN.has(a) && OPEN.has(b) ? 'walk' : STAIR.has(a) || STAIR.has(b) ? 'metal' : a[0] === 'm' && a[1] === '_' && b[1] === '_' ? 'glass' : ['police', 'atrium', 'q_hall'].includes(a) || ['police', 'atrium', 'q_hall'].includes(b) ? 'double' : [a, b].some((r) => ['s_disp', 'pump', 'm_dock', 'h_cold', 'morgue', 'q_ctrl', 'q_tank'].includes(r)) ? 'metal' : 'wood');
+export const STYLE = (a, b) => ([a, b].includes('q_hall') && [a, b].some((r) => ['q_tunnel', 'q_touch', 'q_ctrl'].includes(r)) ? 'metal' : LAB.has(a) && LAB.has(b) ? 'lab' : OPEN.has(a) && OPEN.has(b) ? 'walk' : STAIR.has(a) || STAIR.has(b) ? 'metal' : a[0] === 'm' && a[1] === '_' && b[1] === '_' ? 'glass' : ['police', 'atrium', 'q_hall'].includes(a) || ['police', 'atrium', 'q_hall'].includes(b) ? 'double' : [a, b].some((r) => ['s_disp', 'pump', 'm_dock', 'h_cold', 'morgue', 'q_ctrl', 'q_tank'].includes(r)) ? 'metal' : 'wood');
 
 const say = (g, ...t) => g.ui.say(t), cut = (g, id) => (first(g, 'cut_' + id) ? g.ui.say(CUTS[id]) : null), no = (g, ...t) => (g.audio.play('deny'), g.ui.say(t));
 /** A thing that is needed here: in her pockets, in the box, or not found. */
@@ -144,13 +144,13 @@ export const PLOT = {
   quay: { hooks: scene('quay') },
   // ---- 水族馆
   q_hall: { hooks: scene('aqua') },
-  q_office: { items: [{ item: 'aquaKey' }] },
-  sewer: { items: [{ item: 'valve' }] },
-  q_ctrl: { spots: [{ id: 'curve', x: 1, label: '取水曲线', run: (g) => (g.flag('cut_curve') ? say(g, '二十二点十分。第一个峰。') : cut(g, 'curve')) }, { id: 'gates', x: 0, label: '排水闸', run: async (g) => {
+  q_office: { items: [{ item: 'aquaKey', p: '钥匙板' }] },
+  sewer: { items: [{ item: 'valve', p: '手轮' }] },
+  q_ctrl: { spots: [{ id: 'curve', x: '取水曲线', label: '取水曲线', run: (g) => (g.flag('cut_curve') ? say(g, '二十二点十分。第一个峰。') : cut(g, 'curve')) }, { id: 'gates', x: '二号闸', label: '排水闸', run: async (g) => {
     if (g.flag('drained')) return say(g, '三个闸都开着。'); if (!g.flag('wheelOn')) { if (!(await need(g, 'valve', '三个闸门，中间那个没有手轮。'))) return; g.take('valve'); g.setFlag('wheelOn'); g.audio.play('unlock'); await say(g, '手轮装上了。'); }
     const L = ['触摸池<span>0.8 米</span>', '隧道<span>2.6 米</span>', '兽医室地沟<span>1.4 米</span>'].map((t, i) => (g.s.visited[['q_touch', 'q_tunnel', 'q_lab'][i]] ? t : t.replace(/<span>.*/, '<span>水位未知</span>'))), v = await row(g, '水位低的先开。', L, 3, 'gate'); if (!v) return; if (v.join('') !== '021') { g.audio.play('splash'); return no(g, '水倒灌了回来。三个闸自己合上了。'); } g.setFlag('drained'); g.audio.play('splash'); g.shake(0.3); await say(g, '脚下的管子响了很久。', '隧道的水排干了。'); await cut(g, 'curve');
   } }] },
-  q_touch: { spots: [{ id: 'ruler', x: 0, label: '水位尺', run: (g) => say(g, '触摸池的水位尺：0.8 米。') }] }, q_lab: { spots: [{ id: 'ruler', x: 0, label: '水位尺', run: (g) => say(g, '地沟里的水位尺：1.4 米。') }] }, q_tunnel: { spots: [{ id: 'ruler', x: 0, label: '水位尺', run: (g) => (g.flag('drained') ? say(g, '水退了，只剩一层泥。') : say(g, '玻璃隧道的水位尺：2.6 米。水密门在水下面。')) }] },
+  q_touch: { spots: [{ id: 'ruler', x: '水位尺', label: '水位尺', run: (g) => say(g, '触摸池的水位尺：0.8 米。') }] }, q_lab: { spots: [{ id: 'ruler', x: '水位尺', label: '水位尺', run: (g) => say(g, '地沟里的水位尺：1.4 米。') }] }, q_tunnel: { spots: [{ id: 'ruler', x: '水位尺', label: '水位尺', run: (g) => (g.flag('drained') ? say(g, '水退了，只剩一层泥。') : say(g, '玻璃隧道的水位尺：2.6 米。水密门在水下面。')) }] },
   // ---- 医院
   hospital: { hooks: { onEnter: async (g) => { g.setFlag('sawEr'); await cut(g, 'er'); } }, spots: [{ id: 'jason', o: 'medic', x: '杰森', label: '杰森', if: (g) => !g.flag('liftPower'), run: async (g) => { if (g.flag('vaccine') && !g.flag('dosed')) return dose(g); return say(g, ...(g.flag('gaveDose') ? ['杰森：手不抖了。真奇怪。'] : g.flag('dosed') ? ['杰森：我还行。你去吧。'] : ['杰森：大厅我看着。你去找你的针。'])); } }] },
   h_nurse: { items: [{ id: 'h_nurse_spear', item: 'spear', n: 1, if: (g) => !g.flag('got_spear') }] },
