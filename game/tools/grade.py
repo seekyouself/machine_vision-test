@@ -28,8 +28,20 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+HOUSE = np.array([1.265, .952, .640])                            # old brown, only used when mix is above 0
+OWN = .35
+DARK = 0.0                                                      # tint of the dark tones; 0 = every place keeps its own colours (owner, 24 December)
+
+
 def wash_of(x, wash=None):
-    """The one colour everything in a picture is steeped in: warm sepia, sick green or cold blue-green, after its own main light."""
+    """The colour a picture is steeped in: the same old brown everywhere, leaning a little to the picture's own main light."""
+    own = own_wash(x, wash)
+    w = HOUSE * (1 - OWN) + own * OWN
+    return w / (w @ np.array([0.2126, 0.7152, 0.0722]))
+
+
+def own_wash(x, wash=None):
+    """Warm sepia, sick green or cold blue-green, after the main light in the picture."""
     L = np.array([0.2126, 0.7152, 0.0722])
     if wash is None:
         l = (x @ L)[..., None]
@@ -43,15 +55,15 @@ def wash_of(x, wash=None):
     return wash / (wash @ L)
 
 
-def film(x, k, wash=None, mix=.62, clar=.55, lift=.030, grain=1.0):
+def film(x, k, wash=None, mix=0.0, clar=.55, lift=.030, grain=1.0):
     """Old print: one wash of colour that also tints the blacks, large areas closer together, small relief stronger, soft highlights, fine grain.
     wash: rgb to force a colour; mix: how far everything goes into it; strong lit colours (fire, blood, signs) keep most of their own."""
     L = np.array([0.2126, 0.7152, 0.0722])
     x = x.astype(np.float32)
     wash, l = wash_of(x, wash), (x @ L)[..., None]
     sat = (x.max(2) - x.min(2))[..., None] / np.maximum(x.max(2)[..., None], .02)
-    m = mix * (1 - .65 * smooth(.55, .90, sat) * smooth(.10, .35, l))
-    m = m + (1 - m) * (1 - smooth(.0, .16, l)) * .75                              # dark tones have no colour of their own
+    m = mix * (1 - .30 * smooth(.55, .90, sat) * smooth(.10, .35, l))
+    m = m + (1 - m) * (1 - smooth(.0, .16, l)) * DARK   # dark tones have no colour of their own
     m = m * (1 - .85 * smooth(1.95, 2.9, x[..., :1] / np.maximum(x[..., 1:].max(2)[..., None], .012)) * smooth(.03, .08, x[..., :1]))   # but blood stays red
     x = x * (1 - m) + l * wash * m
     q = np.sqrt(np.clip(x @ L, 0, None))[..., None]
@@ -66,7 +78,7 @@ def film(x, k, wash=None, mix=.62, clar=.55, lift=.030, grain=1.0):
     return x + (.45 * g + .9 * blur(g, .7 * k)) * (.0055 + .0045 * (1 - smooth(0, .4, (x @ L)[..., None]))) * grain
 
 
-def grade(rgb, depth, target=0.15, fog=0.008, sat=1.0, black=0.010, warm=1.0, key=1.0, hue=0.12, sharp=0.0, wash=None, mix=0.62, clar=0.55):
+def grade(rgb, depth, target=0.15, fog=0.008, sat=1.0, black=0.010, warm=1.0, key=1.0, hue=0.12, sharp=0.0, wash=None, mix=0.0, clar=0.35):
     """Exposes for the lit part of the frame and lets the rest fall to black. target: brightness of that part; fog: haze per metre; warm: split between
     cold shadows and warm highlights; key: how far unlit parts sink; hue: how much all tones lean to the colour of the main light."""
     L, target, sat = np.array([0.2126, 0.7152, 0.0722]), target * 0.54, sat * 1.15
@@ -85,6 +97,8 @@ def grade(rgb, depth, target=0.15, fog=0.008, sat=1.0, black=0.010, warm=1.0, ke
     y,x=np.mgrid[-1:1:h*1j,-1:1:w*1j]; img=img*(1-.62*np.clip((x**2*.9+y**2*1.1)/2,0,1)**1.05)[...,None]
     img=np.clip(img,0,1); img=np.where(img>.55,.55+(1-np.exp(-(img-.55)*1.7))*.30,img)**(1/2.2)
     img = film(img, w / 1280, wash, mix, clar)
+    med = float(np.median(np.clip(img, 1e-3, 1) @ L)); aim = float(np.clip(med, .090, .165)) ** .75 * med ** .25      # every place in the same half-light
+    img = np.clip(img, 0, 1) ** float(np.clip(np.log(aim) / np.log(med), .78, 1.35))
     return (np.clip(img,0,1)*255+.5).astype(np.uint8)
 
 
