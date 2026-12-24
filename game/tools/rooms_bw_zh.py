@@ -217,7 +217,10 @@ def _wall(name, s):
 
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
-    src, p = I.PRINTS / f"{name}.png", I.PRINTS / f"zh_{name}.png"
+    src = I.PRINTS / f"bw_{name}.png"                                           # the city set wins over the old print
+    if not src.exists():
+        src = I.PRINTS / f"{name}.png"
+    p = I.PRINTS / f"zh_{name}.png"
     if not src.exists():
         return
     if not _fresh(p):
@@ -255,13 +258,11 @@ def _wall(name, s):
     im = n.new("ShaderNodeTexImage", {"Vector": n.new("ShaderNodeTexCoord").outputs["UV"]}, image=bpy.data.images.load(str(p), check_existing=True), extension="CLIP")
     b = n.new("ShaderNodeBsdfPrincipled", {"Base Color": n.mix(1.0, im.outputs[0], (.7, .66, .66, 1), "MULTIPLY"), "Roughness": .4})
     n.surface(n.new("ShaderNodeMixShader", {0: im.outputs[1], 1: n.new("ShaderNodeBsdfTransparent").outputs[0], 2: b.outputs[0]}))
-    MATS["mk_" + name] = m
-    print("ZH wall", name, p, flush=True)
+    MATS["mk_" + name] = MATS["mk_bw_" + name] = m
 
 
 def on():
     """Called when one of our rooms is about to be built."""
-    print("ZH on()", flush=True)
     for k, v in SIGNS.items():
         _sign(k, *v)
     for k, v in NOTES.items():
