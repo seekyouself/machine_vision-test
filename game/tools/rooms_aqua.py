@@ -518,26 +518,55 @@ reg("q_shop", "纪念品店", room_shop,
 
 
 # ================================================================= the glass tunnel under the big tank
+def fishbody(x, z, y, length, rot=0.0, tilt=0.0, mat="qfish"):
+    """A fish seen through the glass: a body and a tail, dark against the lit water."""
+    r = random.Random(int((x * 53 + z * 29 + length * 311) * 100))
+    n, m, v = 9, 7, []
+    for j in range(m + 1):                                                       # a stretched ball, fuller at the head
+        t = math.pi * j / m
+        g = length * (.52 - .34 * math.cos(t)) / 1.0
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            v.append((length * .5 * -math.cos(t), g * .20 * math.sin(t) * math.sin(a), g * .30 * math.sin(t) * math.cos(a)))
+    f = [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(m) for i in range(n)]
+    k = len(v)
+    v += [(length * .48, 0, 0), (length * .76, 0, length * .20), (length * .80, 0, -length * .17)]   # tail fin
+    f += [(k, k + 1, k + 2, k)]
+    k = len(v)
+    v += [(0, 0, length * .14), (-length * .10, 0, length * .30), (length * .14, 0, length * .16)]   # dorsal fin
+    f += [(k, k + 1, k + 2, k)]
+    mesh("fish", v, f, at(x, z, y, rot) @ RX(tilt), MATS[mat], True)
+
+
 def room_tunnel():
     amats()
+    if "qfish" not in MATS:
+        plain("qfish", (.028, .055, .060), .45), plain("qled", (.55, .92, 1.0), .3, emit=16), plain("qledw", (1, .96, .86), .3, emit=12), plain("qgrip", (.055, .060, .062), .72)
     R, S, L = 1.62, 1.05, 15.0                                                   # vault radius, springing height, length of the glass part
     prof = [(-R, 0), (-R, S)] + [(-R * math.cos(math.pi * i / 14), S + R * math.sin(math.pi * i / 14)) for i in range(1, 14)] + [(R, S), (R, 0)]
     for k in range(10):
         z0, z1 = k * 1.5, k * 1.5 + 1.5
         n = len(prof)
         o = mesh("vault", [(x, -z, y) for z in (z0, z1) for x, y in prof], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], Matrix(), MATS["qpaneT"], False)
-    for k in range(11):
-        z = min(k * 1.5, L)
-        tube([V3(x * .985, y if y else 0, z) for x, y in prof], .045 if k % 2 else .06, MATS["miron"])
+    for k in range(6):                                                           # the acrylic tube: a slim steel ring every three metres, nothing else
+        z = min(k * 3.0, L)
+        tube([V3(x * .985, y if y else 0, z) for x, y in prof], .028, MATS["chrome"])
         for s in (-1, 1):
-            box(at(s * R, z), (-.09, -.09, 0), (.09, .09, .30), MATS["miron"], .015)
-    for x, y in (prof[1], prof[5], prof[8], prof[11], prof[-2]):
-        tube([V3(x * .985, y, 0), V3(x * .985, y, L)], .022, MATS["miron"])
+            box(at(s * R, z), (-.05, -.05, 0), (.05, .05, .22), MATS["steel"], .008)
+    for x, y in (prof[4], prof[-5]):                                             # two thin seams along the crown, not a cage of ribs
+        tube([V3(x * .985, y, 0), V3(x * .985, y, L)], .012, MATS["chrome"])
     for s in (-1, 1):
-        box(Matrix(), (s * R - .10, -L, 0), (s * R + .10, 0, .26), MATS["mdark"], .02), tube([V3(s * (R - .14), .95, .3), V3(s * (R - .14), .95, L - .2)], .024, MATS["mgold"])
-        for k in range(8):
-            tube([V3(s * (R - .14), .95, .8 + k * 1.95), V3(s * R, .90, .8 + k * 1.95)], .014, MATS["mgold"])
-    I.floor(-R, 0, R, L, "mdark")
+        box(Matrix(), (s * R - .12, -L, 0), (s * R + .12, 0, .14), MATS["mdark"], .01)
+        box(Matrix(), (s * (R - .13), -L + .1, .145), (s * (R - .05), -.1, .185), MATS["qled"])       # floor light strip, the public side of the glass
+        tube([V3(s * (R - .17), .98, .25), V3(s * (R - .17), .98, L - .25)], .022, MATS["chrome"])    # stainless handrail
+        for k in range(6):
+            tube([V3(s * (R - .17), .98, .45 + k * 2.9), V3(s * (R - .09), .20, .45 + k * 2.9)], .016, MATS["chrome"])
+    I.floor(-R, 0, R, L, "qgrip")
+    for k in range(5):                                                           # backlit species plaques on the kerb, the only reading light down there
+        z = 1.6 + k * 3.0
+        for s in (-1, 1):
+            box(Matrix(), (s * (R - .26), -z - .30, .15), (s * (R - .14), -z + .30, .50), MATS["mdark"], .01)
+            quad(at(s * (R - .265), z, .34, 90 * s), .54, .30, ("qa_gustav", "qa_touch", "qa_banner", "qa_map", "qa_closed")[k])
     # the water on both sides: sand, drowned scenery, weed, the ones who went in after the fish
     for s in (-1, 1):
         a, b = sorted((s * 1.72, s * 5.0))
@@ -547,8 +576,13 @@ def room_tunnel():
         for k in range(17):
             x, z = s * rnd.uniform(2.1, 4.6), rnd.uniform(.5, L - .5)
             rock(x, z, .25, rnd.uniform(.18, .62) * (1.3 if abs(x) > 3.6 else 1))
-        for k in range(22):
-            kelp(s * rnd.uniform(2.1, 4.7), rnd.uniform(.4, L - .4), .2, rnd.uniform(1.2, 3.6), 5, "qkelp" if k % 3 else "qkelp2")
+        for k in range(15):
+            kelp(s * rnd.uniform(2.7, 4.9), rnd.uniform(.4, L - .4), .2, rnd.uniform(1.2, 3.6), 5, "qkelp" if k % 3 else "qkelp2")
+        for k in range(10):                                                      # what is left of the stock, hanging in the water
+            fishbody(s * rnd.uniform(2.9, 4.8), rnd.uniform(.6, L - .6), rnd.uniform(.9, 3.6), rnd.uniform(.30, .72), rnd.uniform(0, 360), rnd.uniform(-18, 18))
+        fishbody(s * 3.2, 6.0 if s > 0 else 10.4, rnd.uniform(2.4, 3.2), 1.9, rnd.uniform(-30, 30) + (0 if s > 0 else 180), -6)   # one big one each side
+        for k in range(6):                                                       # silt hanging in the beam
+            quad(at(s * rnd.uniform(2.2, 4.2), rnd.uniform(1, L - 1), rnd.uniform(1.2, 4.0), rnd.uniform(0, 360)), rnd.uniform(.5, 1.4), rnd.uniform(.4, 1.1), "qa_fog")
     box(Matrix(), (-5, -L, 4.62), (5, 0, 4.66), MATS["qsurf"])
     for x, z, a, y, k in ((-2.35, 4.4, 80, 2.2, "float_man"), (2.45, 8.0, -70, 1.9, "float_man"), (-2.5, 11.6, 110, 2.5, "float_man")):
         A.corpse(k, x, z, a, y=y)
@@ -556,13 +590,13 @@ def room_tunnel():
         for k in range(3):
             cylinder(at(x + .2 * k, 5.6 + k * 1.3, .2), .20, (1.7, .8, 1.3)[k], MATS["qbone"], n=18)
     put("antique_ceramic_vase_01", at(-2.6, 7.4, .3, 40) @ RX(70), s=1.6), put("painted_wooden_bench", at(2.7, 12.6, .35, 70) @ RX(28)), A.garment(-2.2, 9.0, "clothB", y=.3, s=1.2), put("life_jacket", at(2.3, 2.6, 2.9) @ RX(20))
-    for z in (2.0, 5.6, 9.2, 12.8):
+    for z in (2.0, 5.6, 9.2, 12.8):                                              # all the light comes out of the water
         for s in (-1, 1):
-            lamp("AREA", V3(s * 3.2, 4.4, z), 210, TEAL, 1.8, aim=V3(s * 2.6, .4, z + .6))
-    for z in (3.2, 8.4, 13.0):
-        A.shaft((2.6, 4.5, z), (3.0, .4, z + .8), .3, .9, TEAL, .05), A.shaft((-3.0, 4.5, z - 1.2), (-2.6, .4, z - .4), .3, .9, TEAL, .05), lamp("AREA", V3(0, 2.45, z), 24, TEAL, 1.2, aim=V3(0, 0, z))
-    for z, k in ((1.5, 1), (7.5, .8), (13.5, 1)):
-        box(at(0, z, 2.60), (-.18, -.06, 0), (.18, .06, .03), MATS["mlampw"]), lamp("SPOT", V3(0, 2.55, z), 38 * k, (.85, .95, 1), .08, aim=V3(0, 0, z + .3), angle=110, blend=.8)
+            lamp("AREA", V3(s * 3.2, 4.4, z), 150, TEAL, 1.8, aim=V3(s * 2.6, .4, z + .6))
+    for z in (2.4, 5.4, 8.4, 11.4, 13.8):
+        A.shaft((2.6, 4.5, z), (3.0, .4, z + .8), .3, .9, TEAL, .07), A.shaft((-3.0, 4.5, z - 1.2), (-2.6, .4, z - .4), .3, .9, TEAL, .07), lamp("AREA", V3(0, 2.45, z), 26, TEAL, 1.2, aim=V3(0, 0, z))
+    for z, k in ((4.2, .5), (11.0, .35)):                                        # two emergency lamps left burning in the roof, nothing else
+        box(at(0, z, 2.60), (-.14, -.05, 0), (.14, .05, .025), MATS["qledw"]), lamp("SPOT", V3(0, 2.55, z), 26 * k, (1, .93, .82), .07, aim=V3(0, 0, z + .3), angle=110, blend=.8)
     lamp("AREA", V3(0, 2.3, .5), 40, TEAL, 1.2, aim=V3(0, .2, 1.6)), glow((0, 1.9, -.9), 50, (.5, 1, .95), .3)
     # leak: a starred pane, tape over it, water across the floor
     C = at(-R + .02, 8.2, 1.35, 90)
@@ -589,7 +623,7 @@ reg("q_tunnel", "海底玻璃隧道", room_tunnel,
     [[-1.4, .2, 1.4, 15.2], [-4.95, 15.2, 4.8, 17.8]], [("q_hall", 0, 0, 0, 2.1), ("q_tank", -5.2, 16.5, 90, 1.3), ("basin", 5, 16.5, -90, 1.2)],
     [(3.9, 15.6, .85, "储物车上"), (1.15, 5.4, .1, "坐在玻璃边的人手旁"), (-4.4, 17.4, .45, "纸箱上")],
     [(-2.35, 15.0, "水位尺：隧道，2.6 米"), (-1.6, 8.2, "裂开的玻璃，贴着黄胶带，水从缝里渗进来"), (-2.3, 4.4, "水里漂着的人，脸朝着玻璃"), (-5.2, 16.5, "主水箱的门，水压着，打不开"), (.2, 7.4, "泥鞋印一路向南，进了主水箱那扇门")],
-    [(-.4, 6.2), (.5, 10.6), (2.2, 16.6)], ["排水以后：两侧水面下降（水面高 4.6 → .3），漂着的三个人落到沙地上", "主水箱门的锁灯 (-5.2,16.5)", "通过滤池的单向门 (5,16.5)"], level=1, weather=dict(dust=.2, grime=.5, fade=.05), look=dict(target=.18, fog=.012, sat=1.1, warm=.85), off=(8, 12), py=PY)
+    [(-.4, 6.2), (.5, 10.6), (2.2, 16.6)], ["排水以后：两侧水面下降（水面高 4.6 → .3），漂着的三个人落到沙地上", "主水箱门的锁灯 (-5.2,16.5)", "通过滤池的单向门 (5,16.5)"], level=1, weather=dict(dust=.2, grime=.5, fade=.05), look=dict(target=.135, fog=.014, sat=1.15, warm=.8, black=.004), off=(8, 12), py=PY)
 
 
 # ================================================================= life support, once the turbine house
