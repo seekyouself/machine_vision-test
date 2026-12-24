@@ -40,7 +40,6 @@ grey_tiles
 herringbone_parquet
 hessian_230
 interior_tiles
-leather_red_02
 leather_white
 leaves_forest_ground
 linoleum_brown
