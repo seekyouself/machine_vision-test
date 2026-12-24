@@ -9,7 +9,7 @@ const res = await page.evaluate(async (only) => {
   const g = __g, W = g.world; W.hold = true; const out = {}, cache = {}, V = g.player.pos.constructor;
   const depth = (k) => (cache[k] ??= (() => { const im = W.plates[k].d.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data, n: W.plates[k].j.near }; })());
   for (const id of Object.keys(g.rooms)) {
-    if (only && !only.includes(id)) continue; W.load(id, { rooms: {}, flags: {} }); const { w, h, g: G, x0, z0, s } = W.nav, reach = new Uint8Array(w * h), Q = [];
+    if (only && !only.includes(id)) continue; W.load(id, { rooms: {}, flags: {} }); if (!W.def.cams.length || W.def.cams.some((c) => c.eye && W.def.live)) continue; const { w, h, g: G, x0, z0, s } = W.nav, reach = new Uint8Array(w * h), Q = [];
     const starts = Object.values(g.rooms).flatMap((R) => R.doors.filter((d) => d.to?.room === id).map((d) => d.to.pos)); if (id === 'office') starts.push([0.4, 0.9]);
     for (const q of starts) { const [i, j] = W.nearestOpen(...W.cell({ x: q[0], z: q[1] })); if (!reach[j * w + i]) { reach[j * w + i] = 1; Q.push([i, j]); } }
     while (Q.length) { const [i, j] = Q.pop(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + c, m = y * w + x; if (x < 0 || y < 0 || x >= w || y >= h || G[m] || reach[m]) continue; reach[m] = 1; Q.push([x, y]); } }

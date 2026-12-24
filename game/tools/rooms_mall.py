@@ -11,6 +11,7 @@ import bpy
 import grade
 import interiors as I
 import rooms_look2 as LK
+import rooms_dress as DR
 import kit
 import sets as K
 import victims
@@ -818,6 +819,7 @@ def reg(rid, name, fn, cams, walk, doors, items=(), examine=(), enemies=(), live
         _stamps.clear()
         mats()
         fn()
+        DR.dress(rid)
         LK.rig(rid, V3)
         if ox or oz:                                                              # lamps get their aim after placing: settle first
             bpy.context.view_layer.update()

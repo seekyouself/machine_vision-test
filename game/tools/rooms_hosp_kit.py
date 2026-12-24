@@ -43,11 +43,12 @@ def prints():
 def mats():
     H0.mats(), prints()
     plain("hsteel", (.36, .38, .36), .32, .9), plain("henamel", (.42, .44, .38), .25, coat=.5), plain("hrubber", (.045, .028, .020), .55), plain("oxygreen", (.03, .13, .075), .35, coat=.4), plain("oxywhite", (.50, .50, .45), .35, coat=.4), plain("bakelite", (.022, .016, .013), .3, coat=.5)
-    plain("globeon", (1, .90, .66), .3, emit=5), plain("globeoff", (.40, .40, .34), .22, coat=.6), plain("monitor", (.25, 1, .45), .4, emit=2.5), plain("lineR", (.22, .025, .02), .45), plain("lineG", (.03, .14, .08), .45), plain("lineB", (.03, .08, .18), .45), plain("amber", (.050, .018, .004), .22, coat=.4), plain("canvas", (.22, .20, .14), .9), plain("rubbersheet", (.11, .045, .025), .4), plain("nightsky", (.010, .016, .022), .9, emit=1.2)
+    plain("globeon", (1, .90, .66), .3, emit=5), plain("globeoff", (.40, .40, .34), .22, coat=.6), plain("monitor", (.25, 1, .45), .4, emit=2.5), plain("lineR", (.22, .025, .02), .45), plain("lineG", (.03, .14, .08), .45), plain("lineB", (.03, .08, .18), .45), plain("brownglass", (.050, .018, .004), .22, coat=.4), plain("canvas", (.22, .20, .14), .9), plain("rubbersheet", (.11, .045, .025), .4), plain("nightsky", (.010, .016, .022), .9, emit=1.2)
+    I.drape("linen", (.27, .26, .205))
     LK.scan("hdoor", "green_metal_rust", 1.6, (.085, .125, .095), rough=(.22, .5), coat=.35, chroma=.15, spread=False, drips=.15), LK.scan("hplaster", "worn_plaster_wall", 2.2, (.27, .255, .195), rough=(.45, .8), chroma=.25, drips=.5), LK.scan("htrim", "stained_pine", 1.1, (.10, .062, .034), rough=(.2, .5), coat=.35, chroma=.6, drips=0)
     LK.scan("hterrazzo", "terrazzo_tiles", 1.9, (.155, .15, .118), rough=(.10, .42), coat=.45, chroma=.4, contrast=1.3, spread=False, drips=0), LK.scan("hedge", "marble_01", 1.6, (.035, .050, .042), rough=(.12, .4), coat=.4, chroma=.2, spread=False, drips=0)
     LK.scan("htile", "long_white_tiles", 1.2, (.30, .33, .265), rough=(.10, .38), coat=.5, spread=False, contrast=1.8, chroma=.35, bump=1.6), LK.scan("htiledark", "long_white_tiles", 1.2, (.028, .062, .046), rough=(.08, .35), coat=.6, spread=False, contrast=2.0, chroma=0, bump=1.6)
-    LK.scan("hceil", "worn_plaster_wall", 3.1, (.20, .19, .15), rough=(.6, .9), chroma=.3, contrast=1.3, drips=0), LK.scan("hhex", "old_mosaic_floor", 1.4, (.17, .165, .135), rough=(.12, .45), coat=.35, spread=False, chroma=.3, drips=0)
+    LK.scan("hceil", "worn_plaster_wall", 3.1, (.20, .19, .15), rough=(.6, .9), chroma=.3, contrast=1.3, drips=0), LK.scan("hhex", "old_linoleum_flooring_01", 1.5, (.20, .19, .145), rough=(.10, .42), coat=.45, spread=False, chroma=.12, contrast=2.6, drips=0), LK.scan("hcheck", "checkered_pavement_tiles", 2.0, (.13, .125, .10), rough=(.10, .42), coat=.45, spread=False, chroma=.25, contrast=1.3, drips=0)
 
 
 # ---------------------------------------------------------------- walls
@@ -57,6 +58,14 @@ def shell(x0, z0, x1, z1, H, gaps, floor="hterrazzo", lower="htile", upper="hpla
     if edge:
         for a, b, c, d in ((x0, z0, x1, z0 + .22), (x0, z1 - .22, x1, z1), (x0, z0, x0 + .22, z1), (x1 - .22, z0, x1, z1)):
             box(at(0, 0), (a, -d, 0), (c, -b, .003), MATS["hedge"])
+    if floor == "hterrazzo":                                               # brass strips between the fields, 1.2 m apart
+        nx, nz = max(1, round((x1 - x0) / 1.2)), max(1, round((z1 - z0) / 1.2))
+        for i in range(1, nx):
+            x = x0 + i * (x1 - x0) / nx
+            box(at(0, 0), (x - .004, -z1 + .22, 0), (x + .004, -z0 - .22, .0022), MATS["oldbrass"])
+        for i in range(1, nz):
+            z = z0 + i * (z1 - z0) / nz
+            box(at(0, 0), (x0 + .22, -z - .004, 0), (x1 - .22, -z + .004, .0022), MATS["oldbrass"])
     if ceil:
         box(at(0, 0), (x0, -z1, H), (x1, -z0, H + .1), MATS[ceil])
     Fs = {}
@@ -266,7 +275,7 @@ def gurney(M, sheet="linen", used=True, straps=True, up=0):
     box(M, (-.27, -.95, .755), (.27, .35, .83), MATS["rubbersheet"], .03), box(M @ T((0, .35, .755)) @ RX(up), (-.27, 0, 0), (.27, .60, .075), MATS["rubbersheet"], .03)
     if used:
         n = 16
-        mesh("bedsheet", [((i / n - .5) * .74, -.88 + j / n * 1.1, .838 + .014 * math.sin(9 * i / n + 7 * j / n) - (.9 * max(0, abs(i / n - .5) * .74 - .28))) for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)], M, MATS[sheet], True), box(M @ T((0, .62, .835 + .30 * math.sin(math.radians(up)))) @ RX(up), (-.20, -.13, 0), (.20, .13, .08), MATS["linen"], .04)
+        mesh("bedsheet", [((i / n - .5) * .74, -.88 + j / n * 1.1, .838 + .014 * math.sin(9 * i / n + 7 * j / n) - (.9 * max(0, abs(i / n - .5) * .74 - .28))) for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)], M, MATS[sheet], True), box(M @ T((0, .35, .755)) @ RX(up), (-.20, .24, .068), (.20, .50, .15), MATS["linen"], .04)
     if straps:
         for y in (-.5, .05):
             tube([P(-.28, y, .78), P(-.27, y, .856), P(.27, y + .03, .856), P(.29, y + .03, .70), P(.30, y + .02, .42)], .012, MATS["clothC"])
@@ -315,7 +324,7 @@ def basin(F, x, z=.84, mirror=True, soap=True):
     if mirror:
         box(G, (-.25, -.025, .38), (.25, 0, 1.02), MATS["hsteel"], .006), box(G, (-.23, -.028, .40), (.23, -.024, 1.0), MATS["mirror"]), box(G, (-.27, -.13, .30), (.27, 0, .315), MATS["pane" if "pane" in MATS else "hsteel"])
     if soap:
-        lathe(G @ T((.36, -.06, .32)), [(0, 0), (.035, .01), (.045, .05), (.035, .11), (.012, .13), (0, .13)], MATS["amber"], 18), box(G, (.30, -.10, .29), (.42, 0, .32), MATS["chrome"], .004), box(G, (-.52, -.11, .22), (-.36, 0, .50), MATS["henamel"], .012), quad(G @ T((-.44, -.09, .17)) @ RX(8), .13, .13, "paperplain" if "paperplain" in MATS else "enamel")
+        lathe(G @ T((.36, -.06, .32)), [(0, 0), (.035, .01), (.045, .05), (.035, .11), (.012, .13), (0, .13)], MATS["brownglass"], 18), box(G, (.30, -.10, .29), (.42, 0, .32), MATS["chrome"], .004), box(G, (-.52, -.11, .22), (-.36, 0, .50), MATS["henamel"], .012), quad(G @ T((-.44, -.09, .17)) @ RX(8), .13, .13, "paperplain" if "paperplain" in MATS else "enamel")
 
 
 def screenfold(x, z, rot=0, n=3, mat="linen", fallen=False):
@@ -354,7 +363,7 @@ def cabinet(M, w=.95, h=1.95, d=.42, full=.8, seed=0, broken=False):
             if t < full:
                 G = M @ T((x, rnd.uniform(-d + .1, -.12), z + .008))
                 if t < full * .4:
-                    bottle(G, rnd.uniform(.022, .04), rnd.uniform(.09, .2), rnd.choice(("amber", "amber", "pane", "oxywhite")))
+                    bottle(G, rnd.uniform(.022, .04), rnd.uniform(.09, .2), rnd.choice(("brownglass", "brownglass", "pane", "oxywhite")))
                 elif t < full * .6:
                     box(G @ RZ(rnd.uniform(-15, 15)), (-.045, -.04, 0), (.045, .04, rnd.uniform(.05, .13)), MATS[rnd.choice(("henamel", "bench", "tag", "bandblue", "paper"))], .003)
                 elif t < full * .8:
@@ -364,7 +373,7 @@ def cabinet(M, w=.95, h=1.95, d=.42, full=.8, seed=0, broken=False):
             x += rnd.uniform(.08, .15)
 
 
-def bottle(M, r=.03, h=.14, mat="amber", label=True):
+def bottle(M, r=.03, h=.14, mat="brownglass", label=True):
     lathe(M, [(0, 0), (r, 0), (r, h * .68), (r * .45, h * .82), (r * .42, h * .92), (r * .55, h * .93), (r * .55, h), (0, h)], MATS[mat], 18)
     if label:
         lathe(M @ T((0, 0, h * .15)), [(r * 1.02, 0), (r * 1.02, h * .4)], MATS["paper"], 18)
@@ -399,7 +408,7 @@ def trolley(M, w=.62, d=.42, items=9, blood=False):
     kidney(M @ T((-w * .22, -.05, .853)) @ RZ(20)), tools(M @ T((w * .16, -d * .2, .853)), 5, .22, .12)
     for i in range(items):
         G = M @ T((rnd.uniform(-w / 2 + .06, w / 2 - .06), rnd.uniform(.02, d / 2 - .05), .853 if i % 2 else .333))
-        [lambda: bottle(G, rnd.uniform(.022, .038), rnd.uniform(.10, .2), rnd.choice(("amber", "oxywhite", "pane"))), lambda: cylinder(G @ T((0, 0, .02)) @ RY(90), .022, .08, MATS["linen"], n=14), lambda: box(G @ RZ(rnd.uniform(0, 40)), (-.05, -.035, 0), (.05, .035, .06), MATS[rnd.choice(("tag", "henamel", "bench"))], .004), lambda: lathe(G, [(0, 0), (.045, 0), (.05, .11), (.045, .11), (0, .1)], MATS["hsteel"], 20)][i % 4]()
+        [lambda: bottle(G, rnd.uniform(.022, .038), rnd.uniform(.10, .2), rnd.choice(("brownglass", "oxywhite", "pane"))), lambda: cylinder(G @ T((0, 0, .02)) @ RY(90), .022, .08, MATS["linen"], n=14), lambda: box(G @ RZ(rnd.uniform(0, 40)), (-.05, -.035, 0), (.05, .035, .06), MATS[rnd.choice(("tag", "henamel", "bench"))], .004), lambda: lathe(G, [(0, 0), (.045, 0), (.05, .11), (.045, .11), (0, .1)], MATS["hsteel"], 20)][i % 4]()
     A.garment(0, 0, "linen", 20, 0, .01) if False else None
 
 

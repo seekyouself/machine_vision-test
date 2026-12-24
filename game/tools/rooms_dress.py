@@ -55,6 +55,14 @@ def hung(M, w, h, mat, r, folds=4):
     mesh("hung", v, [(j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1) for j in range(k) for i in range(n)], M, MATS[mat], True)
 
 
+def mag(M, r):
+    """Magazine or folded paper with one of our own covers."""
+    n = r.choice(("ml_fall", "ml_book", "ml_film1", "ml_film2", "ml_teddy", "newspaper", "ml_menu2"))
+    G = M @ RZ(r.uniform(-70, 70))
+    w, h = (.16, .23) if n != "newspaper" else (.20, .27)
+    B(G, (-w / 2, -h / 2, 0), (w / 2, h / 2, .006), "paper", .002), quad(G @ T((0, 0, .0068)) @ RX(-90), w, h, n)
+
+
 def wheels(M, w, d, r=.035):
     for x in (-w, w):
         for y in (-d, d):
@@ -70,7 +78,7 @@ def cart(M, w, d, levels, mat="stainless", rail=True):
     TU(M, [(w / 2, -d / 2 + .03, levels[-1]), (w / 2 + .10, -d / 2 + .03, levels[-1] + .06), (w / 2 + .10, d / 2 - .03, levels[-1] + .06), (w / 2, d / 2 - .03, levels[-1])], .011, "chrome"), wheels(M, w / 2 - .03, d / 2 - .03)
 
 
-def bottle(M, x, y, z, r, mats=("glassm", "greenglass", "amberlens", "white", "mteal"), s=1.0):
+def bottle(M, x, y, z, r, mats=("glassm", "dgreen", "amberlens", "white", "mteal"), s=1.0):
     q, h = r.uniform(.022, .042) * s, r.uniform(.10, .22) * s
     L(M, x, y, z, [(0, 0), (q, 0), (q, h * .68), (q * .4, h * .82), (q * .4, h)], r.choice(mats), 14), C(M, x, y, z + h, q * .5, .016, r.choice(("white", "black", "enamelred", "steel")), n=10)
     if r.random() < .7:
@@ -120,7 +128,7 @@ def _(M, r):
         G = M @ T((x, -.15, 0)) @ RZ(r.uniform(0, 360))
         m = ("greenmetal", "greenmetal", "mwhite")[i]
         L(G, 0, 0, 0, [(0, 0), (.095, .0), (.095, 1.08), (.07, 1.17), (.03, 1.21), (.03, 1.26), (0, 1.26)], m, 24), C(G, 0, 0, 1.26, .018, .07, "oldbrass"), cylinder(G @ T((0, -.02, 1.30)) @ RX(90), .035, .03, MATS["dialwhite"], n=16), C(G, 0, 0, .80, .0965, .10, "white"), cylinder(G @ T((.03, 0, 1.33)), .032, .012, MATS["black"], n=8)
-    TU(M, [(-.31, 0, .7), (-.31, -.27, .72), (0, -.29, .66), (.33, -.27, .72), (.33, 0, .7)], .006, "chainsteel"), TU(M, [(.02, -.2, 1.3), (.1, -.33, 1.0), (.02, -.31, .5), (.12, -.30, .06), (-.1, -.33, .02)], .007, "greenglass")
+    TU(M, [(-.31, 0, .7), (-.31, -.27, .72), (0, -.29, .66), (.33, -.27, .72), (.33, 0, .7)], .006, "chainsteel"), TU(M, [(.02, -.2, 1.3), (.1, -.33, 1.0), (.02, -.31, .5), (.12, -.30, .06), (-.1, -.33, .02)], .007, "dgreen")
 
 
 @wall("medcabinet", "clinic lab", .95, .42, 1.8)
@@ -145,7 +153,7 @@ def _(M, r):
         for y in (-.20, .20):
             C(G, x, y, .06, .010, .86, "chrome", n=8)
     TU(G, [(-.24, -.2, .92), (.24, -.2, .92), (.24, .2, .92), (-.24, .2, .92), (-.24, -.2, .92)], .012, "chrome"), wheels(G, .24, .2)
-    L(G @ Matrix.Diagonal((1.15, .95, 1, 1)), 0, 0, .14, [(0, 0), (.15, .02), (.21, .22), (.20, .60), (.215, .78), (.20, .80), (.17, .70), (0, .66)], "linen", 26), cloth(G @ T((.03, 0, .80)), .46, .40, r.choice(("linen", "gown", "wbB")), r, .16), cloth(G @ T((.20, -.24, .74)) @ RX(75), .22, .34, "bloodsmear" if r.random() < .3 else "linen", r, .05)
+    L(G @ Matrix.Diagonal((1.15, .95, 1, 1)), 0, 0, .14, [(0, 0), (.15, .02), (.21, .22), (.20, .60), (.215, .78), (.20, .80), (.17, .70), (0, .66)], "dlinen", 26), cloth(G @ T((.03, 0, .80)), .46, .40, r.choice(("dlinen", "dgown", "wbB")), r, .16), cloth(G @ T((.20, -.24, .74)) @ RX(75), .22, .34, "bloodsmear" if r.random() < .3 else "dlinen", r, .05)
 
 
 @wall("biobins", "clinic lab", .80, .42, .75)
@@ -154,7 +162,7 @@ def _(M, r):
         G = M @ T((x, -.2, 0)) @ RZ(r.uniform(-14, 14))
         L(G, 0, 0, 0, [(0, 0), (.145, 0), (.17, h * .5), (.175, h), (0, h)], m, 26)
         L(G @ T((r.uniform(-.03, .05), 0, h)) @ RX(r.choice((0, 0, 9))), 0, 0, 0, [(0, .035), (.10, .035), (.185, .012), (.185, -.02), (0, -.02)], "black", 26), quad(G @ T((0, -.176, h * .55)), .15, .15, "ml_bio")
-    cloth(M @ T((.03, -.36, .0)), .25, .16, "linen", r, .05), bottle(M, -.36, -.35, 0, r)
+    cloth(M @ T((.03, -.36, .0)), .25, .16, "dlinen", r, .05), bottle(M, -.36, -.35, 0, r)
 
 
 @wall("waitbench", "clinic shop hall cinema office", 1.75, .62, .9, most=2)
@@ -185,7 +193,7 @@ def _(M, r):
         G2 = G @ RZ(q)
         TU(G2, [(0, 0, .02), (0, 0, 1.70), (.5, 0, 1.70), (.5, 0, .02)], .012, "chrome")
         v = [(.02 + .46 * k / 14, .012 * math.sin(k * 1.9 + i), z) for z in (.22, 1.64) for k in range(15)]
-        mesh("scr", v, [(k, k + 1, k + 16, k + 15) for k in range(14)], G2, MATS["linen" if i != 1 else "curtain2"], True)
+        mesh("scr", v, [(k, k + 1, k + 16, k + 15) for k in range(14)], G2, MATS["dlinen" if i != 1 else "curtain2"], True)
         G = G2 @ T((.5, 0, 0)) @ RZ(-q)
     if r.random() < .7:
         A.mark(M @ T((-.05, -.33, .9)), "spatter1", .5)
@@ -204,12 +212,12 @@ def _(M, r):
 @wall("wheelchair", "clinic hall", 1.15, .95, 1.1)
 def _(M, r):
     G = M @ T((0, -.58, 0)) @ RZ(r.choice((-35, 30, 160)))
-    P(G, "wheelchair_01"), cloth(G @ T((0, -.05, .50)), .44, .5, r.choice(("mblanket", "linen", "mcA")), r, .08)
+    P(G, "wheelchair_01"), cloth(G @ T((0, -.05, .50)), .44, .5, r.choice(("mblanket", "dlinen", "mcA")), r, .08)
 
 
 @wall("crutches", "clinic", .5, .3, 1.6)
 def _(M, r):
-    put("vintage_crutches_01", M @ T((-.12, -.18, 0)) @ RX(-7), only="_crutch01"), put("vintage_crutches_01", M @ T((.12, -.12, .0)) @ RY(9) @ RX(-4), only="_crutch02"), cloth(M @ T((.05, -.18, 0)), .3, .22, "gown", r, .06)
+    put("vintage_crutches_01", M @ T((-.12, -.18, 0)) @ RX(-7), only="_crutch01"), put("vintage_crutches_01", M @ T((.12, -.12, .0)) @ RY(9) @ RX(-4), only="_crutch02"), cloth(M @ T((.05, -.18, 0)), .3, .22, "dgown", r, .06)
 
 
 @wall("supplies", "clinic lab", 1.1, .5, 1.3)
@@ -218,7 +226,7 @@ def _(M, r):
     for x, z, k, a in ((-.26, 0, "mwhite", 4), (-.24, .40, "mwhite", -7), (.36, 0, "mteal", -3), (-.22, .80, "wbB", 11)):
         G = M @ T((x, -.25, z)) @ RZ(a)
         B(G, (-.29, -.2, 0), (.29, .2, .36), k, .014), B(G, (-.30, -.21, .32), (.30, .21, .385), "mteal", .01), sheet(G @ T((0, -.203, .17)), "ml_crate", .36)
-    P(M, "medical_box", .34, -.25, .385, 18), cloth(M @ T((.36, -.24, .49)), .26, .2, "linen", r, .05)
+    P(M, "medical_box", .34, -.25, .385, 18), cloth(M @ T((.36, -.24, .49)), .26, .2, "dlinen", r, .05)
 
 
 @wall("ecg", "clinic lab", .7, .6, 1.35)
@@ -240,8 +248,8 @@ def _(M, r):
         for x in (-.30, 0, .30):
             n = r.randint(0, 6)
             for k in range(n):
-                B(M @ T((x + r.uniform(-.01, .01), -.21, z + .02 + k * .05)) @ RZ(r.uniform(-3, 3)), (-.13, -.17, 0), (.13, .17, .046), r.choice(("linen", "linen", "gown", "wbB", "mblanket")), .018)
-    cloth(M @ T((.15, -.40, .95)) @ RX(80), .3, .5, "linen", r, .06)
+                B(M @ T((x + r.uniform(-.01, .01), -.21, z + .02 + k * .05)) @ RZ(r.uniform(-3, 3)), (-.13, -.17, 0), (.13, .17, .046), r.choice(("dlinen", "dlinen", "dgown", "wbB", "mblanket")), .018)
+    cloth(M @ T((.15, -.40, .95)) @ RX(80), .3, .5, "dlinen", r, .06)
 
 
 @wall("examcouch", "clinic", 1.95, .85, 1.0)
@@ -275,9 +283,10 @@ def _(M, r):
 @wall("bookcase", "office shop", 1.4, .6, 2.1)
 def _(M, r):
     P(M, "wooden_bookshelf_worn", 0, -.30)
-    for z in (.2, .62, 1.05, 1.47):
-        if r.random() < .85:
-            I.book_row(M @ T((0, -.26, z)), -.55, r.uniform(-.1, .5), r.randint(0, 99))
+    for z in (.11, .39, .67, .96, 1.28):
+        if r.random() < .9:
+            I.book_row(M @ T((0, -.30, z)), -.55, r.uniform(0, .55), r.randint(0, 99))
+    mag(M @ T((.2, -.3, 1.66)), r), B(M @ T((-.2, -.3, 1.66)) @ RZ(8), (-.2, -.14, 0), (.2, .14, .22), "mcard", .005)
 
 
 @wall("coatstand", "office shop hall cinema hotel", .55, .5, 1.85)
@@ -293,12 +302,12 @@ def _(M, r):
 @wall("watercooler", "office hall shop clinic", .5, .45, 1.45)
 def _(M, r):
     B(M, (-.16, -.36, 0), (.16, -.03, .95), "mwhite", .02), B(M, (-.12, -.372, .62), (.12, -.30, .80), "hole", .004), [B(M, (x - .012, -.385, .74), (x + .012, -.365, .78), m, .003) for x, m in ((-.05, "enamelred"), (.05, "bluemetal"))]
-    L(M, 0, -.195, .95, [(.06, 0), (.08, .05), (.135, .12), (.135, .34), (.12, .39), (0, .40)], "blueglobe", 26), C(M, .20, -.2, .55, .035, .3, "white", .04), [C(M, .02 + r.uniform(-.2, .2), -.42 + r.uniform(-.03, .05), .0, .034, .08, "paper", .026) for _ in range(3)]
+    L(M, 0, -.195, .95, [(.06, 0), (.08, .05), (.135, .12), (.135, .34), (.12, .39), (0, .40)], "dwater", 26), C(M, .20, -.2, .55, .035, .3, "white", .04), [C(M, .02 + r.uniform(-.2, .2), -.42 + r.uniform(-.03, .05), .0, .034, .08, "paper", .026) for _ in range(3)]
 
 
 @wall("radiator", "office shop hall clinic cinema hotel", 1.1, .22, .75, most=2)
 def _(M, r):
-    I.radiator(M, .9), cloth(M @ T((.2, -.17, .52)) @ RX(78), .3, .4, r.choice(("linen", "clothB", "gown", "clothD")), r, .05) if r.random() < .7 else P(M, "rubber_boots", 0, -.2, 0, 0, s=.8)
+    I.radiator(M, .9), cloth(M @ T((.2, -.17, .52)) @ RX(78), .3, .4, r.choice(("dlinen", "clothB", "dgown", "clothD")), r, .05) if r.random() < .7 else P(M, "rubber_boots", 0, -.2, 0, 0, s=.8)
 
 
 @wall("plantstand", "office hall shop cinema hotel", .7, .65, 1.4)
@@ -313,7 +322,7 @@ def _(M, r):
 
 @wall("payphone", "hall shop cinema dock", .9, .4, 1.75)
 def _(M, r):
-    B(M, (-.40, -.32, .85), (.40, 0, .89), "steel", .005), [B(M, (x, -.32, .89), (x + .02, 0, 1.75), "greenglass", 0) for x in (-.4, .38)], B(M, (-.40, -.32, 1.75), (.40, 0, 1.79), "steel", .005), put("korean_public_payphone_01", M @ T((-.1, -.02, 1.33)), wall=True, s=.9)
+    B(M, (-.40, -.32, .85), (.40, 0, .89), "steel", .005), [B(M, (x, -.32, .89), (x + .02, 0, 1.75), "dgreen", 0) for x in (-.4, .38)], B(M, (-.40, -.32, 1.75), (.40, 0, 1.79), "steel", .005), put("korean_public_payphone_01", M @ T((-.1, -.02, 1.33)), wall=True, s=.9)
     P(M, "book_encyclopedia_set_01", .2, -.15, .89, 90, only=None, s=.5) if 0 else B(M @ T((.22, -.16, .89)) @ RZ(12), (-.10, -.13, 0), (.10, .13, .045), "wbY", .006), TU(M, [(-.05, -.12, 1.2), (.08, -.3, .8), (.1, -.33, .45), (.1, -.33, .40)], .008, "chainsteel"), B(M, (.07, -.36, .20), (.13, -.31, .40), "black", .015)
 
 
@@ -325,13 +334,13 @@ def _(M, r):
 @wall("mopset", "shop hall clinic kitchen wc cinema store", .8, .45, 1.45)
 def _(M, r):
     G = M @ T((-.12, -.24, 0))
-    B(G, (-.17, -.14, .06), (.17, .14, .34), "boxyellow", .03), B(G, (-.14, -.11, .34), (.14, .11, .345), "waterflood", 0), wheels(G, .14, .11, .03), B(G, (-.15, .0, .34), (.15, .13, .46), "boxyellow", .02), put("wooden_broom", G @ T((.02, .06, .18)) @ RX(-6) @ RY(8), only="_handle", s=.95), P(M, "WetFloorSign_01", .24, -.22, 0, -25), P(M, "all_purpose_cleaner", .10, -.36, 0, 40), cloth(G @ T((.1, -.12, .35)), .2, .22, "linen", r, .05)
+    B(G, (-.17, -.14, .06), (.17, .14, .34), "boxyellow", .03), B(G, (-.14, -.11, .34), (.14, .11, .345), "waterflood", 0), wheels(G, .14, .11, .03), B(G, (-.15, .0, .34), (.15, .13, .46), "boxyellow", .02), put("wooden_broom", G @ T((.02, .06, .18)) @ RX(-6) @ RY(8), only="_handle", s=.95), P(M, "WetFloorSign_01", .24, -.22, 0, -25), P(M, "all_purpose_cleaner", .10, -.36, 0, 40), cloth(G @ T((.1, -.12, .35)), .2, .22, "dlinen", r, .05)
 
 
 @wall("bedroll", "shop hall cinema office store hotel", 1.95, .85, .5, most=2)
 def _(M, r):
     G = M @ T((0, -.40, 0)) @ RZ(r.uniform(-4, 4))
-    B(G, (-.92, -.33, 0), (.75, .33, .07), r.choice(("mcot", "linen", "mcC")), .03), cloth(G @ T((.05, -.05, .07)), 1.35, .72, r.choice(("mblanket", "clothB", "clothA", "clothD")), r, .10, 14), P(G, "throw_pillows_01", -.70, .05, .07, 80, only="_pillow01", s=.8), P(G, "vintage_flashlight", .82, .15, 0, 70), P(G, "long_life_food", .86, -.15, 0, 30, only="_beans"), P(G, "decorative_book_set_01", -.15, -.40, 0, 30, only="cover71"), A.shoe
+    B(G, (-.92, -.33, 0), (.75, .33, .07), r.choice(("mcot", "dlinen", "mcC")), .03), cloth(G @ T((.05, -.05, .07)), 1.35, .72, r.choice(("mblanket", "clothB", "clothA", "clothD")), r, .10, 14), P(G, "throw_pillows_01", -.70, .05, .07, 80, only="_pillow01", s=.8), P(G, "vintage_flashlight", .82, .15, 0, 70), P(G, "long_life_food", .86, -.15, 0, 30, only="_beans"), mag(G @ T((-.15, -.42, 0)), r), A.shoe
     P(G, "standing_picture_frame_02", -.88, .30, 0, 70)
 
 
@@ -364,7 +373,7 @@ def _(M, r):
 
 @wall("console", "office hotel cinema hall", 1.6, .65, 1.6)
 def _(M, r):
-    P(M, "ClassicConsole_01", 0, -.32), P(M, "mantel_clock_01", 0, -.30, .95), P(M, "brass_candleholders", -.50, -.3, .95, 0, only="_02", s=.7), P(M, "antique_ceramic_vase_01", .48, -.30, .95, 0, s=.8), P(M, "standing_picture_frame_01", .24, -.32, .95, -15), P(M, "decorative_book_set_01", -.22, -.42, .95, 20, only="cover22")
+    P(M, "ClassicConsole_01", 0, -.32), P(M, "mantel_clock_01", 0, -.30, .95), P(M, "brass_candleholders", -.50, -.3, .95, 0, only="_02", s=.7), P(M, "antique_ceramic_vase_01", .48, -.30, .95, 0, s=.8), P(M, "standing_picture_frame_01", .24, -.32, .95, -15), mag(M @ T((-.22, -.42, .95)), r)
 
 
 @wall("lounge", "office hotel cinema hall", 1.0, .95, 1.1, most=2)
@@ -388,11 +397,11 @@ def _(M, r):
 @wall("shelfgoods", "store shop kitchen office lab", 1.25, .52, 2.15, most=2)
 def _(M, r):
     P(M, "steel_frame_shelves_01", 0, -.27)
-    for z in (.18, .80, 1.42):
-        x = -.44
-        while x < .40:
+    for z in (.13, .64, 1.14, 1.65):
+        x = -.50
+        while x < .42:
             n = r.choice(("cardboard_box_01", "plastic_crate_01", "metal_toolbox", "oil_tin", "cardboard_box_01", "wicker_basket_01", None, "small_oil_can_01", "wooden_crate_01"))
-            w = {"cardboard_box_01": .4, "plastic_crate_01": .32, "metal_toolbox": .42, "oil_tin": .15, "wicker_basket_01": .4, None: .18, "small_oil_can_01": .28, "wooden_crate_01": .6}[n]
+            w = {"cardboard_box_01": .4, "plastic_crate_01": .32, "metal_toolbox": .42, "oil_tin": .15, "wicker_basket_01": .4, None: .10, "small_oil_can_01": .28, "wooden_crate_01": .6}[n]
             if n and x + w < .52:
                 P(M, n, x + w / 2, -.26, z, r.uniform(-8, 8), s=.9)
             x += w + .02
@@ -411,7 +420,7 @@ def _(M, r):
 
 @wall("hydrantbox", "hall shop cinema dock store clinic office", .75, .3, 1.35)
 def _(M, r):
-    B(M, (-.32, -.22, .55), (.32, 0, 1.30), "enamelred", .012), B(M, (-.27, -.226, .60), (.27, -.218, 1.25), "hole", 0), [TU(M, [(-.22, -.215, .72 + k * .05), (.22, -.215, .74 + k * .05)], .022, "linen") for k in range(9)], B(M, (-.28, -.235, .59), (.28, -.228, 1.26), "glassm", 0), B(M, (.10, -.235, 1.02), (.2, -.225, 1.12), "oldbrass", .004), put("korean_fire_extinguisher_01", M @ T((-.12, -.18, 0)) @ RZ(20), s=.82)
+    B(M, (-.32, -.22, .55), (.32, 0, 1.30), "enamelred", .012), B(M, (-.27, -.226, .60), (.27, -.218, 1.25), "hole", 0), [TU(M, [(-.22, -.215, .72 + k * .05), (.22, -.215, .74 + k * .05)], .022, "dlinen") for k in range(9)], B(M, (-.28, -.235, .59), (.28, -.228, 1.26), "glassm", 0), B(M, (.10, -.235, 1.02), (.2, -.225, 1.12), "oldbrass", .004), put("korean_fire_extinguisher_01", M @ T((-.12, -.18, 0)) @ RZ(20), s=.82)
 
 
 # ---------------------------------------------------------------- back rooms
@@ -495,12 +504,12 @@ def _(M, r):
     for z in (.30,):
         B(M, (-.85, -.28, z), (.85, .28, z + .02), "steel")
     TU(M, [(-.95, -.3, .72), (.95, -.3, .72), (.95, .3, .72), (-.95, .3, .72), (-.95, -.3, .72)], .016, "chrome"), [TU(M, [(x, y, .10), (-x * .8, y, .72)], .012, "chrome") for x in (-.7, .7) for y in (-.27, .27)], wheels(M, .72, .27, .06)
-    B(M, (-.92, -.28, .73), (.92, .28, .81), "bakelite", .03), cloth(M @ T((-.05, -.02, .81)), 1.5, .72, "linen", r, .09, 14), B(M @ T((.72, 0, .81)) @ RZ(8), (-.16, -.24, 0), (.16, .24, .10), "linen", .045), quad(M @ T((-.1, -.02, .905)) @ RX(-90), .45, .4, "blood") if 0 else 0, P(M, "medical_box", -.3, 0, .32, 90), cloth(M @ T((.35, -.02, .32)), .4, .4, "gown", r, .1)
+    B(M, (-.92, -.28, .73), (.92, .28, .81), "bakelite", .03), cloth(M @ T((-.05, -.02, .81)), 1.5, .72, "dlinen", r, .09, 14), B(M @ T((.72, 0, .81)) @ RZ(8), (-.16, -.24, 0), (.16, .24, .10), "dlinen", .045), quad(M @ T((-.1, -.02, .905)) @ RX(-90), .45, .4, "blood") if 0 else 0, P(M, "medical_box", -.3, 0, .32, 90), cloth(M @ T((.35, -.02, .32)), .4, .4, "dgown", r, .1)
 
 
 @isle("medcart", "clinic lab", .95, .65, 1.1, most=2)
 def _(M, r):
-    cart(M, .72, .44, (.16, .50, .84)), [bottle(M, r.uniform(-.3, .3), r.uniform(-.16, .16), z + .02, r) for z in (.16, .5, .84, .84, .84)], L(M, .12, -.05, .86, [(0, 0), (.10, .004), (.13, .035), (.125, .035), (.095, .01), (0, .008)], "stainless", 22), cloth(M @ T((-.17, .0, .86)), .24, .28, "linen", r, .04), B(M @ RZ(6), (-.28, -.12, .52), (-.02, .10, .64), "white", .006), B(M @ RZ(-9), (.05, -.12, .18), (.30, .12, .34), "wbB", .008), TU(M, [(.10, -.02, .885), (.2, .04, .885)], .004, "chrome")
+    cart(M, .72, .44, (.16, .50, .84)), [bottle(M, r.uniform(-.3, .3), r.uniform(-.16, .16), z + .02, r) for z in (.16, .5, .84, .84, .84)], L(M, .12, -.05, .86, [(0, 0), (.10, .004), (.13, .035), (.125, .035), (.095, .01), (0, .008)], "stainless", 22), cloth(M @ T((-.17, .0, .86)), .24, .28, "dlinen", r, .04), B(M @ RZ(6), (-.28, -.12, .52), (-.02, .10, .64), "white", .006), B(M @ RZ(-9), (.05, -.12, .18), (.30, .12, .34), "wbB", .008), TU(M, [(.10, -.02, .885), (.2, .04, .885)], .004, "chrome")
 
 
 @isle("chairpile", "shop hall cinema office clinic", 1.3, 1.1, 1.0)
@@ -527,7 +536,7 @@ def _(M, r):
     P(M, "round_wooden_table_01", 0, .05, 0, 0, s=.75), P(M, "dining_chair_02", -.62, -.1, 0, 75), put("dining_chair_02", M @ T((.45, -.48, .22)) @ RX(90) @ RZ(70)), P(M, "tea_set_01", 0, .05, .757, 40, only=("_cup_small", "_teapot", "_saucer"), s=.8), P(M, "vintage_radio_transceiver", .18, .2, .757, 160, s=.6), P(M, "office_notepads", -.2, -.05, .757, 60, only="_yellow_pad", s=.7)
 
 
-@isle("bench2", "hall shop cinema clinic", 1.35, .65, .95)
+@isle("bench2", "hall shop cinema", 1.35, .65, .95)
 def _(M, r):
     P(M, "painted_wooden_bench"), cloth(M @ T((.3, -.05, .44)), .4, .4, "clothB", r, .1), P(M, "vintage_suitcase", -.45, -.45, 0, 80, only="_02_", s=.7)
 
@@ -562,7 +571,7 @@ def _(M, r):
 def _(M, r):
     B(M, (-.36, -.10, -.14), (-.12, 0, .12), "steel", .01), cloth(M @ T((-.24, -.05, -.16)) @ RX(85), .2, .12, "paper", r, .01)
     for k, m in enumerate(("wbB", "white", "boxyellow")):
-        B(M, (0 + k * .125, -.09, -.05), (.115 + k * .125, 0, .19), m, .006), cloth(M @ T((.058 + k * .125, -.095, .05)) @ RX(80), .05, .06, "gown", r, .02)
+        B(M, (0 + k * .125, -.09, -.05), (.115 + k * .125, 0, .19), m, .006), cloth(M @ T((.058 + k * .125, -.095, .05)) @ RX(80), .05, .06, "dgown", r, .02)
     B(M, (.0, -.10, -.18), (.16, 0, -.08), "boxred", .008)
 
 
@@ -571,7 +580,7 @@ def _(M, r):
     B(M, (-.34, -.035, -.10), (.34, 0, .10), "mdevel", .006)
     for k, m in enumerate(("greenmetal", "white", "boxyellow", "bakelite")):
         cylinder(M @ T((-.25 + k * .165, -.035, 0)) @ RX(90), .035, .03, MATS[m], n=18), cylinder(M @ T((-.25 + k * .165, -.065, 0)) @ RX(90), .015, .03, MATS["chrome"], n=12)
-    L(M, -.25, -.12, -.12, [(.015, .1), (.02, 0), (.03, -.05), (.0, -.05)], "glassm", 14), TU(M, [(-.25, -.12, -.16), (-.2, -.15, -.5), (-.05, -.13, -.62), (.05, -.12, -.3)], .004, "greenglass")
+    L(M, -.25, -.12, -.12, [(.015, .1), (.02, 0), (.03, -.05), (.0, -.05)], "glassm", 14), TU(M, [(-.25, -.12, -.16), (-.2, -.15, -.5), (-.05, -.13, -.62), (.05, -.12, -.3)], .004, "dgreen")
 
 
 @up("shelfbox", "clinic lab office shop kitchen store work", .85, .25, .4, most=2)
@@ -646,7 +655,7 @@ def _(M, r):
 
 @up("hooks", "clinic office kitchen store work hotel cinema shop", .85, .2, .95)
 def _(M, r):
-    B(M, (-.38, -.02, .28), (.38, 0, .36), "bench", .004), [TU(M, [(x, -.02, .32), (x, -.07, .31), (x, -.08, .35)], .006, "oldbrass") for x in (-.3, -.1, .1, .3)], hung(M @ T((-.27, -.03, .33)), .34, .85, r.choice(("gown", "linen", "mcA", "clothB")), r), hung(M @ T((.12, -.03, .33)), .28, .6, r.choice(("clothD", "clothA", "gown")), r)
+    B(M, (-.38, -.02, .28), (.38, 0, .36), "bench", .004), [TU(M, [(x, -.02, .32), (x, -.07, .31), (x, -.08, .35)], .006, "oldbrass") for x in (-.3, -.1, .1, .3)], hung(M @ T((-.27, -.03, .33)), .34, .85, r.choice(("dgown", "dlinen", "mcA", "clothB")), r), hung(M @ T((.12, -.03, .33)), .28, .6, r.choice(("clothD", "clothA", "dgown")), r)
 
 
 # ---------------------------------------------------------------- ceiling: origin on the ceiling, z up
@@ -700,9 +709,9 @@ for _n, _t, _r, _h, _a in (("thermos", "any", .07, .32, _m("plastic_thermos")), 
                            ("beans", "shop hall cinema kitchen store", .06, .15, _m("long_life_food", 1, only="_beans")), ("milk", "shop hall cinema kitchen", .06, .24, _m("long_life_food", 1, only="_milk")), ("cup", "any", .05, .1, None), ("papercups", "clinic office cinema shop hall", .06, .15, None),
                            ("radio", "office shop store hall police cinema", .3, .43, _m("vintage_radio_transceiver", .8)), ("clock2", "office shop clinic hotel", .07, .17, _m("alarm_clock_01")), ("frame", "office shop hotel", .11, .25, _m("standing_picture_frame_01")), ("cigs", "office shop store work dock police cinema", .05, .11, _m("cigarette_pack")),
                            ("ash", "office shop cinema dock police hotel", .08, .05, lambda M, r: I.ashtray(M)), ("bottleset", "clinic lab", .11, .22, None), ("dish", "clinic lab", .13, .05, None), ("gloves", "clinic lab", .14, .1, None), ("swabs", "clinic lab", .06, .15, None),
-                           ("tubes", "clinic lab", .12, .13, None), ("cloth", "any", .15, .05, lambda M, r: cloth(M, .24, .2, r.choice(("linen", "clothB", "clothD")), r, .05)), ("candle", "shop hall cinema office hotel", .05, .1, None), ("wine", "office cinema hotel kitchen", .06, .33, _m("wine_bottles_01", 1, only="_bordeaux")),
+                           ("tubes", "clinic lab", .12, .13, None), ("cloth", "any", .15, .05, lambda M, r: cloth(M, .24, .2, r.choice(("dlinen", "clothB", "clothD")), r, .05)), ("candle", "shop hall cinema office hotel", .05, .1, None), ("wine", "office cinema hotel kitchen", .06, .33, _m("wine_bottles_01", 1, only="_bordeaux")),
                            ("tin", "work store dock boiler", .1, .21, _m("oil_tin")), ("wrench", "work store dock boiler", .2, .06, lambda M, r: put("pipe_wrench", M @ RZ(r.uniform(0, 360)) @ T((0, -.2, .02)) @ RX(90))), ("spray", "work store shop dock", .08, .23, _m("spray_paint_bottles")), ("bleach", "wc kitchen store clinic", .06, .29, _m("bleach_bottle")),
-                           ("mag", "shop cinema office hall hotel clinic", .16, .02, _m("decorative_book_set_01", 1, only="cover43")), ("mag2", "shop cinema office hall hotel", .16, .02, _m("decorative_book_set_01", 1, only="cover73")), ("lampd", "office police shop lab", .3, .9, _m("desk_lamp_arm_01", .6)), ("box", "any", .22, .2, _m("cardboard_box_01", .5)),
+                           ("mag", "shop cinema office hall hotel clinic", .16, .02, lambda M, r: mag(M, r)), ("mag2", "shop cinema office hall hotel", .16, .02, lambda M, r: [mag(M @ T((0, 0, k * .008)), r) for k in range(3)]), ("lampd", "office police shop lab", .3, .9, _m("desk_lamp_arm_01", .6)), ("box", "any", .22, .2, _m("cardboard_box_01", .5)),
                            ("teacup", "office hotel shop hall", .08, .08, _m("tea_set_01", 1, only=("_cup_small_01", "_saucer_circular_03"))), ("camera", "photo", .08, .14, _m("vintage_video_camera", 1)), ("cassette", "shop office photo cinema", .07, .24, None), ("bandage", "clinic", .08, .06, None)):
     if _a:
         small(_n, _t, _r, _h, _a)
@@ -728,12 +737,12 @@ def _tubes(M, r):
 small("phone", "office shop clinic police cinema hall", .16, .15, _phone), small("cup", "any", .05, .1, _cup), small("tubes", "clinic lab", .12, .13, _tubes)
 small("papercups", "clinic office cinema shop hall", .07, .15, lambda M, r: [C(M @ T((0, 0, k * .012)), 0, 0, 0, .028, .085, "paper", .037, 14) for k in range(6)])
 small("bottleset", "clinic lab wc kitchen", .11, .22, lambda M, r: [bottle(M, x, y, 0, r) for x, y in ((-.05, 0), (.04, .04), (.05, -.05))])
-small("dish", "clinic lab", .13, .05, lambda M, r: (L(M @ RZ(r.uniform(0, 180)) @ Matrix.Diagonal((1.2, .7, 1, 1)), 0, 0, 0, [(0, 0), (.09, .003), (.115, .035), (.11, .035), (.085, .008), (0, .006)], "stainless", 24), [TU(M, [(-.06, y, .02), (.07, y + .01, .03)], .003, "chrome") for y in (-.02, .01)], cloth(M @ T((.02, .02, .01)), .07, .06, "blood" if r.random() < .5 else "linen", r, .02)))
-small("gloves", "clinic lab", .14, .1, lambda M, r: (B(M, (-.12, -.06, 0), (.12, .06, .08), r.choice(("wbB", "white")), .004), cloth(M @ T((0, 0, .08)), .10, .08, "gown", r, .05)))
-small("swabs", "clinic lab", .06, .15, lambda M, r: (L(M, 0, 0, 0, [(0, 0), (.045, 0), (.045, .11), (.04, .11)], "glassm", 18), L(M, 0, 0, .002, [(0, 0), (.038, .01), (.036, .07), (0, .08)], "linen", 12), L(M, 0, 0, .11, [(.048, 0), (.046, .012), (.01, .02), (.012, .035), (0, .036)], "chrome", 18)))
-small("candle", "shop hall cinema office hotel", .05, .1, lambda M, r: (L(M, 0, 0, 0, [(0, 0), (.045, 0), (.05, .012), (.025, .012), (.022, .06 + .03 * r.random()), (0, .06)], "linen", 16),))
+small("dish", "clinic lab", .13, .05, lambda M, r: (L(M @ RZ(r.uniform(0, 180)) @ Matrix.Diagonal((1.2, .7, 1, 1)), 0, 0, 0, [(0, 0), (.09, .003), (.115, .035), (.11, .035), (.085, .008), (0, .006)], "stainless", 24), [TU(M, [(-.06, y, .02), (.07, y + .01, .03)], .003, "chrome") for y in (-.02, .01)], cloth(M @ T((.02, .02, .01)), .07, .06, "blood" if r.random() < .5 else "dlinen", r, .02)))
+small("gloves", "clinic lab", .14, .1, lambda M, r: (B(M, (-.12, -.06, 0), (.12, .06, .08), r.choice(("wbB", "white")), .004), cloth(M @ T((0, 0, .08)), .10, .08, "dgown", r, .05)))
+small("swabs", "clinic lab", .06, .15, lambda M, r: (L(M, 0, 0, 0, [(0, 0), (.045, 0), (.045, .11), (.04, .11)], "glassm", 18), L(M, 0, 0, .002, [(0, 0), (.038, .01), (.036, .07), (0, .08)], "dlinen", 12), L(M, 0, 0, .11, [(.048, 0), (.046, .012), (.01, .02), (.012, .035), (0, .036)], "chrome", 18)))
+small("candle", "shop hall cinema office hotel", .05, .1, lambda M, r: (L(M, 0, 0, 0, [(0, 0), (.045, 0), (.05, .012), (.025, .012), (.022, .06 + .03 * r.random()), (0, .06)], "dlinen", 16),))
 small("cassette", "shop office photo cinema", .12, .06, lambda M, r: [B(M @ T((0, 0, k * .018)) @ RZ(r.uniform(-20, 20)), (-.055, -.035, 0), (.055, .035, .016), r.choice(("bakelite", "white", "mcB")), .002) for k in range(3)])
-small("bandage", "clinic", .09, .06, lambda M, r: [cylinder(M @ T((x, y, 0)), .025, .05, MATS["linen"], n=16) for x, y in ((0, 0), (.055, .01), (.02, .05))])
+small("bandage", "clinic", .09, .06, lambda M, r: [cylinder(M @ T((x, y, 0)), .025, .05, MATS["dlinen"], n=16) for x, y in ((0, 0), (.055, .01), (.02, .05))])
 small("bell", "shop hotel cinema", .05, .06, lambda M, r: L(M, 0, 0, 0, [(0, 0), (.042, 0), (.042, .01), (.036, .012), (.025, .035), (.005, .042), (.005, .05), (0, .052)], "mgold", 20))
 small("receipts", "shop cinema office", .08, .1, lambda M, r: (cylinder(M, .032, .055, MATS["paper"], n=16), B(M @ RZ(30), (.0, -.03, 0), (.12, .03, .002), "paper", 0), C(M, -.05, .05, 0, .003, .11, "steel", n=6), B(M @ T((-.05, .05, .02)) @ RZ(20), (-.03, -.02, 0), (.03, .02, .03), "paper", 0)))
 
@@ -760,6 +769,12 @@ def one(p):
     (V | ISL | UP | CEIL | SM)[name][0](M, r)
 
 
+def mats():
+    from kit import plain
+    plain("dlinen", (.56, .53, .45), .9), plain("dgown", (.30, .44, .42), .9), plain("dgreen", (.03, .10, .05), .12, coat=1.0), plain("dwater", (.16, .25, .30), .08, coat=1.0)
+
+
 def dress(rid, only=None):
+    mats()
     for p in plan().get(rid, ()):
         one(p)

@@ -1,0 +1,9 @@
+// Floor that no camera shows: every place she can walk to, against the picture frames and the walls of the best camera there. node test/seen.mjs [room,room]   (DRAFTS=1 for the newest room files)
+import { launch, game } from './lib.mjs';
+const b = await launch(), { page, errors } = await game(b, { w: 160, h: 90, start: false }), only = process.argv[2]?.split(',') ?? null;
+const out = await page.evaluate((only) => { const g = __g, W = g.world, res = [], v = W.camera.position.clone(); W.hold = true;
+  for (const id of Object.keys(g.rooms)) { if (only && !only.includes(id)) continue; W.load(id, { rooms: {}, flags: {} }); const n = W.nav, bad = []; let all = 0, far = 0;
+    for (let q = 0; q < n.main.length; q++) if (n.main[q] && (q % n.w) % 3 === 0 && ((q / n.w) | 0) % 3 === 0) { const x = n.x0 + (q % n.w + 0.5) * n.s, z = n.z0 + ((q / n.w | 0) + 0.5) * n.s, y = W.floorY(x, z); all++; W.cam = null; W.was = null; W.updateCamera({ x, z }, true); let ok = 0; for (const h of [0.15, 0.9, 1.6]) { v.set(x, y + h, z).project(W.camera); if (Math.abs(v.x) < 0.98 && Math.abs(v.y) < 0.98 && v.z < 1) ok++; } const c = W.camera.position; if (ok < 2) bad.push([x, z]); else if (Math.hypot(c.x - x, c.y - y - 1, c.z - z) > 17) far++; }
+    const spots = []; for (const p of bad) { const s = spots.find((s) => Math.hypot(s[0] - p[0], s[1] - p[1]) < 3); if (s) s[2]++; else spots.push([p[0], p[1], 1]); } spots.sort((a, b) => b[2] - a[2]); res.push([id, W.def.cams.filter((c) => !c.cine).length, bad.length / all, far / all, spots.slice(0, 4)]); } return res; }, only);
+let N = 0; for (const [id, c, u, f, w] of out) if (u > 0.05 || f > 0.15) { N++; console.log(id.padEnd(10), `cameras ${c}, not in the picture ${Math.round(u * 100)}%, tiny ${Math.round(f * 100)}%`, w.map((q) => `(${q[0].toFixed(1)}, ${q[1].toFixed(1)})`).join(' ')); }
+console.log(`${out.length} rooms, ${N} with gaps`, errors.slice(0, 3)); await b.close();

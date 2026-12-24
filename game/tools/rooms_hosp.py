@@ -106,14 +106,22 @@ LIVE = {}
 
 
 def corners(rid):
-    """Two provisional views for rooms that are not furnished yet."""
-    if rid not in RECT:
-        return [((-10.6, 3.4, 4.7), (-13.6, 1.2, 1.6), 28)]
+    """Provisional views for rooms that are not furnished yet: from both ends and the corners, one more every 8 m."""
+    if rid == "hstair":
+        return [((-10.55, 1.6, .75), (-11.6, 1.5, 4.0), 24), ((-14.5, 3.7, 4.9), (-11.2, 1.7, 2.0), 24), ((-14.5, 5.7, .8), (-13.4, 3.0, 4.4), 24)]
+    if rid == "hstairc":
+        return [((-10.55, 1.6, .9), (-11.6, 1.5, 4.0), 24), ((-14.5, 3.6, 4.9), (-11.2, 1.6, 2.0), 24), ((-10.6, 6.3, -1.0), (-14.0, 4.3, 1.4), 22), ((-14.5, 5.6, -1.0), (-13.4, 2.6, 4.4), 24)]
     x0, z0, x1, z1, h = RECT[rid]
-    if x1 - x0 > 30:
-        return [((x0 + .6, 1.6, .5), (x0 + 9, 1.1, 0), 34), ((x1 - .6, 1.6, .5), (x1 - 9, 1.1, 0), 34)]
-    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-    return [((x0 + .4, 2.0, z1 - .4), (cx, 1.0, cz), 30), ((x1 - .4, 2.0, z0 + .4), (cx, 1.0, cz), 30)]
+    h = h or 3.5
+    long_x = x1 - x0 > z1 - z0
+    a0, a1, b0, b1 = (x0, x1, z0, z1) if long_x else (z0, z1, x0, x1)
+    n, out = max(1, round((a1 - a0) / 8)), []
+    P = lambda a, y, b: (a, y, b) if long_x else (b, y, a)
+    s = (a1 - a0) / n
+    for i in range(n):
+        lo, hi = a0 + i * s + .35, a0 + (i + 1) * s - .35
+        out += [(P(lo, 2.1, b0 + .35), P(lo + s * .7, .8, b0 + (b1 - b0) * .6), 26), (P(hi, 2.1, b1 - .35), P(hi - s * .7, .8, b1 - (b1 - b0) * .6), 26)]
+    return [(tuple(round(v, 2) for v in p), tuple(round(v, 2) for v in q), l) for p, q, l in out]
 
 
 def finish(rid, fn):

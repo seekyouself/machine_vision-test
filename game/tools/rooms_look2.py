@@ -19,6 +19,7 @@ def rig(rid, V3):
     if not s:
         return
     fill, tube, warm = s.get("dim", (.10, .30, 1.0))
+    fill *= 1.5                                                                   # the furnished rooms swallow light: what stands along the walls must stay readable
     for o in bpy.data.objects:
         if o.type != "LIGHT":
             continue
