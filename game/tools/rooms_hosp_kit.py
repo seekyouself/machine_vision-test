@@ -20,7 +20,7 @@ GREEN, CREAM, GLOBE, NIGHT = (.72, .92, .74), (1, .86, .58), (1, .90, .66), (.62
 def prints():
     d = "#1d3b3a"
     for k, s, c in (("ho_ward1", "WARD 1   EMERGENCY", "#8c1712"), ("ho_wait", "WAITING HALL", d), ("ho_nurse", "NURSES", d), ("ho_rec", "RECORDS", d), ("ho_out", "OUTPATIENTS", d), ("ho_chap", "CHAPEL", "#3a2c1c"), ("ho_rx", "DISPENSARY", d), ("ho_lift", "ELEVATOR", d), ("ho_linen", "LINEN", "#3b3d38"),
-                    ("ho_bath", "BATH", "#3b3d38"), ("ho_staff", "STAFF", "#3b3d38"), ("ho_wc", "TOILET", "#3b3d38"), ("ho_amb", "AMBULANCES", "#8c1712"), ("ho_utility", "SOILED UTILITY", "#3b3d38"), ("ho_resus", "RESUSCITATION", "#8c1712")):
+                    ("ho_bath", "BATH", "#3b3d38"), ("ho_staff", "STAFF", "#3b3d38"), ("ho_wc", "TOILET", "#3b3d38"), ("ho_amb", "AMBULANCES", "#8c1712"), ("ho_utility", "SOILED UTILITY", "#3b3d38"), ("ho_resus", "RESUSCITATION", "#8c1712"), ("ho_theatre", "OPERATING THEATRE", "#8c1712"), ("ho_ward2", "WARD 2", d), ("ho_ward3", "WARD 3   CLOSED", "#8c1712"), ("ho_pharm", "PHARMACY", d), ("ho_comp", "COMPOUNDING", d), ("ho_lab", "LABORATORY", d), ("ho_xray", "X-RAY", d), ("ho_steri", "STERILIZING", d), ("ho_iso", "ISOLATION", "#8c1712"), ("ho_dir", "DIRECTOR", "#3a2c1c"), ("ho_morgue", "MORGUE", "#20262a"), ("ho_store", "STORES", "#3b3d38"), ("ho_cold", "COLD ROOM", "#20262a"), ("ho_goods", "GOODS LIFT", "#20262a"), ("ho_elec", "SWITCH ROOM", "#8c1712")):
         art(k, lines((400, 62, s, "sans", 62, "#eee6cc"),), (800, 124), c, rough=.35, dirt=.25)
     art("ho_hang", lines((40, 70, "<  EMERGENCY", "sans", 56, "#eee6cc", "lm"), (40, 160, "<  STAIR A    WARDS", "sans", 56, "#eee6cc", "lm"), (40, 250, "OUTPATIENTS  >", "sans", 56, "#eee6cc", "lm")), (760, 320), d, rough=.35, dirt=.25)
     art("ho_hang2", lines((40, 70, "OUTPATIENTS  >", "sans", 56, "#eee6cc", "lm"), (40, 160, "WAITING HALL  <", "sans", 56, "#eee6cc", "lm"), (40, 250, "STAIR B    CLOSED", "sans", 56, "#d9574a", "lm")), (760, 320), d, rough=.35, dirt=.25)
@@ -36,6 +36,7 @@ def prints():
     art("ho_tags", lines((150, 60, "TRIAGE", "sans", 40, "#222222"), (150, 130, "GREEN  walk", "sans", 26, "#2c5a35"), (150, 180, "YELLOW  wait", "sans", 26, "#94701a"), (150, 230, "RED  now", "sans", 26, "#8c1712"), (150, 280, "BLUE  call Kronos", "sans", 26, "#1c3f8a")), (300, 340), "#ded9c2", rough=.8, dirt=.2)
     art("ho_board", lambda im, q: (q.text((450, 46), "EMERGENCY   27 SEP", font=font("sans", 44), fill="#dfe6df", anchor="mm"), [q.text((40, 110 + i * 56), s, font=font("type", 32), fill=c, anchor="lm") for i, (s, c) in enumerate((("1  Linden     bitten  arm", "#dfe6df"), ("2  no name   fever 42", "#dfe6df"), ("3  Okafor     BLUE - collected", "#8fb6e8"), ("4  Ruth       bitten  23:10", "#e8a08f"), ("5  -----", "#dfe6df"), ("   morgue full, use corridor E", "#e8a08f"), ("   no ambulances after 02:00", "#dfe6df")))],
         q.rectangle((640, 430, 880, 540), outline="#e8a08f", width=4), q.text((760, 486), "WHO IS LEFT?", font=font("type", 30), fill="#e8a08f", anchor="mm")), (920, 560), "#16211d", rough=.5, dirt=.3)
+    art("ho_three", lines((200, 200, "3", "sans", 330, "#2c4a46"),), (400, 400), "#8a9688", rough=.8, dirt=.3)
     for i, n in enumerate(("1", "2", "3", "4", "5")):
         art(f"ho_bay{i + 1}", lines((60, 62, n, "sans", 90, "#eee6cc"),), (120, 120), d, rough=.35, dirt=.2)
 
@@ -286,7 +287,7 @@ def oxygen(x, z, rot=0, n=1, cart=True):
         M = at(x, z, .06 if cart else 0, rot) @ T((i * .26, 0, 0))
         m = MATS["oxygreen" if (i + n) % 2 else "oxywhite"]
         lathe(M, [(0, 0), (.095, 0), (.105, .03), (.105, 1.02), (.085, 1.12), (.035, 1.19), (.035, 1.24)], m, 28), cylinder(M @ T((0, 0, 1.24)), .022, .07, MATS["oldbrass"], n=14), cylinder(M @ T((-.05, 0, 1.285)) @ RY(90), .010, .1, MATS["oldbrass"], n=10), cylinder(M @ T((.05, -.03, 1.285)) @ RX(90), .034, .022, MATS["henamel"], n=20), cylinder(M @ T((0, 0, 1.315)), .030, .012, MATS["enamelred"], n=8)
-        box(M, (-.106, -.02, .70), (.106, .02, .86), MATS["henamel"]) if False else None
+        None
         tube([M @ Vector(p) for p in ((.05, -.05, 1.26), (.12, -.12, 1.05), (.10, -.13, .70), (.16, -.10, .42))], .006, MATS["hrubber"])
     if cart:
         M = at(x, z, 0, rot)
@@ -409,7 +410,7 @@ def trolley(M, w=.62, d=.42, items=9, blood=False):
     for i in range(items):
         G = M @ T((rnd.uniform(-w / 2 + .06, w / 2 - .06), rnd.uniform(.02, d / 2 - .05), .853 if i % 2 else .333))
         [lambda: bottle(G, rnd.uniform(.022, .038), rnd.uniform(.10, .2), rnd.choice(("brownglass", "oxywhite", "pane"))), lambda: cylinder(G @ T((0, 0, .02)) @ RY(90), .022, .08, MATS["linen"], n=14), lambda: box(G @ RZ(rnd.uniform(0, 40)), (-.05, -.035, 0), (.05, .035, .06), MATS[rnd.choice(("tag", "henamel", "bench"))], .004), lambda: lathe(G, [(0, 0), (.045, 0), (.05, .11), (.045, .11), (0, .1)], MATS["hsteel"], 20)][i % 4]()
-    A.garment(0, 0, "linen", 20, 0, .01) if False else None
+    None
 
 
 def hamper(M, full=True, mat="canvas"):

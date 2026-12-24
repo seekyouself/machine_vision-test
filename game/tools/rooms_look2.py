@@ -113,6 +113,23 @@ for _r, _d, _k in (("q_hall", (.35, .8, .6), ()), ("q_office", (.2, .4, 1.0), ()
                    ("q_touch", (.35, .7, .8), ()), ("q_lab", (.25, .35, .9), ()), ("sewer", (.6, .7, .9), ()), ("basin", (.6, .7, .9), ()), ("q_tank", (.6, .8, .7), ()), ("q_sky", (.55, .6, .9), ()),
                    ("l_waste", (.45, .5, 1.0), ()), ("testroom", (.6, .5, 1.0), ()), ("l_rail", (.6, .7, 1.0), ())):
     light(_r, *_k, dim=_d, em=.8)
+
+
+def _carpet(x0, z0, x1, z1, step, mats):
+    """Woven lozenges and a border: a hall carpet, not a grey sheet."""
+    from interiors import at
+    from kit import MATS, RZ, box
+    nx, nz = int((x1 - x0) / step), int((z1 - z0) / step)
+    for i in range(nx + 1):
+        for j in range(nz + 1):
+            G = at(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz, 0, 45)
+            q = .17 if (i + j) % 2 else .10
+            box(G, (-q, -q, 0), (q, q, .0022), MATS[mats[(i + j) % 2]]), box(G, (-q * .5, -q * .5, 0), (q * .5, q * .5, .0032), MATS["mcarpet"])
+    for a, b, c, d in ((x0 - .3, z0 - .3, x1 + .3, z0 - .24), (x0 - .3, z1 + .24, x1 + .3, z1 + .3), (x0 - .3, z0 - .3, x0 - .24, z1 + .3), (x1 + .24, z0 - .3, x1 + .3, z1 + .3)):
+        box(at(0, 0), (a, -d, 0), (c, -b, .0022), MATS[mats[0]])
+
+
+L2["m_ticket"] = {**L2.get("m_ticket", {}), "dress": lambda: _carpet(-5.5, -2.75, 5.5, 2.75, .78, ("mcA", "mcD"))}
 # viewpoints set by hand; the search fills in around them
 for _k, _v in {"m_cctv": [((-2.4, 1.45, 2.5), (3.4, .95, -.8), 33)]}.items():
     L2[_k]["pre"] = _v

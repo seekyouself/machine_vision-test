@@ -112,7 +112,7 @@ def room_h_corr():
             box(G, (q * .85 if q > 0 else -w / 2, 0, 0), (w / 2 if q > 0 else -.85, .16, HG), MATS["hplaster"])
         box(G, (-w / 2, 0, 2.9), (w / 2, .16, HG), MATS["hplaster"]), box(G, (-3, 2.4, -1), (3, 2.5, 4), MATS["nightsky"])
         lamp("AREA", G @ Vector((.2, 1.3, 1.9)), 260, (1, .30, .16), .7, aim=F @ Vector((-.2, .2, .4))), LK.beam(G @ Vector((.2, .5, 1.9)), F @ Vector((-.1, .3, .2)), .35, .7, (1, .42, .25), .035)
-        HK.bench(F @ T((-.1, 2.3, .45)) @ RY(9) @ RX(-70), 1.7), HK.bench(F @ T((.15, 1.75, 0)) @ RZ(186), 1.6), HK.gurney(F @ T((-.2, 1.25, .95)) @ RZ(82) @ RY(28), used=False), A.drop("drawer_cabinet", 9, 9) if False else None
+        HK.bench(F @ T((-.1, 2.3, .45)) @ RY(9) @ RX(-70), 1.7), HK.bench(F @ T((.15, 1.75, 0)) @ RZ(186), 1.6), HK.gurney(F @ T((-.2, 1.25, .95)) @ RZ(82) @ RY(28), used=False), None
         put("wheelchair_01", F @ T((.55, .95, 0)) @ RZ(35)), HK.screenfold(*(lambda p: (p.x, -p.y))((F @ T((-.75, .55, 0))).translation), 160, 2)
     def hatch(F, w, h):                                                     # dispensary counter: sash down, bars, marble shelf
         box(F, (-w / 2, 0, 0), (w / 2, .16, 1.05), MATS["htile"]), HK.jamb(F @ T((0, 0, 1.05)), w, h - 1.05), box(F, (-w / 2 - .08, -.30, 1.05), (w / 2 + .08, .2, 1.09), MATS["marblewhite"], .012)
@@ -154,7 +154,7 @@ def room_h_corr():
     HK.hang(-16.0, 0, "bwx_ho_hang", HG)
     L("SPOT", -19.6, 2.5, -2.3, 70, GREEN, .2, (-19.0, .1, .5), angle=70, blend=.8)
     # ---- west stairwell
-    HK.notice(N, n(-12.3), 1.95, 4), HK.bench(on(N, n(-12.3), .10), 1.8), put("wicker_basket_01", at(-11.1, -.85), s=.9) if False else None, A.garment(-12.7, -.75, "clothB", 20, .47, 1.1), put("plastic_thermos", at(-11.75, -.8, .46)), HK.poster(N, n(-10.75), 2.0, "bwx_h_nora", .5, -2, False), quad(N @ T((n(-13.25), -.03, 1.95)), .62, .28, "bwx_h_dirs"), A.shoe(-12.0, .2), A.shoe(-11.8, .35, side=True)
+    HK.notice(N, n(-12.3), 1.95, 4), HK.bench(on(N, n(-12.3), .10), 1.8), None, A.garment(-12.7, -.75, "clothB", 20, .47, 1.1), put("plastic_thermos", at(-11.75, -.8, .46)), HK.poster(N, n(-10.75), 2.0, "bwx_h_nora", .5, -2, False), quad(N @ T((n(-13.25), -.03, 1.95)), .62, .28, "bwx_h_dirs"), A.shoe(-12.0, .2), A.shoe(-11.8, .35, side=True)
     # ---- middle: chapel, elevator, main entrance
     HK.bench(on(N, n(-6.3), .10), 1.9), HK.bench(on(N, n(-4.45), .10), 1.5), HK.poster(N, n(-6.9), 2.0, "bwx_h_water", .46, 1), HK.poster(N, n(-5.6), 2.05, "bwx_ho_vacc", .42, 0), HK.poster(N, n(-4.5), 2.0, "bw_citymap", .6, -1), HK.fountain(N, n(-9.55)), A.luggage(-6.9, -.55, 15, 3), A.garment(-4.6, -.8, "clothA", 15, .47, 1.2)
     I.radiator(on(S, s(-6.2)), 1.0), HK.poster(S, s(-6.2), 1.98, "bwx_ho_quiet", .44, 1), HK.gurney(on(S, s(-4.7), .42, 0, 90), sheet="linen"), A.corpse("supine_patient", -4.75, .80, 90, y=.86), HK.ivhook(S, s(-5.4), 2.0), HK.poster(S, s(-4.3), 2.15, "bwx_ho_tags", .26, -4, False), HK.basin(S, s(-1.75), mirror=True)
@@ -164,7 +164,7 @@ def room_h_corr():
         M = at(x, z)
         cylinder(M, .14, .03, MATS["oldbrass"], n=28), cylinder(M @ T((0, 0, .03)), .017, .9, MATS["oldbrass"], n=14), cylinder(M @ T((0, 0, .93)), .035, .03, MATS["oldbrass"], n=18)
     tube([at(3.7, .35, .90).translation, at(5.0, .22, .90).translation], .016, MATS["clothA"], .16), tube([at(5.0, .22, .90).translation, at(6.2, .35, .90).translation], .016, MATS["clothA"], .22)
-    HK.bench(on(N, n(2.6), .10), 1.9), HK.bench(on(N, n(5.0), .10), 1.9), HK.poster(N, n(2.2), 2.0, "bwx_h_water", .46, -2), HK.notice(N, n(4.0), 1.95, 3, .9, .7, ("lower_missing0", "lower_missing2", "doc0")), HK.poster(N, n(5.6), 2.0, "bwx_ho_hands", .42, 1), A.corpse("sit_man", 5.35, -.50, 180, pool=.7) if False else A.corpse("chair_woman", 5.5, -.90, 180, y=.0), A.luggage(3.4, -.5, 60, 4), A.garment(2.3, -.75, "clothD", 0, .47, 1.1)
+    HK.bench(on(N, n(2.6), .10), 1.9), HK.bench(on(N, n(5.0), .10), 1.9), HK.poster(N, n(2.2), 2.0, "bwx_h_water", .46, -2), HK.notice(N, n(4.0), 1.95, 3, .9, .7, ("lower_missing0", "lower_missing2", "doc0")), HK.poster(N, n(5.6), 2.0, "bwx_ho_hands", .42, 1), A.corpse("chair_woman", 5.5, -.90, 180, y=.0), A.luggage(3.4, -.5, 60, 4), A.garment(2.3, -.75, "clothD", 0, .47, 1.1)
     HK.basin(S, s(6.35), mirror=False), put("vintage_crutches_01", on(N, n(6.4), .12) @ RX(-10)), [A.shoe(rnd.uniform(3.2, 6.6), rnd.uniform(-.3, .3), side=rnd.random() < .6) for _ in range(4)], HK.poster(S, s(8.4), 1.95, "bwx_ho_fire", .5, 0), HK.trolley(on(S, s(8.45), .30, 0, 180)), HK.oxygen(9.0, -.92, 0, 2), I.radiator(on(N, n(8.5)), .5), HK.poster(N, n(8.7), 2.0, "bwx_h_nora", .5, 0, False)
     HK.hang(-4.1, 0, "bwx_ho_hang", HG), HK.hang(8.9, 0, "bwx_ho_hang2", HG)
     # ---- east stairwell: dust, a caged work lamp left burning on the floor
@@ -175,7 +175,7 @@ def room_h_corr():
         HK.gurney(on(N, n(x if i else 16.2), .42, 0, a), used=False), A.body_bag(x, z0 + .42, 90 + (a - 90), .84)
     for i, x in enumerate((17.8, 21.2)):
         A.body_bag(x, .80 + .03 * i, 88 + i * 5)
-    HK.basin(S, s(18.4)) if False else HK.poster(S, s(18.0), 2.0, "bwx_ho_vacc", .42, -3), HK.ivhook(S, s(18.9), 1.98), HK.chartcart(on(S, s(21.0), 9)) if False else None, I.radiator(on(S, s(17.6)), .01) if False else None, HK.poster(S, s(21.1), 2.05, "bwx_ho_roster", .42, 2, False), HK.poster(N, n(22.5), 2.0, "bwx_ho_quiet", .44, 1), HK.basin(N, n(22.4), mirror=False), HK.oxygen(15.35, .85, 0, 2), HK.trolley(at(23.0, .85, 0, 80), blood=True)
+    HK.poster(S, s(18.0), 2.0, "bwx_ho_vacc", .42, -3), HK.ivhook(S, s(18.9), 1.98), None, None, HK.poster(S, s(21.1), 2.05, "bwx_ho_roster", .42, 2, False), HK.poster(N, n(22.5), 2.0, "bwx_ho_quiet", .44, 1), HK.basin(N, n(22.4), mirror=False), HK.oxygen(15.35, .85, 0, 2), HK.trolley(at(23.0, .85, 0, 80), blood=True)
     A.candles(20.0, -.95 + .05, 5, .12, .0, .6, 5), HK.clock(N, n(18.2), 2.55, 11, 38), A.mark(E @ T((1.2, -.06, 1.5)), "w_dontopen", 1.3, 2), A.trace(19.3, 0, "drag0", .8, 95, length=3.4), A.trace(21.8, .1, "steps", .5, 80)
     L("SPOT", 19.6, 2.55, -2.4, 90, CREAM, .2, (19.3, .1, .6), angle=66, blend=.8), HK.planks_e(E) if hasattr(HK, "planks_e") else A.planks(E @ T((1.2, -.10, 0)), 1.9, 2.5, 4, "floorwood")
 
@@ -203,7 +203,7 @@ def room_hospital():
             K.slab(G, 1.3, H, "htile", "hplaster", 1.52, base=None), box(G, (0, -.03, 1.50), (1.3, 0, 1.565), MATS["htile"], .01)
         box(F, (-w / 2, 0, -.05), (w / 2, 1.4, 0), MATS["hterrazzo"]), box(F, (-w / 2, 0, h), (w / 2, 1.4, h + .1), MATS["hceil"])
         G = F @ T((0, 1.25, 0))
-        HK.double(G, 1.6, 2.72, None, (12, 60), False, True, "htile"), HK.plate(F, 0, "ho_resus", 1.0) if False else None
+        HK.double(G, 1.6, 2.72, None, (12, 60), False, True, "htile"), None
         lamp("SPOT", G @ Vector((-.4, 1.2, 2.5)), 120, CREAM, .15, aim=F @ Vector((.2, -1.6, .2)), angle=60, blend=.7)
     n, s, w, e = (lambda x: x - x0), (lambda x: x1 - x), (lambda z: z1 - z), (lambda z: z - z0)
     Fs = HK.shell(x0, z0, x1, z1, H, dict(
@@ -215,12 +215,12 @@ def room_hospital():
     for z in (-15.75, -12.25, -8.75, -5.25):
         HK.beam(x0, z, x1, z, H, .24, .28)
     HK.pipes(W, .1, 16.9, 3.45, ((0, .045, "iron"), (.11, .03, "hplaster")), -.12), HK.pipes(E, .1, 16.9, 3.45, ((0, .045, "iron"), (.11, .025, "copper")), -.12)
-    HK.linesfloor(x0 + 9, x0 + 9.01) if False else [box(at(0, 0), (x - .03, 3.0, .001), (x + .03, 19.0, .0042), MATS["lineR"]) for x in (-20.75, -17.85)]
+    [box(at(0, 0), (x - .03, 3.0, .001), (x + .03, 19.0, .0042), MATS["lineR"]) for x in (-20.75, -17.85)]
     A.planks(N @ T((n(-19.2), -.11, 0)), 1.9, 2.3, 4, "floorwood")
     # five cubicles
     from kit import cylinder as cy
     for i, z in enumerate((-14.0, -10.5, -7.0)):
-        bay(W, w(z) + .95 if False else w(z), i + 1) if False else bay(W, w(z) + 1.2, i + 1)
+        bay(W, w(z) + 1.2, i + 1)
         M = at(x0 + 1.18, z + .15, 0, 90)
         A.hospital_bed(M, "linen", bare=i == 1), HK.monitor(at(x0 + .55, z + 1.12, 0, 60), i == 0), put("painted_wooden_nightstand", (x0 + .32, z - .95, 0, 90), s=.8)
         q = (x0 + .32, z - .95)
@@ -238,7 +238,7 @@ def room_hospital():
     A.corpse("supine_patient", x0 + 1.18, -13.85, 90, y=.60), A.iv_stand(x0 + 1.7, -14.75, 20), [tube([at(x0 + 1.18 + q, -14.36, .60).translation, at(x0 + 1.18 + q, -14.18, .86).translation, at(x0 + 1.18 + q, -13.55, .86).translation, at(x0 + 1.18 + q, -13.34, .60).translation], .015, MATS["clothC"]) for q in (-.3, .35)]
     A.mark(W @ T((w(-12.75), -.02, 1.75)), "tally", .55, 3), A.garment(x0 + 1.5, -9.4, "linen", 20, .0, 1.4), tube([at(x0 + .9 + .035 * math.cos(a), -10.4 + .035 * math.sin(a), .49).translation for a in range(7)], .006, MATS["bandblue"]), A.iv_stand(x0 + 2.0, -11.6, -40, True)
     A.picture(W @ T((w(-5.9), -.03, 1.35)), "bwx_ho_tags", .24, 4), box(at(x0 + 2.24, -6.85, .72, 90), (-.16, -.02, 0), (.16, 0, .22), MATS["bandblue"], .004), put("wheelchair_01", at(-20.6, -5.95, 0, 150))
-    A.corpse("supine_nurse" if False else "supine_woman", x1 - 1.18, -13.85, -90, y=.60), A.mark(E @ T((e(-13.4), -.02, 1.2)), "spatter1", .7), A.trace(-17.9, -13.2, "drag1", .8, 60, length=2.4)
+    A.corpse("supine_woman", x1 - 1.18, -13.85, -90, y=.60), A.mark(E @ T((e(-13.4), -.02, 1.2)), "spatter1", .7), A.trace(-17.9, -13.2, "drag1", .8, 60, length=2.4)
     A.garment(x1 - 1.3, -10.2, "linen", 60, .52, 1.4), A.iv_stand(x1 - 2.0, -9.6, 40)
     # resuscitation: table under the operating lamp, everything pulled up to it
     R = at(-18.25, -17.95)
@@ -261,14 +261,14 @@ def room_hospital():
     h = put("metal_office_desk", M)
     I.bankers_lamp(M @ T((-.55, .12, h)) @ RZ(10)), K.screen(M @ T((.45, .12, h)) @ RZ(-14), "screen1", .32, .24, 2), put("vintage_stapler", M @ T((-.12, .22, h)), s=1), papers(-21.4, -4.35, h + .004, 6, .28, ("doc0", "doc1", "doc2")), A.picture(M @ T((.12, -.385, .5)), "sg_triage", .5, 0, 0), HK.kidney(M @ T((-.1, -.2, h)) @ RZ(50)), put("clipboard", M @ T((.12, -.12, h + .01)) @ RZ(20))
     put("metal_stool_01", (-21.7, -3.55, 0, 20), s=.9), [box(M @ T((-.32 + i * .045, -.24, h)) @ RZ(rnd.uniform(-20, 20)), (-.02, -.035, 0), (.02, .035, .003), MATS[("bandblue", "tag", "bandyel", "oxygreen")[i % 4]]) for i in range(7)]
-    HK.chartcart(at(-22.75, -5.0, 0, 80)) if False else HK.chartcart(at(-20.65, -3.15, 0, 178)), HK.notice(S, s(-21.9), 2.0, 4), L("SPOT", -21.0, 2.0, -4.0, 46, CREAM, .06, (-21.5, .7, -4.6), angle=95, blend=.8)
+    HK.chartcart(at(-20.65, -3.15, 0, 178)), HK.notice(S, s(-21.9), 2.0, 4), L("SPOT", -21.0, 2.0, -4.0, 46, CREAM, .06, (-21.5, .7, -4.6), angle=95, blend=.8)
     # bags on the floor of the aisle's end
-    A.body_bag(-16.0, -12.35 + .2, 86) if False else None, A.body_bag(-18.45, -9.3, 4), A.body_bag(-17.95 - .02, -11.7, 8) if False else None
+    None, A.body_bag(-18.45, -9.3, 4), None
     A.corpse("sit_medic", -20.85, -16.0, 120, pool=.9), A.trace(-19.4, -9.6, "steps", .5, 12), A.trace(-19.8, -6.0, "steps", .5, 170), papers(-19.6, -7.6, 0, 5, .7, ("doc0", "doc2")), flat(-17.0, -9.7, .004, 1.6, 1.1, "puddle")
     # what was pushed through the aisle and left there
     HK.gurney(at(-19.95, -12.35, 0, 24), up=35), HK.trolley(at(-18.45, -6.55, .24, 35) @ RX(88) @ T((0, 0, -.35)), items=0), HK.kidney(at(-18.9, -7.3, .01, 70)), HK.tools(at(-19.0, -7.1), 6, .5, .4), [HK.bottle(at(-18.75 + i * .19, -7.55 + .13 * (i % 2), .03, 60 * i) @ RX(90), .028, .15) for i in range(3)]
-    K.seats(on(S, s(-15.75) if False else s(-17.9), .32, 0, 0), 1) if False else put("metal_stool_02", (-17.55, -9.35, 0, 40), s=.9), A.drop("metal_stool_01", -20.3, -9.0, 20, (90, 0), s=.8), [A.shoe(rnd.uniform(-20, -18), rnd.uniform(-14.5, -5), side=rnd.random() < .6) for _ in range(5)], A.garment(-19.0, -10.4, "linen", 70, .0, 1.3), HK.chartcart(at(-18.2, -15.35, 0, 95))
-    HK.patch(-17.2, -9.9, H, .55, 3), A.rubble(-17.3, -9.9, .4, .45, mat="hceil", wood=False), HK.hang(-19.25, -5.5, "bwx_ho_hang", H, 1.2, 0, 2.7) if False else None
+    put("metal_stool_02", (-17.55, -9.35, 0, 40), s=.9), A.drop("metal_stool_01", -20.3, -9.0, 20, (90, 0), s=.8), [A.shoe(rnd.uniform(-20, -18), rnd.uniform(-14.5, -5), side=rnd.random() < .6) for _ in range(5)], A.garment(-19.0, -10.4, "linen", 70, .0, 1.3), HK.chartcart(at(-18.2, -15.35, 0, 95))
+    HK.patch(-17.2, -9.9, H, .55, 3), A.rubble(-17.3, -9.9, .4, .45, mat="hceil", wood=False), None
     for z, k in ((-4.0, 0), (-7.0, .55), (-10.5, 0), (-14.0, 0)):
         HK.globe(-19.3, z, H, k, .95, 200, broken=z == -10.5)
     for z in (-5.5, -12.0, -17.5):

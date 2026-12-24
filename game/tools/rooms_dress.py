@@ -507,7 +507,7 @@ def _(M, r):
     B(M, (-.92, -.28, .73), (.92, .28, .81), "bakelite", .03), cloth(M @ T((-.05, -.02, .81)), 1.5, .72, "dlinen", r, .09, 14), B(M @ T((.72, 0, .81)) @ RZ(8), (-.16, -.24, 0), (.16, .24, .10), "dlinen", .045), quad(M @ T((-.1, -.02, .905)) @ RX(-90), .45, .4, "blood") if 0 else 0, P(M, "medical_box", -.3, 0, .32, 90), cloth(M @ T((.35, -.02, .32)), .4, .4, "dgown", r, .1)
 
 
-@isle("medcart", "clinic lab", .95, .65, 1.1, most=2)
+@isle("medcart", "clinic lab", .95, .65, 1.1)
 def _(M, r):
     cart(M, .72, .44, (.16, .50, .84)), [bottle(M, r.uniform(-.3, .3), r.uniform(-.16, .16), z + .02, r) for z in (.16, .5, .84, .84, .84)], L(M, .12, -.05, .86, [(0, 0), (.10, .004), (.13, .035), (.125, .035), (.095, .01), (0, .008)], "stainless", 22), cloth(M @ T((-.17, .0, .86)), .24, .28, "dlinen", r, .04), B(M @ RZ(6), (-.28, -.12, .52), (-.02, .10, .64), "white", .006), B(M @ RZ(-9), (.05, -.12, .18), (.30, .12, .34), "wbB", .008), TU(M, [(.10, -.02, .885), (.2, .04, .885)], .004, "chrome")
 
@@ -536,7 +536,7 @@ def _(M, r):
     P(M, "round_wooden_table_01", 0, .05, 0, 0, s=.75), P(M, "dining_chair_02", -.62, -.1, 0, 75), put("dining_chair_02", M @ T((.45, -.48, .22)) @ RX(90) @ RZ(70)), P(M, "tea_set_01", 0, .05, .757, 40, only=("_cup_small", "_teapot", "_saucer"), s=.8), P(M, "vintage_radio_transceiver", .18, .2, .757, 160, s=.6), P(M, "office_notepads", -.2, -.05, .757, 60, only="_yellow_pad", s=.7)
 
 
-@isle("bench2", "hall shop cinema", 1.35, .65, .95)
+@isle("bench2", "hall", 1.35, .65, .95)
 def _(M, r):
     P(M, "painted_wooden_bench"), cloth(M @ T((.3, -.05, .44)), .4, .4, "clothB", r, .1), P(M, "vintage_suitcase", -.45, -.45, 0, 80, only="_02_", s=.7)
 
@@ -544,6 +544,46 @@ def _(M, r):
 @isle("crates", "store dock work boiler kitchen", 1.3, .9, .9)
 def _(M, r):
     P(M, "wooden_military_crate", -.05, .1, 0, 5), P(M, "wooden_crate_02", .0, .08, .46, -8, s=.85), P(M, "metal_toolbox", .45, -.32, 0, 40), P(M, "crowbar_01", 0, -.05, .85, 0) if 0 else P(M, "oil_tin", -.5, -.3, 0)
+
+
+@isle("archive", "office clinic police hotel photo", 1.3, 1.0, .75)
+def _(M, r):
+    for x, y, z, a, m in ((-.32, .12, 0, 8, "mcard"), (-.30, .10, .30, -6, "cartan"), (.25, .20, 0, -14, "mcard"), (.32, -.28, 0, 32, "cartan")):
+        G = M @ T((x, y, z)) @ RZ(a)
+        B(G, (-.21, -.16, 0), (.21, .16, .28), m, .005), B(G, (-.045, -.162, .17), (.045, -.158, .20), "hole", 0), quad(G @ T((0, -.163, .09)), .14, .08, "paper")
+        if z or x > 0:
+            B(G, (-.19, -.14, .275), (.19, .14, .282), "hole", 0), [B(G @ T((-.17 + k * .032, 0, .06)) @ RY(r.uniform(-5, 5)), (0, -.13, 0), (.012, .13, r.uniform(.21, .28)), r.choice(("paper", "mcard", "wbY", "mteal", "enamelred")), 0) for k in range(10)]
+    B(M @ T((-.05, -.36, 0)) @ RZ(50), (-.22, -.17, 0), (.22, .17, .05), "cartan", .004), [quad(M @ T((r.uniform(-.55, .5), r.uniform(-.48, -.1), .004 + k * .002)) @ RZ(r.uniform(0, 360)) @ RX(-90), .15, .21, r.choice(("doc0", "doc1", "doc2", "doc3"))) for k in range(7)]
+
+
+@isle("popspill", "cinema", 1.1, 1.0, .45)
+def _(M, r):
+    G = M @ T((.12, .05, .12)) @ RZ(40) @ RX(90)
+    L(G, 0, 0, -.12, [(0, 0), (.085, 0), (.12, .26), (.115, .26), (.08, .01)], "mcA", 24)
+    for _ in range(190):
+        a, q = r.uniform(0, 6.28), abs(r.gauss(0, .24))
+        L(M, -.1 + q * math.cos(a), -.22 + q * math.sin(a), .010 + max(0, .05 - q * .25) * r.random(), [(0, -.011), (.013, 0), (0, .011)], "dlinen", 6)
+    [C(M @ T((r.uniform(-.4, .45), r.uniform(-.4, .4), .035)) @ RZ(r.uniform(0, 360)) @ RY(90), 0, 0, -.05, .030, .12, "mcA" if k % 2 else "white", .042, 14) for k in range(3)], cloth(M @ T((.3, .3, 0)), .35, .3, "mcA", r, .08)
+
+
+@isle("fallenchair", "office hotel cinema shop", 1.1, 1.0, .5)
+def _(M, r):
+    put("dining_chair_02", M @ T((0, .1, .21)) @ RZ(20) @ RX(90)), [B(M @ T((r.uniform(-.5, .5), r.uniform(-.45, .1), .004)) @ RZ(r.uniform(0, 360)) @ RX(r.uniform(-12, 12)), (-.035, -.02, 0), (r.uniform(.0, .05), .03, .008), "porcelain", 0) for _ in range(12)], L(M @ T((.35, -.25, .055)) @ RZ(30) @ RX(90), 0, 0, 0, [(0, 0), (.05, 0), (.085, .06), (.08, .12), (.075, .12), (.08, .06), (0, .01)], "porcelain", 22), cloth(M @ T((-.3, -.25, 0)), .4, .3, "clothB", r, .07)
+
+
+@isle("fallenscreen", "clinic lab", 1.7, 1.1, .4)
+def _(M, r):
+    for i, (q, h) in enumerate(((-6, 5), (22, 1))):
+        G = M @ T((-.75 + i * .72, .35 - i * .05, .03 + i * .02)) @ RZ(q) @ RX(-90 + h)
+        TU(G, [(0, 0, 0), (0, 0, .85), (.62, 0, .85), (.62, 0, 0), (0, 0, 0)], .012, "chrome")
+        n = 14
+        mesh("scr", [(.02 + .58 * k / n, .012 * math.sin(k * 1.9 + i) + .02, z) for z in (.03, .82) for k in range(n + 1)], [(k, k + 1, k + n + 2, k + n + 1) for k in range(n)], G, MATS["dlinen"], True)
+    [B(M @ T((r.uniform(-.7, .7), r.uniform(-.5, .3), .01)) @ RZ(r.uniform(0, 360)), (-.03, -.012, 0), (.03, .012, .008), "glassm", 0) for _ in range(9)], cloth(M @ T((.1, -.35, 0)), .5, .3, "dgown", r, .08)
+
+
+@isle("paintpots", "photo work store shop", .9, .7, .9)
+def _(M, r):
+    P(M, "metal_stool_02", 0, 0), P(M, "wicker_basket_01", 0, 0, .46, 20), cloth(M @ T((.0, .0, .55)), .3, .24, "clothD", r, .08), P(M, "small_oil_can_01", .35, -.15, 0, 30), mag(M @ T((-.32, -.2, 0)), r)
 
 
 # ---------------------------------------------------------------- upper wall: origin at the height given by the placer
