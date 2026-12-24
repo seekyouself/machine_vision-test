@@ -372,6 +372,8 @@ def room_upper():
     run(NI2, 0, 14.665, [(x + 25.81, "wood") for x in (-20.0, -16.0, -13.0)])
     for x, n in ((-20.0, "215"), (-16.0, "217"), (-13.0, "219")):
         numbered(NI2, x + 25.81, n)
+    WS = wall_frame("W", -12.095, -5.81, -10.195, 3.26)                   # outer side of the south leg: this was the hole the sky came through
+    run(WS, 0, 9.07)
     EI = wall_frame("E", -12.095, -5.81, -10.195, 5.16)
     run(EI, 0, 10.97, [(z + 5.81, "wood") for z in (0.5, -3.0)])
     for z, n in ((0.5, "220"), (-3.0, "201")):
@@ -382,11 +384,12 @@ def room_upper():
         box(Matrix(), (x0, -z1, 0), (x1, -z0, H), MATS["paperolive"])
     # ---------------------------------------------------------------- 1 the lift lobby, the one properly lit place
     LF = wall_frame("N", -4.03, -7.71, 4.33, -5.81)
+    K.slab(LF, 8.36, H, "panelwood", "paperolive", 1.10, [(0.98, 1.0, 2.25, "wood"), (2.93, 1.60, 2.55, "open"), (5.63, 1.60, 2.55, "open")], band="mahogany")
     for x, gap in ((-1.10, .30), (1.60, 0)):
         F = LF @ T((x + 4.03, 0, 0))
         for q in ((-.78, -.72), (.72, .78)):
             box(F, (q[0], -.08, 0), (q[1], .02, 2.50), MATS["oldbrass"], .012)
-        box(F, (-.78, -.08, 2.44), (.78, .02, 2.52), MATS["oldbrass"], .012), box(F, (-.72, 0, 0), (.72, .10, 2.44), MATS["black"])
+        box(F, (-.78, -.08, 2.44), (.78, .02, 2.52), MATS["oldbrass"], .012), box(F, (-.86, 0, -.05), (.86, .55, 2.60), MATS["black"])
         for s in (-1, 1):
             box(F, (s * gap + (0 if s < 0 else .02), -.10, .02), (s * (.70 + gap), -.03, 2.42), MATS["steel"], .01)
         cylinder(F @ T((0, -.10, 2.72)) @ RX(90), .17, .02, MATS["oldbrass"], n=24)
@@ -417,7 +420,7 @@ def room_upper():
     for i, (x, z) in enumerate(((2.0, -6.76), (-2.4, -6.76), (-7.6, -6.76), (-11.145, -1.4), (-11.145, 2.6), (-16.0, 4.21),
                                 (-21.0, 4.21), (-24.86, -0.6), (-24.86, -6.2), (-24.86, -12.0), (-24.86, -17.4), (-21.4, -20.03), (-15.0, -20.03))):
         pendant(x, z, H, 2.42, 34 if i % 3 == 0 else 0, i % 3 == 0)
-    fill(-25.81, -20.98, 4.49, 5.16, H, 15)
+    fill(-25.81, -20.98, 4.49, 5.16, H, 26)
 
 
 def hotel_room(paper, number, bath=True, rect=(-3.2, -2.5, 3.2, 2.5), door=1.3, win=3.0, bathx=5.55, dw="S", ww="N"):
