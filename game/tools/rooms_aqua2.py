@@ -14,7 +14,7 @@ import sets as K
 from interiors import RX, RY, at, flat, lathe, papers, pipe_run, put, quad, tube, wire
 from kit import MATS, RZ, T, box, cylinder, lamp, mesh, plain, rnd
 from mathutils import Matrix, Vector
-from rooms_aqua import TEAL, amats, footprints, kelp, ring_buoy, rock, staff_gauge, wall_tank
+from rooms_aqua import TEAL, amats, fishbody, footprints, kelp, ring_buoy, rock, staff_gauge, wall_tank, water_body
 from rooms_mall import V3, counter, d_glass, d_steel, fill, hole, letters, reg, rope, sheet, shelf, shell
 from rooms_mall2 import MOON, WARM, desk_lamp, dial, glow, lockers, spot, tubes
 from rooms_mall3 import city, drag
@@ -247,8 +247,29 @@ reg("basin", "过滤池", room_filter,
 PX, PZ, PD = 11.25, 5.6, 2.8                                                   # pool half sizes (22.5 x 12.5 m on the drawing) and depth                                                       # pool half axes and depth
 
 
+def view_window(M, w, h, *_):
+    """The public window into the next tank: a low kerb, one sheet of acrylic in a dark frame, a handrail in front of it."""
+    box(M, (-w / 2 - .22, -.10, 0), (w / 2 + .22, .18, .46), MATS["mdark"], .02)                 # kerb
+    box(M, (-w / 2 - .22, -.10, h - .30), (w / 2 + .22, .18, h), MATS["mdark"], .02)             # head
+    for s in (-1, 1):
+        a, b = sorted((s * w / 2, s * (w / 2 + .22)))
+        box(M, (a, -.10, .46), (b, .18, h - .30), MATS["mdark"], .02)
+    for k in range(1, 3):                                                                        # two slim mullions: the pane is in three sheets
+        box(M, (-w / 2 + k * w / 3 - .05, -.08, .46), (-w / 2 + k * w / 3 + .05, .16, h - .30), MATS["steel"], .01)
+    box(M, (-w / 2, .02, .46), (w / 2, .08, h - .30), MATS["qpaneT"])
+    box(M, (-w / 2 - .22, -.12, .44), (w / 2 + .22, -.06, .50), MATS["qled"])                    # light strip along the kerb
+    for k in range(int(w / 2.2) + 1):                                                            # handrail a step back, so the player cannot touch the glass
+        tube([M @ Vector((-w / 2 + .6 + k * 2.2, -.75, 0)), M @ Vector((-w / 2 + .6 + k * 2.2, -.75, .98))], .022, MATS["chrome"])
+    tube([M @ Vector((-w / 2 + .6, -.75, .98)), M @ Vector((w / 2 - .6, -.75, .98))], .026, MATS["chrome"])
+
+
 def room_tank():
     amats()
+    if "qvolT" not in MATS:
+        m, nd = kit.new_mat("qvolT")
+        sc = nd.new("ShaderNodeVolumeScatter", {"Color": (.10, .46, .50, 1), "Density": .14, "Anisotropy": .3})
+        ab = nd.new("ShaderNodeVolumeAbsorption", {"Color": (.05, .22, .26, 1), "Density": .22})
+        m.node_tree.links.new(nd.new("ShaderNodeAddShader", {0: sc.outputs[0], 1: ab.outputs[0]}).outputs[0], nd.out.inputs["Volume"])
     H, n = 6.4, 96
     X, Z = 14.3, 7.45                                                            # hall 28.6 x 14.9 m, as sheet 5 of HAER PA-51
     E_, RIM = ringpath(PX, PZ, .45, n), []
@@ -260,7 +281,29 @@ def room_tank():
     v = [(x, -z, 0) for x, z in E_] + [(x, -z, 0) for x, z in RIM]
     mesh("deck", v, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], Matrix(), MATS["mdock"]), box(Matrix(), (-X, -Z, -.3), (-X + 1.6, -Z + 1.4, -.002), MATS["mdock"]), box(Matrix(), (X - 1.6, -Z, -.3), (X, -Z + 1.4, -.002), MATS["mdock"]), box(Matrix(), (-X, Z - 1.4, -.3), (-X + 1.6, Z, -.002), MATS["mdock"]), box(Matrix(), (X - 1.6, Z - 1.4, -.3), (X, Z, -.002), MATS["mdock"])
     F = {s: I.wall_frame(s, -X, -Z, X, Z) for s in "NSWE"}
-    K.slab(F["N"], 2 * X, H, "tilesq", "mcream", 2.2, [(1.45 + X, 1.2, 2.15, d_steel, "ml_staff", "rustgreen")], band="mteal"), K.slab(F["S"], 2 * X, H, "tilesq", "mcream", 2.2, band="mteal"), K.slab(F["W"], 2 * Z, H, "tilesq", "mcream", 2.2, [(Z - 0, 1.4, 2.3, d_steel, None, "rustpaint")], band="mteal"), K.slab(F["E"], 2 * Z, H, "tilesq", "mcream", 2.2, [(2.5 + Z, 1.3, 2.2, d_steel, "qa_keep", "rustgreen")], band="mteal")
+    K.slab(F["N"], 2 * X, H, "tilesq", "mdusk", 2.2, [(1.45 + X, 1.2, 2.15, d_steel, "ml_staff", "rustgreen"), (8.0, 11.0, 4.60, view_window)], band="mteal")
+    # behind that window: the next tank, still full. Everything in the hall is lit by it.
+    wx0, wx1, wz0, wz1 = -X + 2.5 - .22, -X + 13.5 + .22, -Z - 8.0, -Z - .02
+    o = box(Matrix(), (wx0, -wz1, .10), (wx1, -wz0, 5.40), MATS["qvolT"])
+    o.visible_shadow = False
+    box(Matrix(), (wx0, -wz1, 0), (wx1, -wz0, .12), MATS["qsand"])
+    K.slab(I.wall_frame("N", wx0, wz0, wx1, wz1), wx1 - wx0, 5.6, "qrock", None, 2.2)
+    for k in range(22):
+        rock(rnd.uniform(wx0 + .6, wx1 - .6), rnd.uniform(wz0 + .8, wz1 - .6), .14, rnd.uniform(.25, 1.15))
+    for k in range(26):
+        kelp(rnd.uniform(wx0 + .5, wx1 - .5), rnd.uniform(wz0 + .6, wz1 - .35), .14, rnd.uniform(1.4, 4.4), 5, "qkelp" if k % 3 else "qkelp2")
+    for k in range(11):
+        fishbody(rnd.uniform(wx0 + 1.0, wx1 - 1.0), rnd.uniform(wz0 + 1.0, wz1 - 1.4), rnd.uniform(.9, 4.2), rnd.uniform(.28, .80), rnd.uniform(0, 360), rnd.uniform(-16, 16))
+    for x, zz, sc in ((-X + 3.4, wz1 - .9, 1.5), (-X + 6.6, wz1 - 1.3, 1.1), (-X + 10.4, wz1 - .8, 1.7), (-X + 12.6, wz1 - 1.5, .9)):
+        rock(x, zz, .12, sc, sq=.85)
+        for k in range(4):
+            kelp(x + rnd.uniform(-.7, .7), zz + rnd.uniform(-.4, .4), .12, rnd.uniform(2.0, 4.2), 5, "qkelp")
+    fishbody(-X + 7.0, wz0 + 3.4, 3.1, 2.6, 24, -5)                          # the big one still swimming, far back
+    box(Matrix(), (wx0, -wz1, 5.36), (wx1, -wz0, 5.42), MATS["qsurf"])           # the surface, lit from the plant room above
+    for x in (-X + 4.2, -X + 8.0, -X + 11.8):
+        lamp("AREA", V3(x, 5.1, wz0 + 3.2), 620, TEAL, 2.6, aim=V3(x, .3, wz0 + 3.6))
+        A.shaft((x, 5.2, wz0 + 3.0), (x + .4, .3, wz0 + 3.8), .5, 1.5, TEAL, .05)
+    K.slab(F["S"], 2 * X, H, "tilesq", "mcream", 2.2, band="mteal"), K.slab(F["W"], 2 * Z, H, "tilesq", "mcream", 2.2, [(Z - 0, 1.4, 2.3, d_steel, None, "rustpaint")], band="mteal"), K.slab(F["E"], 2 * Z, H, "tilesq", "mcream", 2.2, [(2.5 + Z, 1.3, 2.2, d_steel, "qa_keep", "rustgreen")], band="mteal")
     I.ceiling(-X, -Z, X, Z, H, "concbase")
     # the pool, dry: tiled wall with scum lines, silted floor, drains, copper grid, the plaque under everything
     ring(0, 0, PX, PZ, [(0, 0), (-.02, -PD)], "tilesq", 96), pan(0, 0, PX, PZ, -PD, "tiledirty"), ring(0, 0, PX, PZ, [(.34, .0), (.34, .16), (.30, .20), (.02, .20), (-.02, .16), (-.02, -.10)], "concgrey", 96), ring(0, 0, PX, PZ, [(.345, .03), (.345, .13)], "yellowline", 96)
@@ -346,7 +389,7 @@ def room_tank():
 
 
 reg("q_tank", "主水箱大厅（首领）", room_tank,
-    [((13.6, 2.3, 6.6), (2.0, .4, -1.0), 30), ((13.4, 1.4, -6.9), (6.0, .9, -1.0), 32), ((-13.7, 2.4, 6.7), (-3.0, .5, -1.2), 30), ((-13.5, 2.6, -7.0), (-2.0, .6, .6), 32), ((-1.0, 1.1, 6.9), (-9.0, -1.4, 1.0), 34), ((8.0, -1.4, -3.0), (-4.0, -2.2, 1.0), 30), ((-7.4, 2.4, -7.0), (4.0, .4, 2.0), 34)],
+    [((-6.2, -.9, 2.6), (-6.4, 1.8, -7.0), 36), ((13.6, 2.3, 6.6), (2.0, .4, -1.0), 30), ((13.4, 1.4, -6.9), (6.0, .9, -1.0), 32), ((-13.7, 2.4, 6.7), (-3.0, .5, -1.2), 30), ((-13.5, 2.6, -7.0), (-2.0, .6, .6), 32), ((-1.0, 1.1, 6.9), (-9.0, -1.4, 1.0), 34), ((8.0, -1.4, -3.0), (-4.0, -2.2, 1.0), 30), ((-7.4, 2.4, -7.0), (4.0, .4, 2.0), 34)],
     [[-14.05, -7.2, 14.05, -6.05], [-14.05, 5.7, 14.05, 7.2], [-14.05, -7.2, -11.6, 7.2], [11.6, -7.2, 14.05, 7.2],
      [-11.2, -5.55, 11.2, 5.55], [11.1, -3.4, 11.9, -2.1], [-11.9, 2.1, -11.1, 3.4]],
     [("q_tunnel", 14.4, 2.55, -90, 1.5), ("q_ctrl", 14.4, -5.95, -90, 1.2), ("q_sky", -14.4, 2.35, 90, 1.3)],

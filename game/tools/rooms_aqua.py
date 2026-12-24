@@ -185,6 +185,7 @@ def amats():
             f = n.math("ADD", haze, n.math("MULTIPLY", n.math("POWER", n.new("ShaderNodeLayerWeight", {"Blend": .5}).outputs["Facing"], 4.0), .45))
             n.surface(n.new("ShaderNodeMixShader", {0: f, 1: n.new("ShaderNodeBsdfTransparent", {"Color": (*tint, 1)}).outputs[0], 2: n.new("ShaderNodeBsdfGlossy", {"Roughness": .05, "Color": (.9, .95, 1, 1)}).outputs[0]}))
         plain("qmist", (.045, .062, .085), .9, emit=1.6)
+        plain("qfish", (.15, .19, .18), .38), plain("qled", (.55, .92, 1.0), .3, emit=16), plain("qledw", (1, .96, .86), .3, emit=12), K.wet("qgrip", (.052, .058, .060), .30, .18, 1.4)
         plain("solemud", (.11, .075, .045), .7), plain("qcopper", (.45, .18, .07), .3, 1.0), plain("qgreenlamp", (.1, 1, .4), .4, emit=9), plain("qredlamp", (1, .05, .03), .4, emit=9)
         kit.textured("qbrick", "red_brick_03", 1.8, (.40, .34, .30)), I.polished("qtile", "blue_floor_tiles_01", 1.4, (.50, .66, .68), (.08, .4), .3)
         for n, e in (("qa_deep", .75), ("qa_fog", 2.4)):
@@ -518,6 +519,22 @@ reg("q_shop", "纪念品店", room_shop,
 
 
 # ================================================================= the glass tunnel under the big tank
+def water_body(x0, z0, x1, z1, y0, y1, density=.16, tint=(.09, .42, .44), murk=0.0):
+    """A body of water you look into: everything inside fades towards the tank's own colour with distance.
+    Built as a box of scattering volume, so the far wall of a tank goes soft and blue of its own accord."""
+    name = f"qvol{int(density * 1000)}_{int(murk * 100)}"
+    if name not in MATS:
+        m, n = kit.new_mat(name)
+        c = tuple(min(1, v * (1 + murk)) for v in tint)
+        sc = n.new("ShaderNodeVolumeScatter", {"Color": (*c, 1), "Density": density, "Anisotropy": .3})
+        ab = n.new("ShaderNodeVolumeAbsorption", {"Color": (*[v * .5 for v in c], 1), "Density": density * (1.6 + murk)})
+        mix = n.new("ShaderNodeAddShader", {0: sc.outputs[0], 1: ab.outputs[0]})
+        m.node_tree.links.new(mix.outputs[0], n.out.inputs["Volume"])
+    o = box(Matrix(), (x0, -z1, y0), (x1, -z0, y1), MATS[name])
+    o.visible_shadow = False
+    return o
+
+
 def fishbody(x, z, y, length, rot=0.0, tilt=0.0, mat="qfish"):
     """A fish seen through the glass: a body and a tail, dark against the lit water."""
     r = random.Random(int((x * 53 + z * 29 + length * 311) * 100))
@@ -540,8 +557,6 @@ def fishbody(x, z, y, length, rot=0.0, tilt=0.0, mat="qfish"):
 
 def room_tunnel():
     amats()
-    if "qfish" not in MATS:
-        plain("qfish", (.028, .055, .060), .45), plain("qled", (.55, .92, 1.0), .3, emit=16), plain("qledw", (1, .96, .86), .3, emit=12), plain("qgrip", (.055, .060, .062), .72)
     R, S, L = 1.62, 1.05, 15.0                                                   # vault radius, springing height, length of the glass part
     prof = [(-R, 0), (-R, S)] + [(-R * math.cos(math.pi * i / 14), S + R * math.sin(math.pi * i / 14)) for i in range(1, 14)] + [(R, S), (R, 0)]
     for k in range(10):
@@ -581,8 +596,7 @@ def room_tunnel():
         for k in range(10):                                                      # what is left of the stock, hanging in the water
             fishbody(s * rnd.uniform(2.9, 4.8), rnd.uniform(.6, L - .6), rnd.uniform(.9, 3.6), rnd.uniform(.30, .72), rnd.uniform(0, 360), rnd.uniform(-18, 18))
         fishbody(s * 3.2, 6.0 if s > 0 else 10.4, rnd.uniform(2.4, 3.2), 1.9, rnd.uniform(-30, 30) + (0 if s > 0 else 180), -6)   # one big one each side
-        for k in range(6):                                                       # silt hanging in the beam
-            quad(at(s * rnd.uniform(2.2, 4.2), rnd.uniform(1, L - 1), rnd.uniform(1.2, 4.0), rnd.uniform(0, 360)), rnd.uniform(.5, 1.4), rnd.uniform(.4, 1.1), "qa_fog")
+        water_body(min(s * 1.70, s * 5.40), -.4, max(s * 1.70, s * 5.40), L + .4, .18, 4.60, .20, murk=.15)
     box(Matrix(), (-5, -L, 4.62), (5, 0, 4.66), MATS["qsurf"])
     for x, z, a, y, k in ((-2.35, 4.4, 80, 2.2, "float_man"), (2.45, 8.0, -70, 1.9, "float_man"), (-2.5, 11.6, 110, 2.5, "float_man")):
         A.corpse(k, x, z, a, y=y)
@@ -619,7 +633,7 @@ def room_tunnel():
 
 
 reg("q_tunnel", "海底玻璃隧道", room_tunnel,
-    [((.6, 2.2, .15), (-.3, .8, 6.2), 21), ((-1.1, 1.35, 11.0), (.85, 1.25, 4.0), 23), ((.6, 2.2, 6.15), (-.3, .7, 12.6), 21), ((4.6, 2.7, 15.4), (-1.8, .6, 17.0), 20), ((-4.7, 2.45, 17.1), (.6, .9, 14.4), 20)],
+    [((1.05, 1.62, 1.35), (-.55, .95, 7.4), 26), ((-1.1, 1.35, 11.0), (.85, 1.25, 4.0), 23), ((.6, 2.2, 6.15), (-.3, .7, 12.6), 21), ((4.6, 2.7, 15.4), (-1.8, .6, 17.0), 20), ((-4.7, 2.45, 17.1), (.6, .9, 14.4), 20)],
     [[-1.4, .2, 1.4, 15.2], [-4.95, 15.2, 4.8, 17.8]], [("q_hall", 0, 0, 0, 2.1), ("q_tank", -5.2, 16.5, 90, 1.3), ("basin", 5, 16.5, -90, 1.2)],
     [(3.9, 15.6, .85, "储物车上"), (1.15, 5.4, .1, "坐在玻璃边的人手旁"), (-4.4, 17.4, .45, "纸箱上")],
     [(-2.35, 15.0, "水位尺：隧道，2.6 米"), (-1.6, 8.2, "裂开的玻璃，贴着黄胶带，水从缝里渗进来"), (-2.3, 4.4, "水里漂着的人，脸朝着玻璃"), (-5.2, 16.5, "主水箱的门，水压着，打不开"), (.2, 7.4, "泥鞋印一路向南，进了主水箱那扇门")],
